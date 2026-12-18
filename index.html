@@ -41,8 +41,8 @@ function phStandalone(){return matchMedia('(display-mode: standalone)').matches|
 function phIOS(){return /iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)}
 function phUI(){const m=document.getElementById('phM');if(!m)return;const perm='Notification'in window?Notification.permission:'none',q=s=>m.querySelector(s);
   q('#phInst').style.display=phDeferred&&!phStandalone()?'':'none';
-  q('#phInstSt').innerHTML=phStandalone()?'✅ App хэлбэрээр нээгдсэн байна':location.protocol!=='https:'?'⚠️ Утсанд суулгахын тулд энэ хуудсыг <b>https</b> холбоосоор нээнэ үү':phIOS()?'iPhone: Safari → <b>Share ⬆︎</b> → <b>Add to Home Screen</b>, дараа нь нүүр дэлгэцээс нээгээд энд мэдэгдлийг зөвшөөрнө.':phDeferred?'Доорх товчийг дарж суулгана.':'Chrome цэс <b>⋮</b> → <b>Install app / Add to Home screen</b>';
-  q('#phPerm').textContent=perm==='granted'?'✅ Зөвшөөрсөн':perm==='denied'?'⛔ Хориглосон — browser/утасны тохиргооноос сайтын мэдэгдлийг нээнэ үү':perm==='none'?'Энэ browser мэдэгдэл дэмжихгүй':'Зөвшөөрөөгүй';
+  q('#phInstSt').innerHTML=phStandalone()?'✅ App хэлбэрээр нээгдсэн байна':location.protocol!=='https:'?'⚠️ Утсанд суулгахын тулд энэ хуудсыг <b>https</b> холбоосоор нээнэ үү':phIOS()?'<b>iPhone дээр "App суулгах" товч гардаггүй</b> (Apple зөвшөөрдөггүй). Оронд нь:<ol style="margin:6px 0 0 18px;padding:0"><li><b>Safari</b>-аар энэ хуудсыг нээнэ</li><li>Доод талын <b>Share ⬆︎</b> (дөрвөлжин + сум) товч</li><li>Доош гүйлгээд <b>Add to Home Screen</b> → <b>Add</b></li><li>Нүүр дэлгэц дээрх <b>S Trader</b> icon-оос нээнэ</li><li>📱 App → <b>🔔 Мэдэгдэл зөвшөөрөх</b></li></ol><small>iOS 16.4+ хэрэгтэй. Мэдэгдэл зөвхөн нүүр дэлгэцээс нээсэн app дээр ажиллана.</small>':phDeferred?'Доорх товчийг дарж суулгана.':'Chrome цэс <b>⋮</b> → <b>Install app / Add to Home screen</b>';
+  q('#phPerm').textContent=perm==='granted'?'✅ Зөвшөөрсөн':perm==='denied'?'⛔ Хориглосон — browser/утасны тохиргооноос сайтын мэдэгдлийг нээнэ үү':perm==='none'?(phIOS()&&!phStandalone()?'iPhone: эхлээд Home Screen-д нэмж, тэндээс нээнэ үү (дээрх алхам)':'Энэ browser мэдэгдэл дэмжихгүй'):'Зөвшөөрөөгүй';
   q('#phAllow').style.display=perm==='default'?'':'none';
   q('#phOn').checked=!!PH.on;q('#phMode').value=PH.mode;q('#phWakeC').checked=!!PH.wake;q('#phTopic').value=PH.ntfy;q('#phNt').checked=!!PH.nt;
   const b=document.getElementById('phBtn');if(b)b.textContent=(PH.on&&perm==='granted'?'📲':'📱')+' App';}
@@ -77,7 +77,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   q('#phNt').onchange=e=>{PH.nt=e.target.checked?1:0;phSave()};
   q('#phTest').onclick=async()=>{if('Notification'in window&&Notification.permission==='default'){try{await Notification.requestPermission()}catch(e){}}phUI();
     phonePush('⚡ 15 минут: OT entry — туршилт','Энэ бол туршилтын мэдэгдэл. Entry 4,250.00, SL 4,240.00, TP3 4,270.00','test'+Date.now())};
-  phUI();phWake();if(new URLSearchParams(location.search).has('app'))m.classList.add('on');
+  phUI();phWake();if(new URLSearchParams(location.search).has('app')||(phIOS()&&!phStandalone()&&!localStorage.getItem('sTraderIosTip'))){m.classList.add('on');localStorage.setItem('sTraderIosTip','1')}
 });
 </script>
 <title>S Trader · Алт XAU/USD</title>
