@@ -1263,6 +1263,28 @@ function sniper(g,cx,cy,dir=1,on=false,sz=12){g.save();const gold='#ffd970',col=
   g.fillStyle=dir>0?'#2fbf71':'#ef4d4d';g.beginPath();g.arc(cx,cy,2.6,0,7);g.fill();
   const bx=cx+sz*0.95,by=cy-sz*1.6;g.fillStyle='#4b1d8f';g.strokeStyle=gold;g.lineWidth=1;g.beginPath();g.arc(bx,by,6.5,0,7);g.fill();g.stroke();
   g.fillStyle=gold;g.font='800 9px Inter,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('S',bx,by+0.5);g.restore()}
+// Pullback дуусаж эргэсэн цэг: ei-ээс хойш арилжааны чиглэлийн өнгөтэй лаа өмнөх лааны high/low-ыг давж хаагдвал
+function otRev(R,d){if(!R||R.ei==null||R.ei<=R.D.i)return null;const n=d.length,up=R.dir>0;for(let j=R.ei+1;j<n;j++){const b=d[j],p=d[j-1];if(up?(b.c>b.o&&b.c>p.h):(b.c<b.o&&b.c<p.l))return{i:j,live:j===n-1}}return null}
+function sniperRev(g,cx,wy,dir,st,lab,sub){const up=dir>0,gold='#ffd970',sz=11,cy=wy+(up?1:-1)*(sz+9),col=up?'#2fd3a8':'#ff6b7a',on=st>=1,al=st===2?1:st===1?.85:.5,t=performance.now()/1000;g.save();g.globalAlpha=al;
+  // wick-ээс тэмдэг хүртэлх нарийн шугам
+  g.strokeStyle=on?'rgba(255,217,112,.7)':'rgba(255,217,112,.35)';g.lineWidth=1;g.setLineDash([2,2]);g.beginPath();g.moveTo(cx,wy+(up?2:-2));g.lineTo(cx,cy-(up?sz:-sz));g.stroke();g.setLineDash([]);
+  // зөөлөн гэрэл
+  if(on){const rg=g.createRadialGradient(cx,cy,0,cx,cy,sz*2.4);rg.addColorStop(0,'rgba(255,217,112,.35)');rg.addColorStop(.5,'rgba(201,166,255,.14)');rg.addColorStop(1,'rgba(201,166,255,0)');g.fillStyle=rg;g.beginPath();g.arc(cx,cy,sz*2.4,0,7);g.fill();
+    if(st===2){const ph=(t%1.8)/1.8;g.strokeStyle=`rgba(255,217,112,${.55*(1-ph)})`;g.lineWidth=1.2;g.beginPath();g.arc(cx,cy,sz+ph*sz*1.3,0,7);g.stroke()}}
+  // гадна цагираг — 4 тасархай нум
+  g.strokeStyle=on?gold:'rgba(255,217,112,.8)';g.lineWidth=1.6;if(!on)g.setLineDash([2.5,2.5]);for(let k=0;k<4;k++){const a0=k*Math.PI/2+0.22,a1=(k+1)*Math.PI/2-0.22;g.beginPath();g.arc(cx,cy,sz,a0,a1);g.stroke()}g.setLineDash([]);
+  // загалмай
+  g.lineWidth=1.3;g.beginPath();[[1,0],[-1,0],[0,1],[0,-1]].forEach(([p,q])=>{g.moveTo(cx+p*sz*0.42,cy+q*sz*0.42);g.lineTo(cx+p*sz*1.35,cy+q*sz*1.35)});g.stroke();
+  // голд чиглэлийн гурвалжин
+  g.fillStyle=col;g.shadowColor=col;g.shadowBlur=on?8:0;g.beginPath();const s=4.2;if(up){g.moveTo(cx,cy-s);g.lineTo(cx+s,cy+s*0.75);g.lineTo(cx-s,cy+s*0.75)}else{g.moveTo(cx,cy+s);g.lineTo(cx+s,cy-s*0.75);g.lineTo(cx-s,cy-s*0.75)}g.closePath();g.fill();g.shadowBlur=0;
+  // S тэмдэг (зургаан өнцөгт)
+  const bx=cx-sz*1.35,by=cy+(up?1:-1)*sz*1.05,r=7;const gr=g.createLinearGradient(bx,by-r,bx,by+r);gr.addColorStop(0,'#7b3fe4');gr.addColorStop(1,'#3a1678');g.fillStyle=gr;g.strokeStyle=gold;g.lineWidth=1;g.beginPath();for(let k=0;k<6;k++){const an=Math.PI/6+k*Math.PI/3;g[k?'lineTo':'moveTo'](bx+r*Math.cos(an),by+r*Math.sin(an))}g.closePath();g.fill();g.stroke();
+  g.fillStyle=gold;g.font='800 9px Inter,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('S',bx,by+0.5);
+  // шошго
+  if(lab){g.textAlign='left';g.textBaseline='alphabetic';g.font='700 10px Inter,sans-serif';const w1=g.measureText(lab).width;g.font='600 9px Inter,sans-serif';const w2=sub?g.measureText(sub).width:0,w=Math.max(w1,w2)+16,h=sub?30:18,X=cx-w/2,Y=up?cy+sz*1.7+4:cy-sz*1.7-4-h;
+    g.fillStyle='rgba(19,23,34,.92)';g.beginPath();g.roundRect?g.roundRect(X,Y,w,h,7):g.rect(X,Y,w,h);g.fill();g.strokeStyle=on?'rgba(255,217,112,.55)':'rgba(255,217,112,.25)';g.lineWidth=1;g.stroke();g.fillStyle=col;g.fillRect(X,Y+4,2,h-8);
+    g.font='700 10px Inter,sans-serif';g.fillStyle=on?gold:'#cfc6ad';g.fillText(lab,X+8,Y+12.5);if(sub){g.font='600 9px Inter,sans-serif';g.fillStyle='#9aa1b5';g.fillText(sub,X+8,Y+24)}}
+  g.restore()}
 const focId=()=>{try{const S=LY.em&&sigFocus();return S?S.id:''}catch{return''}};
 function draw(){
   if(!last)return;const cv=$('chart'),W=cv.clientWidth,Hh=cv.clientHeight,dpr=devicePixelRatio||1;
@@ -1492,7 +1514,6 @@ function draw(){
       ln(R.tp1,R.ei,`TP1${R.tp1===R.t2a?' · Ш2':''}${R.hit>=1?' ✓':''}`,'#7ee2a8',1,[4,4]);ln(R.tp2,R.ei,`TP2${R.hit>=2?' ✓':''}`,'#7ee2a8',1,[4,4]);if(Math.abs(R.tp-R.tS)>0.05*a.atr){ln(R.tS,R.D.i,'Ү2 · үндсэн хэмжээ (лавлах)','rgba(255,217,112,.55)',1,[6,4]);ln(R.tp,R.ei,`TP3 · 100% хэмжээсийн гүйцэтгэл${R.hit>=3?' ✓':''}`,'#ffb347',1.8)}else ln(R.tS,R.ei,`Ү2 · TP3 · үндсэн хэмжээ${R.hit>=3?' ✓':''}`,'#ffd970',1.8);
       if(R.q&&R.q.zone){const z=R.q.zone,zt=Math.max(z.lo,z.hi),zb=Math.min(z.lo,z.hi);if(zt>=lo&&zb<=hi){const zx=x(Math.max(R.B.i,off)-off),zy=y(Math.min(hi,zt)),zh=y(Math.max(lo,zb))-zy;g.fillStyle=R.dir>0?'rgba(8,153,129,.14)':'rgba(242,54,69,.14)';g.fillRect(zx,zy,xe-zx,zh);g.strokeStyle=R.dir>0?'rgba(8,153,129,.5)':'rgba(242,54,69,.5)';g.lineWidth=1;g.strokeRect(zx,zy,xe-zx,zh);g.font='700 10px Inter,sans-serif';g.fillStyle=R.dir>0?'#2fd3a8':'#ff6b7a';g.fillText(`${R.dir>0?'Buy':'Sell'} Entry Zone${R.q.zoneT?' ✓':''}`,zx+4,R.dir>0?zy+zh-4:zy+11)}}
       g.setLineDash([4,4]);g.strokeStyle='rgba(243,236,217,.6)';g.lineWidth=1;[R.A,R.C].forEach(q=>{if(q.i<off)return;g.beginPath();g.moveTo(x(q.i-off),y(q.p));g.lineTo(xe,y(R.T1));g.stroke()});g.setLineDash([]);ln(R.sl,R.C.i,'SL · шилжүүлэгчийн 0','#ef4d4d',1.2,[2,4]);
-      if(R.trig!=null||!focId().startsWith('OT'))sniper(g,R.trig!=null?x(R.trig-off):x(N-1)+cw*1.5,y(R.entry),R.dir,R.trig!=null,13);
       [[R.h1i,R.tp1,'TP1 ✓'],[R.h2i,R.tp2,'TP2 ✓']].forEach(([i,v,t])=>{if(i==null||i<off||v<lo||v>hi)return;g.font='700 10px Inter,sans-serif';const tw=g.measureText(t).width,px=x(i-off)+8,py=y(v)+(R.dir>0?-6:14);g.fillStyle='rgba(13,40,24,.9)';g.fillRect(px-3,py-10,tw+6,14);g.fillStyle='#7ee2a8';g.fillText(t,px,py)});
       if(R.tpi!=null&&R.tpi>=off){const px=x(R.tpi-off),py=y(R.tp),up=R.dir>0;g.save();g.shadowColor='#2fbf71';g.shadowBlur=14;g.fillStyle='#2fbf71';g.beginPath();g.arc(px,py,6,0,7);g.fill();g.shadowBlur=0;
         const o=otLot(R.entry,R.sl,R.tp,1),W2=280,H2=o?142:78,K=1.3,bx=Math.max(8,Math.min(px-W2*K-16,x(N-1)-W2*K-12)),by=Math.max(6,Math.min(Hh-H2*K-30,up?py-H2*K-14:py+14));
@@ -1508,6 +1529,10 @@ function draw(){
           rows:o?(slv?[[`⛔ SL ${f2(R.sl)} цохисон`,'#ff8a96'],[`Өмнө ${(Q&&Q.slPk!=null?Q.slPk:0).toFixed(0)}%`,'#e8c766'],[`Одоо ${f2(Q?Q.P:0)}`,'#9fe8d2']]:[[`TP1 +$${(o.lot*Math.abs(R.tp1-R.entry)*100).toFixed(0)}`,'#9fe8d2'],[`TP2 +$${(o.lot*Math.abs(R.tp2-R.entry)*100).toFixed(0)}`,'#9fe8d2'],[`SL −$${slNow(R.entry,R.sl,o.lot,R.trig!=null).toFixed(0)}`,'#ff8a96']]):[]});
         g.restore()}
       g.restore()}}
+  {let R=null;try{R=otOf(a,tf)}catch(e){}if(R&&!R.inv&&!R.missed&&R.ei!=null&&R.ei>R.D.i&&R.ei>=off){const rv=otRev(R,a.d),up=R.dir>0,cx=x(R.ei-off),wy=y(R.E),f=v=>v.toFixed(2);
+    if(rv){const st=rv.live?1:2;if(rv.i>=off&&!rv.live){const xr=x(rv.i-off),yr=y(a.d[rv.i].c);g.save();g.strokeStyle='rgba(255,217,112,.45)';g.lineWidth=1.2;g.setLineDash([3,3]);g.beginPath();g.moveTo(cx+4,wy+(up?20:-20));g.quadraticCurveTo(xr,wy+(up?20:-20),xr,yr+(up?6:-6));g.stroke();g.setLineDash([]);g.fillStyle='rgba(255,217,112,.8)';g.beginPath();g.arc(xr,yr,2.4,0,7);g.fill();g.restore()}
+      sniperRev(g,cx,wy,R.dir,st,`S · ${up?'BUY':'SELL'} эргэлт ${rv.live?'(лаа хаагдахыг хүлээ)':'✓'}`,`Pullback дууссан ${f(R.E)} · SL ${f(R.sl)}`)}
+    else if(!R.res)sniperRev(g,cx,wy,R.dir,0,'S · эргэлт хүлээж байна',`Pullback ${up?'ёроол':'оргил'} ${f(R.E)}`)}}
   {const S=LY.em&&sigFocus();if(S){g.save();const x0=x(N-1)+cw*0.5,x1=x(N-1)+cw*(H+1),ye=y(S.e),ys=y(S.sl),yt=S.tp!=null?y(S.tp):null,cl=v=>Math.max(4,Math.min(Hh-24,v));
     g.fillStyle='rgba(239,77,77,.16)';g.fillRect(x0,Math.min(cl(ye),cl(ys)),x1-x0,Math.abs(cl(ys)-cl(ye)));if(yt!=null){g.fillStyle='rgba(47,191,113,.16)';g.fillRect(x0,Math.min(cl(ye),cl(yt)),x1-x0,Math.abs(cl(yt)-cl(ye)))}
     g.strokeStyle='#ffd970';g.lineWidth=2;g.beginPath();g.moveTo(x0,cl(ye));g.lineTo(x1,cl(ye));g.stroke();g.font='700 11px Inter,sans-serif';
