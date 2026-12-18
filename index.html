@@ -16,7 +16,10 @@ var PH=(function(){try{return Object.assign({on:1,mode:'ot',ntfy:'',nt:0,wake:0}
 function phSave(){localStorage.setItem('sTraderPhone',JSON.stringify(PH))}
 // OT-related alert titles: "OT", ШИЛЖҮҮЛЭГЧ (not OTE)
 function phIsOT(t){return /(^|[^A-Za-z])OT(?![A-Za-z])|ШИЛЖҮҮЛЭГЧ|Шилжүүлэгч/.test(t||'')}
-function phWant(title,strong){if(!PH.on)return false;return phIsOT(title)||(PH.mode==='all'&&strong)}
+function phWant(title,strong){if(!PH.on||PH.mode==='start')return false;return phIsOT(title)||(PH.mode==='all'&&strong)}
+// 'start' (default): only when an OT move starts = ШИЛЖҮҮЛЭГЧ stage 1
+function phWantH(o){if(!PH.on)return false;return PH.mode!=='start'||(o.cls==='sh'&&/^Шилжүүлэгч эхэлж/.test(o.sub||''))}
+if(PH.v!==2){PH.mode='start';PH.v=2;phSave()}
 function phTxt(h){const d=document.createElement('div');d.innerHTML=String(h||'');return(d.textContent||'').replace(/[ \t]+/g,' ').trim()}
 var phSent={};
 async function phonePush(title,body,tag){
@@ -59,7 +62,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   <div class="sec"><b class="t">1. Утсанд суулгах</b><div id="phInstSt"></div><button id="phInst" class="pri" type="button">⬇️ App суулгах</button></div>
   <div class="sec"><b class="t">2. Мэдэгдэл</b>Төлөв: <span id="phPerm"></span><br><button id="phAllow" class="pri" type="button">🔔 Мэдэгдэл зөвшөөрөх</button>
    <label><input type="checkbox" id="phOn"> Утсанд мэдэгдэл илгээх</label>
-   <select id="phMode" aria-label="Ямар дохио"><option value="ot">Зөвхөн OT (шилжүүлэгч, OT entry, zone, TP, SL, HTF лаа)</option><option value="all">OT + бусад хүчтэй дохио (breakout, sweep, мэдээ…)</option></select>
+   <select id="phMode" aria-label="Ямар дохио"><option value="start">Зөвхөн OT хөдөлгөөн эхлэх үед (шилжүүлэгч эхэлж байна)</option><option value="ot">Бүх OT мэдэгдэл (шилжүүлэгч, OT entry, zone, TP, SL, HTF лаа)</option><option value="all">OT + бусад хүчтэй дохио (breakout, sweep, мэдээ…)</option></select>
    <label><input type="checkbox" id="phWakeC"> Дэлгэцийг унтраахгүй байлгах (app нээлттэй үед)</label>
    <button id="phTest" type="button">🧪 Туршилтын мэдэгдэл</button></div>
   <div class="sec"><b class="t">3. App хаалттай үед ч авах (ntfy)</b><small>Утас app-ыг хаавал browser шинжилгээг зогсоодог. Компьютер дээр S Trader нээлттэй байхад тэр нь OT илрүүлээд <b>ntfy</b> app руу push илгээнэ — утсан дээр app хаалттай ч ирнэ. Утсандаа <b>ntfy</b> (Play Store / App Store) суулгаад доорх нэрийг "Subscribe" хийнэ.</small>
@@ -3021,7 +3024,7 @@ function htfToast(o){const el=document.createElement('div');el.className='htfT '
   ${o.pc==null?'':`<div class="pg"><i style="width:${Math.min(100,Math.max(0,o.pc))}%"></i></div><div class="pl"><span>0→1 хэмжээ <b style="color:#ffd970">${o.pc}%</b> явсан</span><span>TP3 ${o.tp}</span></div>`}
   <div class="adv">${o.adv}</div>`;
   el.querySelector('.x').onclick=()=>el.remove();$('toast').appendChild(el);setTimeout(()=>el.remove(),60000);
-  if(PH.on){phonePush(o.icon+' '+o.title,[o.sub,o.chips.map(c=>c[0]).join(' · '),o.adv].filter(Boolean).join('\n'),'htf'+o.title);if(NOTIF)beep();return}
+  if(phWantH(o)){phonePush(o.icon+' '+o.title,[o.sub,o.chips.map(c=>c[0]).join(' · '),o.adv].filter(Boolean).join('\n'),'htf'+o.title);if(NOTIF)beep();return}
   if(NOTIF){beep();if('Notification'in window&&Notification.permission==='granted'){try{new Notification(o.title,{body:o.adv,tag:o.title})}catch(e){}}}}
 const OTACT={};
 function slChk(k,a,o,R){if(!o.sl)return;const n=a.d.length,b=a.d[n-1],P=b.c;
