@@ -86,6 +86,7 @@ Settings → Secrets and variables → Actions → **Variables**. Хоосон �
 | `PAPER_NEWS_MIN` | `30` | USD High мэдээний **±30 мин** шинэ арилжаа нээхгүй, `0` = унтраах |
 | `PAPER_MAX_OPEN` | `3` | Нэг дор нээлттэй арилжаа |
 | `PAPER_MODE` | `part` | ⅓·⅓·⅓; TP1 → SL entry, TP2 → SL TP1 |
+| `PAPER_ENTRY` | `scale` | **3 хэсэгчилсэн оролт** (эргэлт · Entry Zone · 1-ийн цэг, оролт бүр ⅓); `single` = зөвхөн 1-ийн цэгт |
 | `PAPER_COST` | `0.3` | Spread/шимтгэл ($ үнэ) |
 | `PAPER_TFS` | ботын бүх хүрээ | Жишээ `15m,30m,1h` |
 | `PAPER_FILTERS` | — | ⏳ PR #13 (нээлттэй, merge хийгдээгүй) нэмнэ: `htf` (1ц+4ц EMA50 чиг), `kz` (killzone), `break`. 2026-12-26 хүртэл paper-ийг ажиглаад шийдэхээр тохиролцсон. Одоогийн `main` дээр байхгүй |
