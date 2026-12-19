@@ -187,7 +187,7 @@ async function once(S, first) {
   NEWS = await loadNews(S).catch(() => []);
   await syncTd(S);
   const mo = [], mOk = []; let mPx = null;
-  const mt5Add = (d, tf) => { if (!MCFG.on || !MCFG.file) return; if (!MCFG.tfs.includes(tf)) return; try { mo.push(...MT5.ordersOf(C, MCFG, d, tf, Date.now(), NEWS)); mOk.push(tf); const b = d[d.length - 1]; if (!mPx || b.t + C.TFMS[tf] > mPx.t) mPx = { c: b.c, t: b.t + C.TFMS[tf] } } catch (e) { log('MT5 алдаа:', tf, e.message) } };
+  const mt5Add = (d, tf) => { if (!MCFG.on || !MCFG.file || !d.length) return; const b = d[d.length - 1]; if (!mPx || b.t + C.TFMS[tf] > mPx.t) mPx = { c: b.c, t: b.t + C.TFMS[tf] }; if (!MCFG.tfs.includes(tf)) return; try { mo.push(...MT5.ordersOf(C, MCFG, d, tf, Date.now(), NEWS)); mOk.push(tf) } catch (e) { log('MT5 алдаа:', tf, e.message) } };
   for (const tf of TFS) {
     let d;
     try { d = await klines(tf) } catch (e) { log('⚠️', tf, e.message); continue }
