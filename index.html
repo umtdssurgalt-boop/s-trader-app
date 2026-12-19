@@ -301,6 +301,30 @@ header{background:linear-gradient(180deg,rgba(10,10,28,.78),rgba(10,10,28,.35));
     <div id="enBox"><div class="mute">Өгөгдөл ачаалж байна…</div></div>
   </section>
 
+  <section class="panel sec" style="margin-top:16px" id="btSec">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px"><h2>📊 Backtest <span class="mute" style="font-size:14px;font-weight:400">· OT A/B/C загварыг түүхэн өгөгдөл дээр шалгах — win rate, дундаж RR, max drawdown</span></h2><small class="mute" id="btUpd">Сонгоод ▶ дар</small></div>
+    <div class="btCtl">
+      <label>Хүрээ<select id="btTf" class="jIn"><option>1m</option><option>5m</option><option selected>15m</option><option>30m</option><option>1h</option><option>4h</option></select></label>
+      <label>Хугацаа<select id="btDays" class="jIn"></select></label>
+      <label>Удирдлага<select id="btMode" class="jIn"><option value="full">TP3 хүртэл барих</option><option value="be">TP1 → SL-ийг entry рүү (BE)</option><option value="part">⅓ TP1 · ⅓ TP2 · ⅓ TP3 (+BE)</option></select></label>
+      <label>Spread/шимтгэл ($ үнэ)<input id="btCost" type="number" step="0.05" min="0" class="jIn" value="0.30"></label>
+      <label>TP3-д ашиг ($)<input id="btUsd" type="number" step="10" min="1" class="jIn" value="150"></label>
+      <button id="btGo" class="btGo">▶ Backtest эхлүүлэх</button>
+      <a class="jMini" style="align-self:center;text-decoration:none" href="https://github.com/umtdssurgalt-boop/s-trader-app/blob/main/bot/README.md" target="_blank" rel="noopener">🤖 Telegram дохио бот (24/7) тохируулах</a>
+    </div>
+    <div class="btBar" id="btBar" hidden><i></i><span></span></div>
+    <div class="btFil" id="btFil" hidden>
+      <span class="mute">Шүүлтүүр:</span>
+      <select id="btDir" class="jIn"><option value="0">Buy + Sell</option><option value="1">Зөвхөн BUY</option><option value="-1">Зөвхөн SELL</option></select>
+      <label><input type="checkbox" data-btf="trend"> Трендийн дагуу (EMA50)</label>
+      <label><input type="checkbox" data-btf="span"> Том цагийн лаа дамнасан</label>
+      <label><input type="checkbox" data-btf="kz"> Killzone цагт</label>
+      <label><input type="checkbox" data-btf="disp"> Хүчтэй шилжүүлэгч</label>
+      <label><input type="checkbox" data-btf="run"> ≥3 дараалсан лаа</label>
+    </div>
+    <div id="btOut"><div class="mute" style="padding:8px 0">Хүрээ, хугацаагаа сонгоод "▶ Backtest эхлүүлэх" дар. Аппын OT илрүүлэлтийг түүх дээр лаа лаагаар гүйлгэж, setup бүрийг entry = 1, SL = Ш0, TP3 = хэмжээсийн гүйцэтгэлээр арилжсан мэт тооцно.</div></div>
+  </section>
+
   <section class="panel sec" style="margin-top:16px" id="journal">
     <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;align-items:baseline">
       <h2>📒 Арилжааны тэмдэглэл <span class="mute" style="font-size:14px;font-weight:400">· өдөр бүрийн journal, энэ браузерт хадгалагдана</span></h2>
@@ -618,6 +642,15 @@ textarea.jIn{resize:vertical;min-height:56px;line-height:1.4}.jIn:focus{outline:
 .jCalc{font-size:13px;margin:6px 0 10px;min-height:18px}.jBtn{background:var(--gold);color:#1a1405;font-weight:700;border-color:var(--gold)}
 .jMini{min-height:28px;padding:0 9px;font-size:12px;border-radius:8px;margin-left:6px}.jFile{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:10px;cursor:pointer;font-size:14px}
 .jTab td{font-size:13px;white-space:nowrap}.jTab td.jNote{max-width:260px;overflow:hidden;text-overflow:ellipsis}
+.btCtl{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin:4px 0 10px}.btCtl label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mute)}.btCtl .jIn{min-height:36px}
+.btGo{min-height:38px;padding:0 16px;border-radius:10px;border:0;font-weight:700;color:#fff;background:linear-gradient(90deg,#7b3cff,#c13cff);cursor:pointer}.btGo:disabled{opacity:.55;cursor:wait}
+.btBar{position:relative;height:22px;border-radius:11px;background:rgba(10,10,28,.6);border:1px solid var(--line);overflow:hidden;margin:6px 0 10px}.btBar i{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,#3cc6ff,#a35cff);transition:width .2s}.btBar span{position:relative;display:block;text-align:center;font-size:12px;line-height:20px}
+.btFil{display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:13px;margin:0 0 10px}.btFil .jIn{min-height:32px;width:auto}
+.btGrid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px}@media(max-width:900px){.btGrid{grid-template-columns:1fr}}
+.btEq{background:rgba(10,10,28,.5);border:1px solid var(--line);border-radius:12px;padding:8px}.btEq svg{width:100%;height:190px;display:block}
+.btIns{border-left:3px solid #ffd970;background:rgba(255,217,112,.07);padding:8px 12px;border-radius:8px;font-size:13px;margin:10px 0;line-height:1.55}
+.btSec table td,.btSec table th,#btSec table td,#btSec table th{font-size:13px;padding:5px 6px;white-space:nowrap;text-align:right}#btSec table td:first-child,#btSec table th:first-child{text-align:left}#btSec .up{color:var(--up)}#btSec .dn{color:var(--down)}
+#btSec .btNote{font-size:12px;color:var(--mute);margin-top:8px;line-height:1.5}
 .amdBar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .amdPh{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:rgba(10,10,28,.5);opacity:.7}
 .amdPh.on{opacity:1;border-color:var(--c);box-shadow:0 0 14px color-mix(in srgb,var(--c) 35%,transparent)}
@@ -2638,6 +2671,48 @@ function otBT(a,k){if(a._otbt)return a._otbt;const d=a.d,n=d.length,atr=a.atr,se
       const ff=otFeat(full,R,atr,i,k,HH,e50),W=res>0;for(const x in ff)fa(x,ff[x],W);
       bs.push({key:`${k}|${sg}|${full[R.D.i].t}`,k,dir:sg,t:full[R.trig].t,mdl:R.mdl,f:ff,res:W?'tp':'sl',mfe:Math.max(0,Math.min(100,mfe)),bars:rj-R.trig,entry:sg*R.entry,sl:sg*R.sl,tp:sg*tg,src:'hist',cd:otSnap(d,{Bi:R.B.i,Bp:sg*R.B.p,Ai:R.A.i,Ap:sg*R.A.p,Ci:R.C.i,Cp:sg*R.C.p,Di:R.D.i,Dp:sg*R.D.p,ei:R.ei,E:sg*R.E,T1:sg*R.T1,tS:sg*tg,en:sg*R.entry,sl:sg*R.sl,ti:R.trig,ri:rj})})}}}}catch(e){}
   return a._otbt={w,N,wT,NT,wC,NC,f,bs}}
+// ===== 📊 BACKTEST: OT A/B/C загварыг түүхэн өгөгдөл дээр шалгах (апп ба Telegram бот хоёулаа энэ кодыг ашиглана) =====
+function btMdl(E,T1,atr,tr){const tl=Math.max(0.15*atr,0.06*tr);return E>T1+tl?'A':E>=T1-tl?'B':'C'}
+function btSes(t){try{const h=+nyParts(new Date(t)).h;return h>=19||h<2?'Asia':h<7?'London':h<12?'NY AM':h<17?'NY PM':'Бусад'}catch(e){return'—'}}
+// f: buy чиглэлд хөрвүүлсэн өгөгдөл, G: глобал индекстэй OT (A,C,D,T1,sl,trig,tr). Entry = 1 (limit), SL = Ш0, TP3 = min(E,1)+(1−Ү0), TP1/TP2 = ⅓, ⅔
+function btSim(f,G,atr,o){const n=f.length,en=G.T1,sl=G.sl,A=G.A.p,ti=G.trig,risk=en-sl,mx=o.maxBars||400,mode=o.mode||'full';if(!(risk>0))return null;
+  let E=Infinity;for(let j=G.D.i+1;j<=ti;j++)E=Math.min(E,f[j].l);
+  let tp=Math.min(E,en)+(en-A),tp1,tp2;const th=()=>{tp1=en+(tp-en)/3;tp2=en+2*(tp-en)/3};th();
+  const rr0=(tp-en)/risk;let hit=0,stop=sl,rem=1,pnl=0,res=null,xi=null,xp=null,mfe=0,mE=null,h1=null;
+  if(f[ti].l<=sl){res='sl';xi=ti;xp=sl;pnl=sl-en;rem=0}
+  else for(let j=ti+1;j<n&&j<=ti+mx;j++){const b=f[j];
+    if(b.l<=stop){pnl+=rem*(stop-en);rem=0;res=hit&&stop>=en?'be':'sl';xi=j;xp=stop;break}
+    if(!hit&&b.l<E){E=b.l;tp=Math.min(E,en)+(en-A);th()}
+    mfe=Math.max(mfe,(b.h-Math.min(E,en))/Math.max(1e-9,en-A)*100);
+    if(!hit&&b.h>=tp1){hit=1;h1=j;mE=E;if(mode!=='full')stop=en;if(mode==='part'){pnl+=(tp1-en)/3;rem-=1/3}}
+    if(hit===1&&b.h>=tp2){hit=2;if(mode==='part'){pnl+=(tp2-en)/3;rem-=1/3}}
+    if(b.h>=tp){hit=3;pnl+=rem*(tp-en);rem=0;res='tp';xi=j;xp=tp;mfe=100;break}}
+  if(!res){if(n-1-ti<mx)return{open:true,ti,en,sl,tp,rr0};const j=ti+mx;pnl+=rem*(f[j].c-en);res='to';xi=j;xp=f[j].c}
+  const cost=o.cost||0,R=(pnl-cost)/risk;
+  return{ti,xi,en,sl,tp,tp1,tp2,rr0,rr:(tp-en)/risk,R,res,hit,mdl:btMdl(mE??E,en,atr,G.tr),mfe:Math.max(0,Math.min(100,mfe)),bars:xi-ti,E,h1}}
+// Бүх түүхийг лаа лаагаар гүйлгэнэ. Look-ahead байхгүй: setup trigger болохоос ӨМНӨ харагдаж байсан (limit тавих боломжтой) үед л арилжаа гэж тооцно.
+async function btScan(d,k,o,prog){const MX=o.maxBars||400,n=d.length,AT=atrAdx(d).atr,W=300,out=[],miss=[],st={late:0,open:0};const tick=o.sync?null:()=>new Promise(r=>setTimeout(r,0));let it=0;
+  for(const sg of[1,-1]){const f=sg>0?d:negD(d),seen=new Set();
+    for(let i=W;i<=n;i++){if(++it%250===0){prog&&prog((sg>0?0:0.5)+(i/n)/2);if(tick)await tick()}
+      const off=i-W,atr=AT[i-1];if(!atr)continue;const w=f.slice(off,i),R=otCore(w,atr);if(!R)continue;
+      const key=(R.C.i+off)+'|'+(R.D.i+off);if(seen.has(key))continue;
+      const G={A:{i:R.A.i+off,p:R.A.p},B:{i:R.B.i+off,p:R.B.p},C:{i:R.C.i+off,p:R.C.p},D:{i:R.D.i+off,p:R.D.p},T1:(R.C.p+R.D.p)/2,sl:R.sl,tr:R.tr};
+      if(R.missed){seen.add(key);const tS=2*G.T1-G.A.p;let ok=null;for(let j=i-1;j<n&&j<i+MX;j++){if(f[j].l<G.sl){ok=false;break}if(f[j].h>=tS){ok=true;break}}
+        if(ok!=null)miss.push({t:d[i-1].t,dir:sg,ok});continue}
+      if(R.trig==null)continue;seen.add(key);const tg=R.trig+off;G.trig=tg;
+      const o2=tg-W;if(o2<0)continue;const P=otCore(f.slice(o2,tg),AT[tg-1]);
+      if(!P||P.trig!=null||P.inv||P.missed||P.C.i+o2!==G.C.i||P.D.i+o2!==G.D.i){st.late++;continue}
+      const t=btSim(f,G,atr,o);if(!t)continue;if(t.open){st.open++;continue}
+      let ff=null;try{ff=otFeat(w,R,atr,w.length,k)}catch(e){}if(ff)ff.mdl=t.mdl!=='A';
+      const rec={...t,k,dir:sg,t:d[tg].t,tx:d[t.xi].t,entry:sg*t.en,sl:sg*t.sl,tp:sg*t.tp,f:ff,ses:btSes(d[tg].t)};
+      if(o.snap){try{rec.cd=otSnap(d,{Ai:G.A.i,Ap:sg*G.A.p,Bi:G.B.i,Bp:sg*G.B.p,Ci:G.C.i,Cp:sg*G.C.p,Di:G.D.i,Dp:sg*G.D.p,ei:t.ti,E:sg*Math.min(t.E,t.en),T1:sg*G.T1,tS:sg*t.tp,en:sg*t.en,sl:sg*t.sl,ti:t.ti,ri:t.xi})}catch(e){}}
+      out.push(rec)}}
+  out.sort((a,b)=>a.t-b.t);prog&&prog(1);return{trades:out,miss,late:st.late,open:st.open,n,from:d[0].t,to:d[n-1].t}}
+function btStats(T,usd){const N=T.length,isW=x=>x.res==="tp"||x.R>0.1,isB=x=>!isW(x)&&x.res==="be",w=T.filter(isW),l=T.filter(x=>!isW(x)&&!isB(x)),be=N-w.length-l.length,sum=a=>a.reduce((s,x)=>s+x,0);
+  const gp=sum(w.map(x=>x.R)),gl=-sum(l.map(x=>x.R)),usdOf=x=>usd?x.R*usd/Math.max(0.05,x.rr0):0;
+  let eq=0,pk=0,mdd=0,eq$=0,pk$=0,mdd$=0,ls=0,mls=0;const curve=[0];
+  for(const x of T){eq+=x.R;pk=Math.max(pk,eq);mdd=Math.max(mdd,pk-eq);eq$+=usdOf(x);pk$=Math.max(pk$,eq$);mdd$=Math.max(mdd$,pk$-eq$);curve.push(eq);if(!isW(x)&&!isB(x)){ls++;mls=Math.max(mls,ls)}else if(isW(x))ls=0}
+  return{N,W:w.length,L:l.length,BE:be,wr:N?w.length/N:0,avgRR:N?sum(T.map(x=>x.rr0))/N:0,avgWinR:w.length?gp/w.length:0,totR:eq,exp:N?eq/N:0,pf:gl>0?gp/gl:gp>0?Infinity:0,mdd,tot$:eq$,mdd$,mls,bars:N?sum(T.map(x=>x.bars))/N:0,curve,tp1:N?T.filter(x=>x.hit>=1).length/N:0}}
 function otProb(R,a,k){if(!R||!a)return null;const F=[],s=R.dir,atr=a.atr,sgn=x=>x>0?1:x<0?-1:0,bt=otBT(a,k),lg=x=>Math.log(x/(1-x)),
     add=(n,ok,v,t,key)=>{const z=key&&bt.f&&bt.f[key];let tu=false;if(z&&z.n1>=4&&z.n0>=4){const dl=Math.max(-0.8,Math.min(0.8,lg((z.w1+1)/(z.n1+2))-lg((z.w0+1)/(z.n0+2))));v=0.5*v+0.5*(ok?dl/2:-dl/2);tu=true}F.push({n,ok,v,t,key,tu})};
   const c=a.d.map(x=>x.c),e50=ema(c,50),n=c.length,emaT=e50[n-1]!=null?(c[n-1]>e50[n-1]&&e50[n-1]>e50[n-11]?1:c[n-1]<e50[n-1]&&e50[n-1]<e50[n-11]?-1:0):0,dow=a.DW&&a.DW.priT?a.DW.priT.dir:0;
@@ -2744,7 +2819,7 @@ function otJHTML(){const M=otJMatch();const pc=x=>x==null||isNaN(x)?'—':(x*100
     ${early?`<li>🏃 ${early} удаа систем Ү2 хүрсэн ч та эрт гарсан — TP3 хүртэл үлдээх хэсгээ хадгал.</li>`:''}
     ${L.length?`<li>Алдсан боломж: таны арилжаа эхэлснээс хойш ${L.length} live OT${miss.length?`-оос ${miss.length}-д ороогүй, тэдгээрийн ${mw} нь Ү2 ханасан (${pc(mw/miss.length)})`:' — бүгдэд нь орсон'}.</li>`:''}</ul>
    <div style="font-size:12px;margin-top:6px">${M.slice(-8).reverse().map(x=>`<div style="display:grid;grid-template-columns:110px 44px 46px 1fr 90px 100px;gap:6px;padding:3px 0;border-bottom:1px solid rgba(255,255,255,.06)"><span>${fmtT(x.j.t)}</span><span>${x.j.tf}</span><b style="color:${x.j.dir>0?'var(--up)':'var(--down)'}">${x.j.dir>0?'BUY':'SELL'}</b><span class="mute">${f2(x.j.e)} · ${x.j.lot} lot</span><b style="color:${colPL(x.c.pl)}">${x.c.open?'нээлттэй':money(x.c.pl)}</b><span>${x.r?`систем: ${x.r.res==='tp'?'✅ Ү2':x.r.res?'❌ SL':'⏳'}`:'<span class="mute">таараагүй</span>'}</span></div>`).join('')}</div></details>`}
-function otSnapOpen(key){const r=OTLOG.get().find(x=>x.key===key);if(!r)return;let M=$('otSnapM');if(!M){M=document.createElement('div');M.id='otSnapM';M.style.cssText='position:fixed;inset:0;z-index:300;background:rgba(5,3,15,.78);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center';
+function otSnapOpen(key,rec){const r=rec||OTLOG.get().find(x=>x.key===key);if(!r)return;let M=$('otSnapM');if(!M){M=document.createElement('div');M.id='otSnapM';M.style.cssText='position:fixed;inset:0;z-index:300;background:rgba(5,3,15,.78);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center';
     M.innerHTML='<div style="width:min(960px,94vw);background:rgba(22,16,44,.96);border:1px solid rgba(201,166,255,.45);border-radius:16px;padding:14px;box-shadow:0 20px 60px rgba(0,0,0,.6)"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b id="otSnapT"></b><span><button type="button" class="jMini" id="otSnapPng">⬇ PNG</button> <button type="button" class="jMini" id="otSnapX">✕</button></span></div><canvas id="otSnapC" width="1860" height="820" style="width:100%;margin-top:8px;border-radius:10px"></canvas><div id="otSnapI" style="font-size:12px;margin-top:6px"></div></div>';
     document.body.appendChild(M);M.addEventListener('click',e=>{if(e.target===M||e.target.id==='otSnapX')M.style.display='none';if(e.target.id==='otSnapPng'){const A=document.createElement('a');A.href=$('otSnapC').toDataURL('image/png');A.download=`OT_${M.dataset.k}.png`;A.click()}})}
   M.style.display='flex';M.dataset.k=(r.k+'_'+dayKey(r.t)+'_'+new Date(r.t).getHours()+pad2(new Date(r.t).getMinutes()));
@@ -3255,6 +3330,70 @@ function ocRender(){let b=$('otCtx');const X=ocCalc();if(!X){if(b)b.style.displa
   b.innerHTML=`<div class="hd"><span>⭐ OT нөхцөл · ${TFS[X.k].l} <b style="color:${dc}">${bs}</b> <small class="mute">${st}</small></span><b class="sc" style="color:${vc}">${ok}/${tot}</b><span class="x" title="${OC.min?'Дэлгэх':'Хураах'}">${OC.min?'⤢':'–'}</span></div>
    <div class="det">${I.map(x=>`<div class="rw"><i style="color:${x.ok===true?'var(--up)':x.ok===false?'#ff6b7a':'var(--mute)'}">${x.ok===true?'✓':x.ok===false?'✗':'·'}</i><span>${x.n}<small>${x.t}</small></span><b style="color:${x.ok===true?'var(--up)':x.ok===false?'#ff9b9b':'var(--mute)'}">${x.v}</b></div>`).join('')}
    <div class="ft"><b style="color:${vc}">${vt}</b><small class="mute">● LIVE ${new Date().toLocaleTimeString('mn-MN')}</small></div></div>`;}
+// ===== 📊 Backtest UI =====
+const BT={cache:{},res:null,busy:false},BT_DAYS={'1m':[1,3,7],'5m':[7,30,60],'15m':[30,90,180,365],'30m':[60,180,365],'1h':[90,365,730],'4h':[365,730,1460]};
+function btCfg(){const D={tf:'15m',days:90,mode:'full',cost:0.3,usd:(()=>{try{return ppGet().ot||150}catch(e){return 150}})(),dir:0,f:{}};try{return{...D,...JSON.parse(localStorage.getItem('sTraderBT')||'{}')}}catch(e){return D}}
+function btSave(c){localStorage.setItem('sTraderBT',JSON.stringify(c))}
+function btDaysOpts(tf,sel){const el=$('btDays');el.innerHTML=BT_DAYS[tf].map(v=>`<option value="${v}">${v>=365?(v/365)+' жил':v+' хоног'} (~${Math.round(v*864e5/TFMS[tf]).toLocaleString('en-US')} лаа)</option>`).join('');el.value=BT_DAYS[tf].includes(+sel)?sel:BT_DAYS[tf][Math.min(1,BT_DAYS[tf].length-1)]}
+async function btPage(key,iv,end){const S=SRCS[key];let err;for(const u of S.rest){try{const r=await fetch(`${u}?symbol=${S.sym}&interval=${iv}&limit=1000&endTime=${end}`);if(!r.ok)throw new Error('HTTP '+r.status);const d=await r.json();if(!Array.isArray(d))throw new Error('format');return d.map(k=>({t:k[0],o:+k[1],h:+k[2],l:+k[3],c:+k[4],v:+k[5]}))}catch(e){err=e}}throw err}
+async function btLoad(tf,days,prog){const ck=`${SRC}|${tf}|${days}`,c=BT.cache[ck];if(c&&Date.now()-c.at<10*6e4)return c;const need=Math.min(80000,Math.ceil(days*864e5/TFMS[tf]))+300,order=SRC==='xau'?['xau','paxg']:['paxg'];let err;
+  for(const key of order){try{let end=Date.now(),out=[];while(out.length<need){const pg=await btPage(key,tf,end);if(!pg.length)break;out=pg.concat(out);end=pg[0].t-1;prog&&prog(Math.min(1,out.length/need));if(pg.length<1000)break}
+      if(out.length<400)throw new Error('өгөгдөл хангалтгүй');const now=Date.now();if(out[out.length-1].t+TFMS[tf]>now)out.pop();const seen=new Set(),d=out.filter(b=>!seen.has(b.t)&&seen.add(b.t));
+      return BT.cache[ck]={d,src:key,at:Date.now()}}catch(e){err=e}}throw err}
+function btBarSet(f,txt){const b=$('btBar');b.hidden=false;b.querySelector('i').style.width=(f*100).toFixed(1)+'%';b.querySelector('span').textContent=txt}
+async function btRun(){if(BT.busy)return;const c=btCfg();c.tf=$('btTf').value;c.days=+$('btDays').value;c.mode=$('btMode').value;c.cost=Math.max(0,+$('btCost').value||0);c.usd=Math.max(1,+$('btUsd').value||150);btSave(c);
+  BT.busy=true;$('btGo').disabled=true;const t0=Date.now();
+  try{btBarSet(0,'Түүхэн өгөгдөл татаж байна…');const L=await btLoad(c.tf,c.days,f=>btBarSet(f*0.3,`Түүхэн өгөгдөл татаж байна… ${(f*100).toFixed(0)}%`));
+    const r=await btScan(L.d,c.tf,{mode:c.mode,cost:c.cost,snap:true},f=>btBarSet(0.3+f*0.7,`OT setup-уудыг лаа лаагаар шалгаж байна… ${(f*100).toFixed(0)}%`));
+    BT.res={...r,tf:c.tf,days:c.days,mode:c.mode,src:L.src,sec:(Date.now()-t0)/1000};btBarSet(1,`Дууслаа · ${L.d.length.toLocaleString('en-US')} лаа · ${BT.res.sec.toFixed(1)} сек`);$('btFil').hidden=false;btRender()}
+  catch(e){btBarSet(0,'Алдаа: '+(e.message||e)+' — интернэт / Binance холболтоо шалгаад дахин оролдоно уу');console.log('BT',e)}
+  finally{BT.busy=false;$('btGo').disabled=false}}
+const btD=t=>{const x=new Date(t);return `${x.getFullYear()}.${pad2(x.getMonth()+1)}.${pad2(x.getDate())} ${pad2(x.getHours())}:${pad2(x.getMinutes())}`};
+const btPf=v=>v===Infinity?'∞':v.toFixed(2),btPc=v=>(v*100).toFixed(0)+'%',btR=v=>(v>=0?'+':'')+v.toFixed(2)+'R',btUs=v=>(v>=0?'+$':'−$')+Math.abs(v).toFixed(0);
+function btRow(nm,s,usd){return `<tr><td>${nm}</td><td>${s.N}</td><td class="${s.wr>=0.5?'up':'dn'}">${s.N?btPc(s.wr):'—'}</td><td>${s.N?s.avgRR.toFixed(2):'—'}</td><td class="${s.totR>=0?'up':'dn'}">${s.N?btR(s.totR):'—'}</td><td>${s.N?btR(s.exp):'—'}</td><td>${s.N?btPf(s.pf):'—'}</td><td class="dn">${s.N?'−'+s.mdd.toFixed(1)+'R':'—'}</td><td class="${s.tot$>=0?'up':'dn'}">${s.N?btUs(s.tot$):'—'}</td></tr>`}
+function btEqSvg(T,usd){if(T.length<2)return'<div class="mute">Арилжаа хангалтгүй</div>';const W=800,H=190,pd=30;let eq=0,pk=0;const pts=[[0,0,0]];T.forEach((x,i)=>{eq+=x.R*usd/Math.max(0.05,x.rr0);pk=Math.max(pk,eq);pts.push([i+1,eq,pk-eq])});
+  const mn=Math.min(0,...pts.map(p=>p[1])),mx=Math.max(0,...pts.map(p=>p[1])),X=i=>pd+(W-pd-8)*i/(pts.length-1),Y=v=>8+(H-26)*(1-(v-mn)/Math.max(1e-9,mx-mn));
+  const ln=pts.map(p=>`${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join(' '),dd=pts.map(p=>`${X(p[0]).toFixed(1)},${Y(p[1]+p[2]).toFixed(1)}`).join(' '),col=eq>=0?'#22d3a5':'#ff5d73';
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><line x1="${pd}" x2="${W-8}" y1="${Y(0)}" y2="${Y(0)}" stroke="rgba(255,255,255,.25)" stroke-dasharray="4 4"/><polygon points="${dd} ${[...pts].reverse().map(p=>`${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join(' ')}" fill="rgba(255,93,115,.18)"/><polyline points="${ln}" fill="none" stroke="${col}" stroke-width="2.2" vector-effect="non-scaling-stroke"/>
+    <text x="${pd-4}" y="${Y(mx)+4}" fill="#9aa0b8" font-size="11" text-anchor="end">${btUs(mx)}</text><text x="${pd-4}" y="${Y(mn)+4}" fill="#9aa0b8" font-size="11" text-anchor="end">${btUs(mn)}</text><text x="${W-10}" y="${H-4}" fill="#9aa0b8" font-size="11" text-anchor="end">${T.length} арилжаа · улаан = drawdown</text></svg>`}
+function btFilter(T){const c=btCfg();return T.filter(x=>(!c.dir||x.dir===c.dir)&&Object.keys(c.f||{}).every(k=>!c.f[k]||(x.f&&x.f[k])))}
+function btRender(){const r=BT.res;if(!r)return;const c=btCfg(),usd=c.usd,T=btFilter(r.trades),S=btStats(T,usd),by=m=>btStats(T.filter(x=>x.mdl===m),usd);
+  const mOk=r.miss.filter(x=>(!c.dir||x.dir===c.dir)),mHit=mOk.filter(x=>x.ok).length,mdNm={full:'TP3 хүртэл',be:'TP1 → BE',part:'⅓·⅓·⅓ + BE'}[r.mode];
+  $('btUpd').textContent=`${SRCS[r.src].nm} · ${TFS[r.tf].l} · ${btD(r.from)} → ${btD(r.to)} · ${mdNm}`;
+  const tiles=[['Арилжаа',S.N,`${S.W} ашиг · ${S.L} алдагдал${S.BE?` · ${S.BE} BE`:''}`],['Win rate',S.N?btPc(S.wr):'—',`TP1 хүрсэн ${btPc(S.tp1)}`],['Дундаж RR (төлөвлөсөн)',S.N?'1 : '+S.avgRR.toFixed(2):'—',`ашигтай арилжааны дундаж ${S.avgWinR.toFixed(2)}R`],
+    ['Нийт үр дүн',S.N?btR(S.totR):'—',S.N?btUs(S.tot$)+` (TP3 = $${usd})`:''],['Max drawdown',S.N?'−'+S.mdd.toFixed(1)+'R':'—',S.N?`−$${S.mdd$.toFixed(0)} · дараалсан алдагдал ${S.mls}`:''],['Profit factor',S.N?btPf(S.pf):'—',`нэг арилжаанд ${btR(S.exp)} · дундаж ${S.bars.toFixed(0)} лаа`]];
+  const keys=['trend','span','kz','disp','pbq','zone','grab','fib','run','rp','rm'],cond=keys.map(k=>{const a=T.filter(x=>x.f&&x.f[k]),b=T.filter(x=>x.f&&!x.f[k]);return{k,a:btStats(a,usd),b:btStats(b,usd)}}).filter(z=>z.a.N+z.b.N>0);
+  const best=cond.filter(z=>z.a.N>=8&&z.b.N>=8).map(z=>({...z,lift:z.a.wr-z.b.wr,le:z.a.exp-z.b.exp})).sort((p,q)=>q.le-p.le);
+  const ses=['Asia','London','NY AM','NY PM','Бусад'].map(s=>({s,st:btStats(T.filter(x=>x.ses===s),usd)})).filter(z=>z.st.N);
+  const ins=[];if(S.N<20)ins.push(`⚠️ Арилжаа цөөн (${S.N}) — дүгнэлт хийхэд хугацааг уртасгаарай.`);
+  const bB=by('B'),bC=by('C');if(bB.N>=5&&bC.N>=5)ins.push(`"${bB.exp>=bC.exp?'B':'C'}" загвар илүү ашигтай: нэг арилжаанд ${btR(Math.max(bB.exp,bC.exp))} (нөгөө нь ${btR(Math.min(bB.exp,bC.exp))}).`);
+  best.slice(0,2).forEach(z=>{if(z.le>0.05)ins.push(`✅ <b>${OT_FL[z.k]}</b> үед win rate ${btPc(z.a.wr)} (${z.a.N} арилжаа), үгүй үед ${btPc(z.b.wr)} — энэ нөхцлийг шаардах нь зүйтэй.`)});
+  const worst=best[best.length-1];if(worst&&worst.le<-0.05)ins.push(`ℹ️ <b>${OT_FL[worst.k]}</b> нөхцөл энэ хугацаанд давуу тал өгөөгүй (${btPc(worst.a.wr)} vs ${btPc(worst.b.wr)}).`);
+  const bs=[...ses].sort((p,q)=>q.st.exp-p.st.exp)[0];if(bs&&bs.st.N>=5)ins.push(`🕐 Хамгийн сайн session: <b>${bs.s}</b> — ${btPc(bs.st.wr)} win, ${btR(bs.st.exp)}/арилжаа.`);
+  const last=T.slice(-60).reverse();
+  $('btOut').innerHTML=`<div class="jStats">${tiles.map(t=>`<div><small>${t[0]}</small><b>${t[1]}</b><small>${t[2]}</small></div>`).join('')}</div>
+   ${ins.length?`<div class="btIns">${ins.join('<br>')}</div>`:''}
+   <div class="btGrid"><div><h3 class="ph3">Загвар тус бүрээр</h3><table class="jTab"><tr><th>Загвар</th><th>Арилжаа</th><th>Win</th><th>Дундаж RR</th><th>Нийт R</th><th>R/арилжаа</th><th>PF</th><th>Max DD</th><th>$</th></tr>
+     ${btRow('"B" — 1-ийг шалгасан',bB,usd)}${btRow('"C" — 1-ийг сэтэлсэн',bC,usd)}${btRow('<b>Бүгд</b>',S,usd)}
+     <tr><td>"A" — 1-д хүрээгүй</td><td colspan="8" style="text-align:left">${mOk.length} setup entry-гүй өнгөрсөн (limit биелээгүй) · үүнээс ${mOk.length?btPc(mHit/mOk.length):'—'} нь Ү2-т хүрсэн</td></tr></table>
+     <h3 class="ph3">Чиглэлээр</h3><table class="jTab"><tr><th></th><th>Арилжаа</th><th>Win</th><th>Дундаж RR</th><th>Нийт R</th><th>R/арилжаа</th><th>PF</th><th>Max DD</th><th>$</th></tr>${btRow('▲ BUY',btStats(T.filter(x=>x.dir>0),usd),usd)}${btRow('▼ SELL',btStats(T.filter(x=>x.dir<0),usd),usd)}</table>
+     <h3 class="ph3">Session (NY цаг)</h3><table class="jTab"><tr><th></th><th>Арилжаа</th><th>Win</th><th>Дундаж RR</th><th>Нийт R</th><th>R/арилжаа</th><th>PF</th><th>Max DD</th><th>$</th></tr>${ses.map(z=>btRow(z.s,z.st,usd)).join('')}</table></div>
+    <div><h3 class="ph3">Equity curve ($, TP3 = $${usd} lot-оор)</h3><div class="btEq">${btEqSvg(T,usd)}</div>
+     <h3 class="ph3">Нөхцөл тус бүрийн нөлөө</h3><table class="jTab"><tr><th>Нөхцөл</th><th>Байсан: N</th><th>Win</th><th>R/арил.</th><th>Байгаагүй: N</th><th>Win</th><th>R/арил.</th></tr>
+     ${cond.map(z=>`<tr><td>${OT_FL[z.k]}</td><td>${z.a.N}</td><td class="${z.a.wr>=z.b.wr?'up':''}">${z.a.N?btPc(z.a.wr):'—'}</td><td>${z.a.N?btR(z.a.exp):'—'}</td><td>${z.b.N}</td><td class="${z.b.wr>z.a.wr?'up':''}">${z.b.N?btPc(z.b.wr):'—'}</td><td>${z.b.N?btR(z.b.exp):'—'}</td></tr>`).join('')}</table></div></div>
+   <h3 class="ph3">Сүүлийн арилжаанууд (${last.length}/${T.length}) <button type="button" class="jMini" id="btCsv">⬇ CSV</button></h3>
+   <div style="max-height:360px;overflow:auto"><table class="jTab"><tr><th>Огноо</th><th>Чиглэл</th><th>Загвар</th><th>Entry</th><th>SL</th><th>TP3</th><th>RR</th><th>Үр дүн</th><th>R</th><th>$</th><th>Лаа</th><th></th></tr>
+   ${last.map(x=>{const i=r.trades.indexOf(x),u=x.R*usd/Math.max(0.05,x.rr0);return `<tr><td>${btD(x.t)}</td><td class="${x.dir>0?'up':'dn'}">${x.dir>0?'▲ BUY':'▼ SELL'}</td><td>${x.mdl}</td><td>${f2(x.entry)}</td><td>${f2(x.sl)}</td><td>${f2(x.tp)}</td><td>${x.rr0.toFixed(2)}</td><td class="${x.res==='tp'?'up':x.res==='sl'?'dn':''}">${x.res==='tp'?'✅ TP3':x.res==='be'?'BE'+(x.hit>=2?' (TP2 ✓)':' (TP1 ✓)'):x.res==='sl'?'❌ SL'+(x.hit?` (TP${x.hit} ✓)`:''):'⌛ хугацаа'}</td><td class="${x.R>=0?'up':'dn'}">${btR(x.R)}</td><td class="${u>=0?'up':'dn'}">${btUs(u)}</td><td>${x.bars}</td><td>${x.cd?`<button type="button" class="jMini" data-btsnap="${i}">🖼</button>`:''}</td></tr>`}).join('')}</table></div>
+   <div class="btNote">Арга: аппын OT илрүүлэлтийг (үндсэн → pullback → шилжүүлэгч → pullback) түүхэн лаа бүр дээр дахин ажиллуулсан. Entry = 1-ийн цэгт limit (pullback-ийн wick хүрэхэд), SL = Ш0, TP3 = min(E,1)+(1−Ү0), TP1/TP2 = ⅓, ⅔. Look-ahead байхгүй: setup trigger болохоос өмнө харагдаагүй ${r.late} тохиолдлыг тооцоогүй${r.open?`, ${r.open} нээлттэй арилжааг хасав`:''}. Нэг лаанд SL ба TP хоёулаа хүрвэл SL гэж тооцсон (консерватив). $ дүн нь апп-ын OT lot дүрмээр (TP3 хүрэхэд $${usd} ашиг) тооцсон. "A" загвар 1-д хүрдэггүй тул арилжаа үүсэхгүй — тусад нь харуулав. Өнгөрсөн үр дүн ирээдүйн баталгаа биш.</div>`}
+(()=>{const c=btCfg();if(!$('btTf'))return;$('btTf').value=c.tf;btDaysOpts(c.tf,c.days);$('btMode').value=c.mode;$('btCost').value=c.cost;$('btUsd').value=c.usd;$('btDir').value=String(c.dir||0);
+  document.querySelectorAll('[data-btf]').forEach(el=>el.checked=!!(c.f&&c.f[el.dataset.btf]));
+  $('btTf').onchange=()=>btDaysOpts($('btTf').value);$('btGo').onclick=()=>btRun();
+  $('btFil').addEventListener('change',()=>{const c=btCfg();c.dir=+$('btDir').value;c.f={};document.querySelectorAll('[data-btf]').forEach(el=>{if(el.checked)c.f[el.dataset.btf]=1});btSave(c);btRender()});
+  $('btUsd').addEventListener('change',()=>{const c=btCfg();c.usd=Math.max(1,+$('btUsd').value||150);btSave(c);btRender()});
+  $('btOut').addEventListener('click',e=>{const b=e.target.closest('[data-btsnap]');if(b){const x=BT.res.trades[+b.dataset.btsnap];otSnapOpen(null,{...x,key:'bt'});return}
+    if(e.target.id==='btCsv'){const T=btFilter(BT.res.trades),u=btCfg().usd,rows=[['time','tf','dir','model','entry','sl','tp3','rr','result','R','usd','bars','session'].join(',')].concat(T.map(x=>[btD(x.t),x.k,x.dir>0?'BUY':'SELL',x.mdl,x.entry.toFixed(2),x.sl.toFixed(2),x.tp.toFixed(2),x.rr0.toFixed(2),x.res,x.R.toFixed(3),(x.R*u/Math.max(0.05,x.rr0)).toFixed(2),x.bars,x.ses].join(',')));
+      const A=document.createElement('a');A.href=URL.createObjectURL(new Blob([rows.join('\n')],{type:'text/csv'}));A.download=`S-Trader_backtest_OT_${BT.res.tf}.csv`;A.click()}})})();
+window.btTest=(d,k,o)=>btScan(d,k||'15m',{snap:true,...(o||{})},null);
 window.ocInfo=()=>ocCalc();
 setInterval(()=>{if(!document.hidden)try{ocRender()}catch(e){console.log('OC',e)}},2000);setTimeout(()=>scRun().catch(e=>console.log('SC',e)),3500);
 setInterval(run,30000);setInterval(mtf,60000);
