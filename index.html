@@ -130,7 +130,7 @@ header{background:linear-gradient(180deg,rgba(10,10,28,.78),rgba(10,10,28,.35));
       <div class="mute" id="status">Өгөгдөл ачаалж байна…</div>
     </div>
     <div class="ctrl">
-
+      <a href="dashboard.html" id="dbBtn" title="Ботын арилжаа, статистик, live chart" style="display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border-radius:10px;background:linear-gradient(135deg,#e8b931,#b8860b);color:#1a1200;font-weight:700;text-decoration:none;box-shadow:0 0 14px rgba(232,185,49,.35)">🤖 Bot Trade Dashboard</a>
       <button id="phBtn" type="button" title="Утсанд суулгах, OT мэдэгдэл">📱 App</button>
       <button id="cfgBtn" type="button" title="Бүх тохиргоог файл болгон хадгалах / сэргээх">💾 Тохиргоо</button>
       <button id="lockBtn" type="button" hidden title="Энэ төхөөрөмж дээр апп-ыг түгжих (дахин нууц үг асууна)">🔒 Түгжих</button>
@@ -186,6 +186,10 @@ header{background:linear-gradient(180deg,rgba(10,10,28,.78),rgba(10,10,28,.35));
     <div class="sinfo"><div id="nyCd" style="font-weight:600;color:var(--gold2)"></div><div id="nextNews" style="font-size:13px"></div></div>
   </section>
   <div id="newsBanner" role="alert" hidden></div>
+  <section class="panel sec" style="margin-top:16px" id="ppSec">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px"><h2>🧪 Paper trading <span class="mute" style="font-size:14px;font-weight:400">· хуурамч мөнгөөр автомат арилжаа — бот OT дохиогоор өөрөө нээж, хаана</span></h2><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><small class="mute" id="ppUpd">Ачаалж байна…</small><a href="dashboard.html" style="display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 14px;border-radius:10px;background:linear-gradient(135deg,#e8b931,#b8860b);color:#1a1200;font-weight:600;text-decoration:none">🤖 Bot Dashboard нээх</a></div></div>
+    <div id="ppOut"><div class="mute" style="padding:8px 0">Paper данс ачаалж байна…</div></div>
+  </section>
   <section class="panel topSum" id="topSum" aria-live="polite">
     <div class="tsMain">
       <div class="mute" style="font-size:13px">Нэгдсэн дүгнэлт · <span id="tsTf"></span></div>
@@ -350,11 +354,6 @@ header{background:linear-gradient(180deg,rgba(10,10,28,.78),rgba(10,10,28,.35));
       <label><input type="checkbox" data-btf="run"> ≥3 дараалсан лаа</label>
     </div>
     <div id="btOut"><div class="mute" style="padding:8px 0">Хүрээ, хугацаагаа сонгоод "▶ Backtest эхлүүлэх" дар. Аппын OT илрүүлэлтийг түүх дээр лаа лаагаар гүйлгэж, setup бүрийг entry = 1, SL = Ш0, TP3 = хэмжээсийн гүйцэтгэлээр арилжсан мэт тооцно.</div></div>
-  </section>
-
-  <section class="panel sec" style="margin-top:16px" id="ppSec">
-    <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px"><h2>🧪 Paper trading <span class="mute" style="font-size:14px;font-weight:400">· хуурамч мөнгөөр автомат арилжаа — бот OT дохиогоор өөрөө нээж, хаана</span></h2><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><small class="mute" id="ppUpd">Ачаалж байна…</small><a href="dashboard.html" style="display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 14px;border-radius:10px;background:linear-gradient(135deg,#e8b931,#b8860b);color:#1a1200;font-weight:600;text-decoration:none">🤖 Bot Dashboard нээх</a></div></div>
-    <div id="ppOut"><div class="mute" style="padding:8px 0">Paper данс ачаалж байна…</div></div>
   </section>
 
   <section class="panel sec" style="margin-top:16px" id="journal">
