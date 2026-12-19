@@ -14,8 +14,8 @@ async function oandaFetch(env, tok, tf, count, to) {
     (g === 'D' || g === 'H4' ? '&dailyAlignment=17&alignmentTimezone=America%2FNew_York' : '');
   const r = await fetch(`${OANDA_HOSTS[env]}/v3/instruments/XAU_USD/candles?${q}`, {
     headers: { Authorization: 'Bearer ' + tok, 'Accept-Datetime-Format': 'UNIX' }, signal: AbortSignal.timeout(15000) });
-  if (r.status === 401 || r.status === 403) { const e = new Error('OANDA token буруу эсвэл ' + env + ' дансных биш (HTTP ' + r.status + ')'); e.auth = true; throw e }
-  if (!r.ok) throw new Error('OANDA HTTP ' + r.status);
+  if (r.status === 401 || r.status === 403) { let m = ''; try { m = (await r.json()).errorMessage || '' } catch (x) { } const e = new Error('OANDA token буруу эсвэл ' + env + ' дансных биш (HTTP ' + r.status + (m ? ' — ' + m : '') + ')'); e.auth = true; throw e }
+  if (!r.ok) { let m = ''; try { m = (await r.json()).errorMessage || '' } catch (e) { } throw new Error('OANDA HTTP ' + r.status + (m ? ' — ' + m : '')) }
   const j = await r.json();
   return (j.candles || []).filter(c => c.bid).map(c => ({ t: Math.round(+c.time * 1000), o: +c.bid.o, h: +c.bid.h, l: +c.bid.l, c: +c.bid.c, v: +c.volume || 0, x: !!c.complete }));
 }
@@ -39,7 +39,7 @@ async function oandaKlines(tf, limit, o = {}) {
       }
       ENV_OK = env;
       return out;
-    } catch (e) { err = e; if (!e.auth) break }
+    } catch (e) { err = err && err.auth && e.auth ? new Error(err.message + ' · ' + e.message) : e; if (!e.auth) break }
   }
   throw err;
 }
@@ -78,7 +78,7 @@ function order(src, hasTok, ok) {
 
 // limit лаа (хамгийн сүүлийн хаагдсан лаа хүртэл) буцаана. { d, src }
 async function load(tf, limit, o = {}) {
-  let err;
+  let err; const fails = [];
   for (const key of order(o.source, !!cleanTok(o.token), o.ok)) {
     try {
       let d = key === 'oanda' ? await oandaKlines(tf, limit + 1, o) : await binanceKlines(key, tf, limit + 1, o.endTime);
@@ -86,8 +86,8 @@ async function load(tf, limit, o = {}) {
       const seen = new Set(); d = d.filter(b => !seen.has(b.t) && seen.add(b.t)).sort((a, b) => a.t - b.t);
       d = d.slice(-limit).map(({ x, ...b }) => b);
       if (d.length < (o.min || 300)) throw new Error('өгөгдөл хангалтгүй (' + d.length + ')');
-      return { d, src: key };
-    } catch (e) { err = new Error(`${NAMES[key] || key}: ${e.message}`) }
+      return { d, src: key, fails };
+    } catch (e) { err = new Error(`${NAMES[key] || key}: ${e.message}`); fails.push(err.message) }
   }
   throw err;
 }
