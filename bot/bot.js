@@ -91,6 +91,27 @@ async function klines(tf, limit = 1000) {
   throw err;
 }
 
+// ---------- мэдээ (ForexFactory + аппын суурилуулсан FOMC/CPI/NFP хуваарь) ----------
+async function loadNews(S) {
+  const now = Date.now();
+  if (!S.news || now - (S.news.at || 0) > 3 * 36e5) {
+    try {
+      const r = await fetch('https://nfs.faireconomy.media/ff_calendar_thisweek.json', { signal: AbortSignal.timeout(15000) });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const j = await r.json();
+      const ev = j.filter(e => e.impact === 'High' && e.country === 'USD').map(e => ({ t: new Date(e.date).getTime(), title: e.title }));
+      S.news = { at: now, ev };
+    } catch (e) { log('⚠️ мэдээний календарь:', e.message); if (S.news) S.news.at = now - 2 * 36e5 } // 1 цагийн дараа дахин оролдоно
+  }
+  const live = (S.news && S.news.ev) || [];
+  const fixed = (C.NEWS_FIXED || []).filter(e => e.imp === 'High' && !live.some(x => Math.abs(x.t - e.t) < 6e4)).map(e => ({ t: e.t, title: e.title }));
+  return [...live, ...fixed].filter(e => e.t > now - 864e5 && e.t < now + 8 * 864e5).sort((a, b) => a.t - b.t);
+}
+let NEWS = [];
+const NEWS_MIN = PCFG.newsMin || 30;
+function newsNear(t) { return NEWS.find(x => Math.abs(x.t - t) <= NEWS_MIN * 6e4) }
+const hmUB = t => new Date(t).toLocaleTimeString('mn-MN', { timeZone: 'Asia/Ulaanbaatar', hour: '2-digit', minute: '2-digit', hour12: false });
+
 // ---------- шинжилгээ ----------
 const lotOf = (e, tp) => Math.max(0.01, Math.round(USD / (Math.abs(tp - e) * 100) * 100) / 100);
 const FL = { trend: 'Трендийн дагуу', span: 'Том лаа дамнасан', kz: 'Killzone', run: '≥3 лаа', disp: 'Хүчтэй шилж.', zone: 'Zone-д хүрсэн', fib: 'PB 38–62%' };
@@ -152,10 +173,11 @@ async function once(S, first) {
   let sent = 0;
   const P = PCFG.on ? PAPER.load(PAPER_FILE, PCFG) : null, pmsg = [];
   let lastPx = null;
+  NEWS = await loadNews(S).catch(() => []);
   for (const tf of TFS) {
     let d;
     try { d = await klines(tf) } catch (e) { log('⚠️', tf, e.message); continue }
-    if (P) try { pmsg.push(...PAPER.step(C, P, PCFG, d, tf, Date.now())); lastPx = d[d.length - 1].c } catch (e) { log('paper алдаа:', tf, e.message) }
+    if (P) try { pmsg.push(...PAPER.step(C, P, PCFG, d, tf, Date.now(), { news: NEWS })); lastPx = d[d.length - 1].c } catch (e) { log('paper алдаа:', tf, e.message) }
     const ms = C.TFMS[tf], win = Math.max(3 * ms, 40 * 6e4), now = Date.now();
     const evs = TOKEN ? analyse(d, tf).filter(e => EVENTS.has(e.type)) : [];
     let bt = null;
@@ -167,7 +189,8 @@ async function once(S, first) {
       if (bt == null && (e.type === 'setup' || e.type === 'entry' || e.type === 'signal')) bt = await btLine(d, tf);
       if (e.mk) e.text = e.mk((S.lots || {})[e.id] || e.lot);
       const src = SOURCES[SRC_OK] ? SOURCES[SRC_OK].nm : '';
-      const text = `${e.text}\n${['setup', 'entry', 'signal'].includes(e.type) && bt ? bt + '\n' : ''}<i>${esc(src)} · одоо ${f2(d[d.length - 1].c)}</i> · <a href="${APP}">S Trader</a>`;
+      const nw = ['setup', 'entry', 'signal', 'start'].includes(e.type) && newsNear(now);
+      const text = `${e.text}\n${nw ? `📰 <b>Анхаар: ${esc(nw.title)}</b> мэдээ ${hmUB(nw.t)} УБ (±${NEWS_MIN} мин) — paper бот энэ үед арилжаа нээхгүй.\n` : ''}${['setup', 'entry', 'signal'].includes(e.type) && bt ? bt + '\n' : ''}<i>${esc(src)} · одоо ${f2(d[d.length - 1].c)}</i> · <a href="${APP}">S Trader</a>`;
       try { await send(text); S.sent[e.key] = now; sent++; log('➜', e.key); if (e.type === 'entry') (S.lots = S.lots || {})[e.id] = e.lot } catch (er) { log('Telegram алдаа:', er.message) }
     }
   }
