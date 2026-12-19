@@ -25,6 +25,8 @@ let ENV_OK = null;
 async function oandaKlines(tf, limit, o = {}) {
   const tok = cleanTok(o.token);
   if (!tok) throw new Error('OANDA_TOKEN алга');
+  // Нууцыг задлахгүйгээр token-ы хэлбэрийг шалгана (v20 token = 32 hex - 32 hex, нийт 65 тэмдэгт).
+  const shape = `token ${tok.length} тэмдэгт, ${/^[0-9a-f]{32}-[0-9a-f]{32}$/i.test(tok) ? 'хэлбэр зөв' : 'хэлбэр v20 token биш (32hex-32hex байх ёстой)'}${/\s/.test(tok) ? ', дунд нь зай/мөр шилжилт байна' : ''}`;
   const pref = (o.env || '').trim().toLowerCase();
   const envs = ENV_OK ? [ENV_OK] : pref === 'live' ? ['live', 'practice'] : pref === 'practice' ? ['practice', 'live'] : ['practice', 'live'];
   let err;
@@ -39,8 +41,9 @@ async function oandaKlines(tf, limit, o = {}) {
       }
       ENV_OK = env;
       return out;
-    } catch (e) { err = err && err.auth && e.auth ? new Error(err.message + ' · ' + e.message) : e; if (!e.auth) break }
+    } catch (e) { err = err && err.auth && e.auth ? Object.assign(new Error(err.message + ' · ' + e.message), { auth: true }) : e; if (!e.auth) break }
   }
+  if (err && err.auth) err.message += ' [' + shape + ']';
   throw err;
 }
 
