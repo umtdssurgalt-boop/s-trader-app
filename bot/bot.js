@@ -71,9 +71,10 @@ async function findChat(S) {
 }
 
 // ---------- өгөгдөл ----------
-let SRC_OK = null;
+let SRC_OK = null, FAIL_LOGGED = 0;
 async function klines(tf, limit = 1000) {
   const r = await DATA.load(tf, limit, { source: SRC, ok: SRC_OK, ...OANDA });
+  if (r.fails.length && !FAIL_LOGGED) { FAIL_LOGGED = 1; log('⚠️ үнийн эх үүсвэр алдаа:', r.fails.join(' | ')) }
   if (SRC_OK && SRC_OK !== r.src) log('⚠️ эх үүсвэр солигдлоо:', SRC_OK, '→', r.src);
   SRC_OK = r.src;
   return r.d;
