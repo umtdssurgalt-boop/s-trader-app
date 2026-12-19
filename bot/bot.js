@@ -12,7 +12,7 @@ const { loadCore } = require('./lib/core');
 const C = loadCore();
 
 const ENV = process.env;
-const TOKEN = (ENV.TELEGRAM_BOT_TOKEN || '').trim();
+const TOKEN = (ENV.TELEGRAM_BOT_TOKEN || '').trim().replace(/^['"]|['"]$/g, '').replace(/^bot(?=\d)/i, '').replace(/^.*api\.telegram\.org\/bot/i, '').split('/')[0].trim();
 let CHAT = (ENV.TELEGRAM_CHAT_ID || '').trim();
 const TFS = (ENV.BOT_TFS || '5m,15m,1h').split(',').map(s => s.trim()).filter(Boolean);
 const EVENTS = new Set((ENV.BOT_EVENTS || 'start,signal,setup,entry,result').split(',').map(s => s.trim()));
@@ -44,7 +44,10 @@ function saveState(S) {
 async function tg(method, body) {
   const r = await fetch(`https://api.telegram.org/bot${TOKEN}/${method}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body || {}) });
   const j = await r.json().catch(() => ({}));
-  if (!j.ok) throw new Error(`Telegram ${method}: ${j.description || r.status}`);
+  if (!j.ok) {
+    if (r.status === 404 || r.status === 401) throw new Error(`Telegram token буруу байна (${j.description || r.status}). BotFather-ийн өгсөн token-ыг бүтнээр нь (жишээ: 123456789:AAH...) TELEGRAM_BOT_TOKEN secret-д дахин хадгална уу. Урд/хойно нь зай, "bot" үг, хашилт бүү оруул.`);
+    throw new Error(`Telegram ${method}: ${j.description || r.status}`);
+  }
   return j.result;
 }
 async function send(text) {
