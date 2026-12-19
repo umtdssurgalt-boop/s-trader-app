@@ -416,7 +416,7 @@ async function loadP(){if(demo)return;try{const r=await fetch(URL_P+'?t='+Math.f
   catch(e){err='Paper данс ачаалж чадсангүй ('+e.message+').'}P=REAL;render()}
 async function loadRuns(){try{const r=await fetch(URL_RUNS,{headers:{Accept:'application/vnd.github+json'}});if(!r.ok)throw 0;RUNS=(await r.json()).workflow_runs||[]}catch(e){if(RUNS===null)RUNS=[]}if(P)renderRuns();renderStatus()}
 async function loadPx(){try{if(useOA()){try{const a=await oaGet('1m',1);if(a.length){PX=a[a.length-1].c;PXt=Date.now()}}catch(e){}}
-    if(!useOA()){if(botOanda()&&P&&P.px){PX=null}else{const r=await fetch(URL_PX,{cache:'no-store'});if(!r.ok)throw 0;PX=+(await r.json()).price;PXt=Date.now()}}oaUi();if(P&&!demo){renderStatus();if((P.open||[]).length){renderOpen(openF());renderKpis(closedF(),openF(),stats(closedF()),curve(closedF(),P.start))}}}catch(e){}}
+    if(!useOA()){const b=await botBars();if(bbOk(b)&&b.bars['1m']&&b.bars['1m'].length){PX=b.bars['1m'][b.bars['1m'].length-1][4];PXt=Math.max(b.at,Date.now()-6e4)}else if(botOanda()&&P&&P.px){PX=null}else{const r=await fetch(URL_PX,{cache:'no-store'});if(!r.ok)throw 0;PX=+(await r.json()).price;PXt=Date.now()}}oaUi();if(P&&!demo){renderStatus();if((P.open||[]).length){renderOpen(openF());renderKpis(closedF(),openF(),stats(closedF()),curve(closedF(),P.start))}}}catch(e){}}
 
 // Жишээ өгөгдөл (зөвхөн харагдах байдлыг үзүүлэх)
 function makeDemo(bars){
@@ -475,36 +475,46 @@ async function oaGet(tf,count,to){const envs=OA.env?[OA.env,OA.env==='live'?'pra
     catch(e){err=e;if(!/token/.test(e.message))break}}
   OA.ok=false;OA.err=err&&err.message==='Failed to fetch'?'холбогдож чадсангүй (сүлжээ/CORS)':(err&&err.message||'алдаа');throw err}
 const useOA=()=>!!OA.tok&&OA.ok!==false;
+// Ботын өөрийн лаа (Twelve Data / OANDA) — бот 5 мин тутам price-data branch руу нийтэлдэг
+const URL_BARS='https://raw.githubusercontent.com/umtdssurgalt-boop/s-trader-app/price-data/bars.json';
+let BB=null,BBt=0;
+async function botBars(force){if(!force&&BB&&Date.now()-BBt<3e4)return BB;try{const r=await fetch(URL_BARS+'?t='+Math.floor(Date.now()/3e4),{cache:'no-store'});if(r.ok){BB=await r.json();BBt=Date.now()}}catch(e){}return BB}
+const bbOk=b=>b&&b.key&&b.key!=='paxg'&&b.key!=='xau'&&Date.now()-b.at<36e5;
 async function getBars(tf,limit,end){
   if(useOA()){try{return{src:'oanda',bars:await oaGet(tf,Math.min(5000,limit),end)}}catch(e){}}
+  const b=await botBars();
+  if(bbOk(b)&&b.bars[tf]&&b.bars[tf].length&&(!end||b.bars[tf][0][0]<=end-150*TFMS[tf]))return{src:'bot',nm:b.src,bars:b.bars[tf].filter(x=>!end||x[0]<=end).map(x=>({t:x[0],o:x[1],h:x[2],l:x[3],c:x[4],v:0}))};
   const r=await fetch(`https://data-api.binance.vision/api/v3/klines?symbol=PAXGUSDT&interval=${tf}&limit=${Math.min(1000,limit)}${end?'&endTime='+end:''}`,{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);
   return{src:'paxg',bars:(await r.json()).map(kb)}}
-const botOanda=()=>!!(P&&/oanda/i.test(P.src||''));
+const botOanda=()=>!!(P&&/oanda|twelve/i.test(P.src||''));
 function oaUi(){const b=$('oaBtn');if(!b)return;b.classList.toggle('on',!!OA.tok&&OA.ok!==false);b.textContent=OA.tok?(OA.ok===false?'⚠️ OANDA':'✅ OANDA'):'🔑 OANDA үнэ';
-  const m=$('oaMsg');if(m)m.textContent=OA.tok?(OA.ok===false?'⚠️ OANDA-аас үнэ авч чадсангүй: '+OA.err+' — PAXG үнээр харуулж байна.':OA.ok?'✅ Холбогдсон ('+OA.env+') — үнэ TradingView OANDA:XAUUSD-тэй ижил.':'Шалгаж байна…'):'Token оруулаагүй — chart Binance PAXG/USDT үнээр харагдаж байна.';
-  const n=$('lcSrcNote');if(n)n.textContent=LC.src==='oanda'?'OANDA XAU/USD bid лаа (TradingView OANDA:XAUUSD-тэй ижил)':'Binance PAXG/USDT лаа'+(botOanda()?' — ⚠️ бот OANDA үнээр арилжаалж байгаа тул түвшин бага зэрэг зөрнө, "🔑 OANDA үнэ"-д token оруул':'')}
+  const m=$('oaMsg');if(m)m.textContent=OA.tok?(OA.ok===false?'⚠️ OANDA-аас үнэ авч чадсангүй: '+OA.err+' — PAXG үнээр харуулж байна.':OA.ok?'✅ Холбогдсон ('+OA.env+') — үнэ TradingView OANDA:XAUUSD-тэй ижил.':'Шалгаж байна…'):'Token оруулаагүй (заавал биш) — chart ботын өөрийн лаагаар (Twelve Data эсвэл PAXG) харагдана.';
+  const n=$('lcSrcNote');if(n)n.textContent=LC.src==='oanda'?'OANDA XAU/USD bid лаа (TradingView OANDA:XAUUSD-тэй ижил)':LC.src==='bot'?`ботын яг ашигладаг ${BB&&BB.src||''} лаа (5 мин тутам шинэчлэгдэнэ — хамгийн сүүлийн хаагдсан лаа хүртэл)`:'Binance PAXG/USDT лаа'+(botOanda()?' — ⚠️ бот OANDA үнээр арилжаалж байгаа тул түвшин бага зэрэг зөрнө, "🔑 OANDA үнэ"-д token оруул':'')}
 const cbar=b=>({time:toS(b.t),open:b.o,high:b.h,low:b.l,close:b.c}),vbar=b=>({time:toS(b.t),value:b.v,color:b.c>=b.o?'rgba(47,191,113,.32)':'rgba(239,77,77,.32)'});
 async function lcLoad(){
   if(LC.mode!=='lw')return;
   if(!await lcLib()){$('lcBox').innerHTML='<div class="empty">Chart сан (TradingView Lightweight Charts) ачаалж чадсангүй — интернэт холболтоо шалга.</div>';return}
   lcInit();const tf=LC.tf,ms=TFMS[tf],T=LC.sel,end=T&&T.tx&&Date.now()-T.tx>700*ms?T.tx+200*ms:null,key=tf+'|'+(end||'live');
   if(key!==LC.key||!LC.bars.length){const tok=++LC.tok;$('lcState').innerHTML='Ачаалж байна…';
-    try{const g=await getBars(tf,1000,end);if(tok!==LC.tok)return;LC.bars=g.bars;LC.src=g.src;oaUi()}catch(e){if(tok===LC.tok)$('lcState').textContent='⚠️ Лаа ачаалж чадсангүй ('+e.message+')';return}
+    try{const g=await getBars(tf,1000,end);if(tok!==LC.tok)return;LC.bars=g.bars;LC.src=g.src;LC.bt=BB&&BB.at;oaUi()}catch(e){if(tok===LC.tok)$('lcState').textContent='⚠️ Лаа ачаалж чадсангүй ('+e.message+')';return}
     LC.key=key;LC.live=!end;LC.cs.setData(LC.bars.map(cbar));LC.vs.setData(LC.bars.map(vbar));lcWs()}
   lcOverlay();lcFocus();lcState();lcSide();}
 function lcWs(){if(LC.ws){LC.ws.onclose=null;try{LC.ws.close()}catch(e){}LC.ws=null}clearInterval(LC.poll);LC.poll=null;if(!LC.live)return;
-  if(LC.src==='oanda'){lcPoll();return}
+  if(LC.src==='oanda'||LC.src==='bot'){lcPoll();return}
   const tf=LC.tf;try{const ws=new WebSocket(`wss://data-stream.binance.vision/ws/paxgusdt@kline_${tf}`);LC.ws=ws;
     ws.onmessage=e=>{try{const k=JSON.parse(e.data).k;if(k&&tf===LC.tf)lcPush({t:k.t,o:+k.o,h:+k.h,l:+k.l,c:+k.c,v:+k.v})}catch(x){}};
     ws.onerror=()=>{};ws.onclose=()=>{if(LC.ws===ws){LC.ws=null;lcPoll()}}}catch(e){lcPoll()}
   setTimeout(()=>{if(LC.live&&!LC.lastTick&&!LC.poll)lcPoll()},8e3)}
-function lcPoll(){clearInterval(LC.poll);const tf=LC.tf,oa=LC.src==='oanda';LC.poll=setInterval(async()=>{if(!LC.live||tf!==LC.tf)return;
+function lcPoll(){clearInterval(LC.poll);const tf=LC.tf,oa=LC.src==='oanda';
+  if(LC.src==='bot'){LC.poll=setInterval(async()=>{if(!LC.live||tf!==LC.tf)return;const b=await botBars(true);if(!bbOk(b)||!b.bars[tf]||b.at===LC.bt)return;LC.bt=b.at;
+    b.bars[tf].map(x=>({t:x[0],o:x[1],h:x[2],l:x[3],c:x[4],v:0})).filter(x=>x.t>=(LC.bars[LC.bars.length-1]||{t:0}).t).forEach(lcPush)},6e4);lcState();return}
+  LC.poll=setInterval(async()=>{if(!LC.live||tf!==LC.tf)return;
   try{if(oa)(await oaGet(tf,2)).forEach(lcPush);else{const r=await fetch(`https://data-api.binance.vision/api/v3/klines?symbol=PAXGUSDT&interval=${tf}&limit=2`,{cache:'no-store'});(await r.json()).map(kb).forEach(lcPush)}}catch(e){}},oa?2e3:5e3);lcState()}
 function lcPush(b){const L=LC.bars[LC.bars.length-1];if(!L||b.t<L.t)return;if(b.t===L.t)LC.bars[LC.bars.length-1]=b;else LC.bars.push(b);
   LC.cs.update(cbar(b));LC.vs.update(vbar(b));LC.lastTick=Date.now();if(!demo&&(LC.src==='oanda'||!botOanda())){PX=b.c;PXt=Date.now()}
   if(Date.now()-LC.lastSide>1500){LC.lastSide=Date.now();lcState();if(LC.sel&&!LC.sel.tx||!LC.sel)lcSide()}}
 function lcState(){const e=$('lcState');if(!e)return;if(LC.mode==='tv'){e.innerHTML='<span class="dot on"></span>TradingView · OANDA:XAUUSD';return}
-  const L=LC.bars[LC.bars.length-1];e.innerHTML=LC.live?`<span class="dot ${LC.lastTick&&Date.now()-LC.lastTick<3e4?'on':'warn'}"></span>LIVE · ${LC.src==='oanda'?'OANDA XAU/USD':'PAXG'} ${L?'$'+n2(L.c):''} · ${LC.ws?'websocket':LC.poll?(LC.src==='oanda'?'2':'5')+' сек тутам':'…'}`:`📜 Түүх горим · ${dt(LC.bars[0]?.t)} – ${dt(L?.t)}`}
+  const L=LC.bars[LC.bars.length-1];e.innerHTML=LC.live?`<span class="dot ${LC.src==='bot'?(BB&&Date.now()-BB.at<6e5?'on':'warn'):LC.lastTick&&Date.now()-LC.lastTick<3e4?'on':'warn'}"></span>${LC.src==='bot'?'БОТ':'LIVE'} · ${LC.src==='oanda'?'OANDA XAU/USD':LC.src==='bot'?(BB&&BB.src||'бот'):'PAXG'} ${L?'$'+n2(L.c):''} · ${LC.src==='bot'?'бот '+(BB?Math.round((Date.now()-BB.at)/6e4)+' мин өмнө':''):LC.ws?'websocket':LC.poll?(LC.src==='oanda'?'2':'5')+' сек тутам':'…'}`:`📜 Түүх горим · ${dt(LC.bars[0]?.t)} – ${dt(L?.t)}`}
 function lcTrades(){if(!P)return[];return[...(P.open||[]),...closedF()].filter(x=>x.tf===LC.tf)}
 function lcOverlay(){if(!LC.cs)return;LC.lines.forEach(l=>{try{LC.cs.removePriceLine(l)}catch(e){}});LC.lines=[];
   const ms=TFMS[LC.tf],first=LC.bars[0]?.t||0,last=(LC.bars[LC.bars.length-1]?.t||0)+ms,inR=t=>t&&t>=first&&t<last,sel=LC.sel;

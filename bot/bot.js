@@ -21,6 +21,16 @@ const USD = +ENV.BOT_PROFIT_USD || 150;            // TP3 хүрэхэд оло�
 const SRC = (ENV.BOT_SOURCE || 'auto').trim();      // auto | oanda | xau | paxg
 const DATA = require('./lib/data');
 const OANDA = { token: ENV.OANDA_TOKEN || '', env: ENV.OANDA_ENV || '' };
+const TDKEY = (ENV.TWELVEDATA_KEY || '').trim().replace(/^['"]|['"]$/g, '');
+let TDC = null;   // Twelve Data лааны кэш (state.td) — энэ run-д амжилттай шинэчлэгдсэн бол л ашиглана
+async function syncTd(S) {
+  TDC = null;
+  if (!TDKEY || !['auto', 'td'].includes(SRC.toLowerCase())) return;
+  S.td = S.td || {};
+  if (S.td.at && Date.now() - S.td.at < 110e3) { TDC = S.td; return }   // --loop горимд хүсэлт хэмнэнэ (≤ 1 хүсэлт / 2 мин)
+  try { await DATA.tdSync(S.td, [...new Set([...TFS, ...(PCFG.tfs || [])])], TDKEY, Date.now(), log); TDC = S.td }
+  catch (e) { log('⚠️ Twelve Data:', e.message); if (S.td.at && Date.now() - S.td.at < 15 * 6e4) TDC = S.td }
+}
 const APP = ENV.BOT_APP_URL || 'https://umtdssurgalt-boop.github.io/s-trader-app/';
 const STATE_FILE = ENV.STATE_FILE || path.join(__dirname, 'state.json');
 const PCFG = PAPER.cfgFrom(ENV);
@@ -73,7 +83,7 @@ async function findChat(S) {
 // ---------- өгөгдөл ----------
 let SRC_OK = null, FAIL_LOGGED = 0;
 async function klines(tf, limit = 1000) {
-  const r = await DATA.load(tf, limit, { source: SRC, ok: SRC_OK, ...OANDA });
+  const r = await DATA.load(tf, limit, { source: SRC, ok: SRC_OK, ...OANDA, td: TDC });
   if (r.fails.length && !FAIL_LOGGED) { FAIL_LOGGED = 1; log('⚠️ үнийн эх үүсвэр алдаа:', r.fails.join(' | ')) }
   if (SRC_OK && SRC_OK !== r.src) log('⚠️ эх үүсвэр солигдлоо:', SRC_OK, '→', r.src);
   SRC_OK = r.src;
@@ -158,18 +168,26 @@ async function btLine(d, tf) {
   } catch (e) { return '' }
 }
 
+// Dashboard-ын chart ботын яг ижил лааг харуулахын тулд (BARS_FILE → workflow `price-data` branch руу түлхэнэ)
+let BARS = {};
+function saveBars() {
+  if (!ENV.BARS_FILE || !Object.keys(BARS).length) return;
+  try { fs.writeFileSync(ENV.BARS_FILE, JSON.stringify({ at: Date.now(), src: SOURCES[SRC_OK] ? SOURCES[SRC_OK].nm : '', key: SRC_OK, bars: BARS })) } catch (e) { log('bars.json:', e.message) }
+}
 async function once(S, first) {
-  let sent = 0;
+  let sent = 0; BARS = {};
   const P = PCFG.on ? PAPER.load(PAPER_FILE, PCFG) : null, pmsg = [];
   let lastPx = null;
   NEWS = await loadNews(S).catch(() => []);
+  await syncTd(S);
   for (const tf of TFS) {
     let d;
     try { d = await klines(tf) } catch (e) { log('⚠️', tf, e.message); continue }
+    BARS[tf] = d.slice(-500).map(b => [b.t, b.o, b.h, b.l, b.c]);
     // OANDA түр унаад Binance руу шилжсэн бол paper-ийг энэ удаа алгасна (нээлттэй арилжааг худал үнээр хаахгүй).
     // Эх үүсвэрийг OANDA руу (эсвэл BOT_SOURCE-оор тодорхой) сольсон үед л хуучин арилжааг хааж шилжинэ.
-    const pk = P && PAPER.srcKey(P.src), hold = P && pk === 'oanda' && SRC_OK !== 'oanda' && SRC === 'auto';
-    if (hold) log('⚠️ OANDA татаж чадсангүй — paper энэ удаа алгасав');
+    const pk = P && PAPER.srcKey(P.src), hold = P && (pk === 'oanda' || pk === 'td') && (SRC_OK === 'xau' || SRC_OK === 'paxg') && SRC === 'auto';
+    if (hold) log(`⚠️ ${pk} татаж чадсангүй — paper энэ удаа алгасав`);
     if (P && !hold && !P._sw) { P._sw = 1; pmsg.push(...PAPER.switchSource(P, SOURCES[SRC_OK].nm, Date.now())) }
     if (P && !hold) try { pmsg.push(...PAPER.step(C, P, PCFG, d, tf, Date.now(), { news: NEWS })); lastPx = d[d.length - 1].c } catch (e) { log('paper алдаа:', tf, e.message) }
     const ms = C.TFMS[tf], win = Math.max(3 * ms, 40 * 6e4), now = Date.now();
@@ -188,6 +206,7 @@ async function once(S, first) {
       try { await send(text); S.sent[e.key] = now; sent++; log('➜', e.key); if (e.type === 'entry') (S.lots = S.lots || {})[e.id] = e.lot } catch (er) { log('Telegram алдаа:', er.message) }
     }
   }
+  saveBars();
   if (P) {
     const now = Date.now(), sum = PAPER.dailySummary(P, now);
     if (sum) pmsg.push(sum);
@@ -221,6 +240,7 @@ async function main() {
   }
   if (!(await findChat(S))) { log('Chat ID олдсонгүй: Telegram-д ботдоо /start гэж бичээрэй.'); saveState(S); return }
   if (arg === '--test') {
+    await syncTd(S);
     const d = await klines(TFS[0]).catch(() => null);
     await send(`🧪 <b>S Trader OT бот ажиллаж байна</b>\nХүрээ: ${TFS.map(k => TFL[k] || k).join(', ')}\nДохио: ${[...EVENTS].join(', ')}\nTP3 ашиг: $${USD}${d ? `\nXAU одоо: ${f2(d[d.length - 1].c)} (${SOURCES[SRC_OK].nm})\n${await btLine(d, TFS[0])}` : '\n⚠️ Үнийн өгөгдөл татаж чадсангүй'}`);
     saveState(S); return;

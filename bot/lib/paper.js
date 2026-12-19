@@ -209,9 +209,9 @@ function tfLines(P, wkFrom) {
 
 function prune(P, now) { if (P.skip) for (const k in P.skip) if (P.skip[k] < now - 3 * 864e5) delete P.skip[k] }
 
-// Үнийн эх үүсвэр солигдоход (жишээ нь PAXG → OANDA) хуучин эх үүсвэрийн түвшинтэй нээлттэй арилжааг
+// Үнийн эх үүсвэр солигдоход (жишээ нь PAXG → Twelve Data) хуучин эх үүсвэрийн түвшинтэй нээлттэй арилжааг
 // шинэ үнээр дахин тооцвол худал үр дүн гарна → entry үнээр (үлдсэн хэсэг 0 P/L) хааж, тэмдэглэнэ.
-const srcKey = s => /oanda/i.test(s || '') ? 'oanda' : /xau\/usdt/i.test(s || '') ? 'xau' : s ? 'paxg' : '';
+const srcKey = s => /twelve/i.test(s || '') ? 'td' : /oanda/i.test(s || '') ? 'oanda' : /xau\/usdt/i.test(s || '') ? 'xau' : s ? 'paxg' : '';
 function switchSource(P, name, now) {
   const msgs = [], was = srcKey(P.src), nw = srcKey(name);
   if (was && nw && was !== nw) for (const T of P.open.splice(0)) {
