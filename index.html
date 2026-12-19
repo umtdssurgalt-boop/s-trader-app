@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script src="lock.js"></script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#200136">
 <meta name="mobile-web-app-capable" content="yes">
@@ -132,6 +133,7 @@ header{background:linear-gradient(180deg,rgba(10,10,28,.78),rgba(10,10,28,.35));
 
       <button id="phBtn" type="button" title="Утсанд суулгах, OT мэдэгдэл">📱 App</button>
       <button id="cfgBtn" type="button" title="Бүх тохиргоог файл болгон хадгалах / сэргээх">💾 Тохиргоо</button>
+      <button id="lockBtn" type="button" hidden title="Энэ төхөөрөмж дээр апп-ыг түгжих (дахин нууц үг асууна)">🔒 Түгжих</button>
       <button id="notif" aria-pressed="false" title="Breakout гарахад дуу ба browser мэдэгдэл">🔕 Мэдэгдэл унтраалттай</button>
       <select id="bgSel" title="Сансрын арын зураг (Hubble)" aria-label="Арын зураг"><option value="dumbbell">🌌 Little Dumbbell</option><option value="ngc3430">🌀 NGC 3430</option><option value="n44">✨ N44 мананцар</option><option value="ngc7722">🪐 NGC 7722</option><option value="freggs">🌠 FrEGGs мананцар</option><option value="auto">🔄 Ээлжлэх (90с)</option><option value="none">⬛ Энгийн</option></select>
       <button id="refresh">Шинэчлэх</button>
@@ -3624,7 +3626,7 @@ setInterval(run,30000);setInterval(mtf,60000);
 </script>
 <script>
 // ===== 💾 Тохиргоо нөөцлөх / сэргээх (localStorage → JSON файл) =====
-(()=>{const PFX=/^(sTrader|gold)/,SKIP=['sTraderAiCache'],SECRET=['sTraderOanda','sTraderOandaEnv'];
+(()=>{const PFX=/^(sTrader|gold)/,SKIP=['sTraderAiCache','sTraderUnlock'],SECRET=['sTraderOanda','sTraderOandaEnv'];
   const keys=()=>Object.keys(localStorage).filter(k=>PFX.test(k)&&!SKIP.includes(k)).sort();
   function strip(k,v){if(k==='sTraderBrain'||k==='sTraderPhone')try{const o=JSON.parse(v);if(k==='sTraderBrain')delete o.key;else delete o.ntfy;return JSON.stringify(o)}catch(e){}return v}
   function build(sec){const d={};for(const k of keys()){if(!sec&&SECRET.includes(k))continue;const v=localStorage.getItem(k);d[k]=sec?v:strip(k,v)}

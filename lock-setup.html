@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>S Trader · Нууц үг тохируулах</title>
+<meta name="theme-color" content="#200136">
+<link rel="icon" type="image/png" href="icon-192.png">
+<meta name="robots" content="noindex">
+<style>
+:root{--ink:#f3ecd9;--mute:#a79c80;--gold:#e8b931;--line:rgba(170,160,255,.22)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(900px 500px at 80% -10%,rgba(120,60,220,.25),transparent 60%),#05060f;color:var(--ink);font:15px/1.55 Inter,system-ui,sans-serif;padding:24px 16px}
+main{max-width:620px;margin:0 auto;background:rgba(14,14,34,.8);border:1px solid var(--line);border-radius:18px;padding:22px}
+h1{font-size:22px;margin:0 0 6px}
+p,li{color:#d9d0b8}.mute{color:var(--mute);font-size:13px}
+label{display:block;margin:12px 0 4px;font-weight:600}
+input,textarea{width:100%;font:inherit;color:var(--ink);background:rgba(10,10,28,.7);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:8px 12px}
+textarea{font:13px/1.4 ui-monospace,Menlo,Consolas,monospace;min-height:70px;resize:vertical}
+button,a.btn{display:inline-flex;align-items:center;gap:6px;margin-top:12px;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:10px;font:600 15px Inter,sans-serif;color:var(--ink);background:rgba(10,10,28,.7);cursor:pointer;text-decoration:none}
+button.gold{border:0;color:#1a1200;background:linear-gradient(135deg,#e8b931,#b8860b)}
+button:focus-visible,input:focus-visible,a.btn:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.warn{background:rgba(232,185,49,.1);border:1px solid rgba(232,185,49,.35);border-radius:12px;padding:10px 12px;font-size:14px}
+.err{color:#ef4d4d;min-height:20px;margin-top:8px}
+#out{display:none;margin-top:18px}
+code{background:rgba(255,255,255,.08);padding:1px 5px;border-radius:5px}
+ol{padding-left:20px}
+</style>
+</head>
+<body>
+<main>
+  <h1>🔒 Нууц үг тохируулах</h1>
+  <p class="mute">Нууц үг энэ хуудаснаас хаашаа ч илгээгдэхгүй. Зөвхөн таны browser дотор salt-тай hash болж хувирна.</p>
+
+  <div class="warn">⚠️ Энэ бол <b>хөнгөн түгжээ</b>: апп болон dashboard-ын нүүрийг хаана. Repo нээлттэй тул код, paper арилжааны түүхийг GitHub-аас харах боломжтой хэвээр. Бусдын ашигладаггүй, хэцүү нууц үг сонгоно уу.</div>
+
+  <form id="f">
+    <label for="p1">Шинэ нууц үг</label>
+    <input id="p1" type="password" autocomplete="new-password" minlength="6" required>
+    <label for="p2">Дахин оруулах</label>
+    <input id="p2" type="password" autocomplete="new-password" minlength="6" required>
+    <button class="gold" type="submit" id="go">Hash үүсгэх</button>
+    <div class="err" id="err" role="alert"></div>
+  </form>
+
+  <section id="out">
+    <label for="res">Энэ мөрийг хуулна уу</label>
+    <textarea id="res" readonly></textarea>
+    <button type="button" id="copy">📋 Хуулах</button>
+    <ol>
+      <li>Доорх товчоор GitHub дээр <code>lock.js</code> файлыг засах хуудсыг нээнэ.</li>
+      <li><code>var S_LOCK = '';</code> мөрийн хоёр хашилтын дунд хуулсан мөрөө тавина. Жишээ: <code>var S_LOCK = 'pbkdf2$…';</code></li>
+      <li><b>Commit changes</b> дарна. 1–2 минутын дараа апп нууц үг асууж эхэлнэ.</li>
+    </ol>
+    <a class="btn" href="https://github.com/umtdssurgalt-boop/s-trader-app/edit/main/lock.js" target="_blank" rel="noopener">✏️ lock.js засах (GitHub)</a>
+    <p class="mute">Нууц үгээ солих бол дахин энд hash үүсгээд S_LOCK-г солино. Тэгэхэд бүх төхөөрөмж дахин нууц үг асууна. Түгжээг унтраах бол S_LOCK-г <code>''</code> болгоно.</p>
+  </section>
+</main>
+<script>
+(function(){
+  var ITER = 210000;
+  function hex(buf){ return Array.prototype.map.call(new Uint8Array(buf), function(b){ return ('0' + b.toString(16)).slice(-2); }).join(''); }
+  var f = document.getElementById('f'), err = document.getElementById('err'), out = document.getElementById('out'), res = document.getElementById('res'), go = document.getElementById('go');
+  if (!(window.crypto && crypto.subtle)) { err.textContent = 'Энэ browser hash үүсгэх боломжгүй (https хаягаар нээнэ үү).'; go.disabled = true; }
+  f.addEventListener('submit', function(e){
+    e.preventDefault(); err.textContent = '';
+    var a = document.getElementById('p1').value, b = document.getElementById('p2').value;
+    if (a !== b) { err.textContent = 'Хоёр нууц үг таарахгүй байна'; return; }
+    if (a.length < 6) { err.textContent = 'Хамгийн багадаа 6 тэмдэгт'; return; }
+    var salt = crypto.getRandomValues(new Uint8Array(16));
+    go.disabled = true;
+    crypto.subtle.importKey('raw', new TextEncoder().encode(a), 'PBKDF2', false, ['deriveBits'])
+      .then(function(k){ return crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: salt, iterations: ITER }, k, 256); })
+      .then(function(bits){
+        res.value = 'pbkdf2$' + ITER + '$' + hex(salt) + '$' + hex(bits);
+        out.style.display = 'block'; res.focus(); res.select();
+        document.getElementById('p1').value = document.getElementById('p2').value = '';
+      })
+      .catch(function(){ err.textContent = 'Hash үүсгэх үед алдаа гарлаа'; })
+      .then(function(){ go.disabled = false; });
+  });
+  document.getElementById('copy').addEventListener('click', function(){
+    var b = this;
+    (navigator.clipboard ? navigator.clipboard.writeText(res.value) : Promise.reject())
+      .catch(function(){ res.select(); document.execCommand('copy'); })
+      .then(function(){ b.textContent = '✓ Хуулагдлаа'; });
+  });
+})();
+</script>
+</body>
+</html>
