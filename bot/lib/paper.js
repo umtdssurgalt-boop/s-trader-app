@@ -1,7 +1,7 @@
 // S Trader — Paper trading (хуурамч мөнгөөр автомат арилжаа).
 // OT entry идэвхжмэгц виртуал арилжаа нээж, SL / TP1 / TP2 / TP3-ыг лаа лаагаар (backtest-тэй ижил дүрмээр) удирдана.
 //   • Lot = данс × эрсдэл% ÷ (|entry − SL| × 100)   (1 lot = 100 oz)
-//   • Удирдлага: part = ⅓ TP1 · ⅓ TP2 · ⅓ TP3, TP1 дээр SL → entry (BE) | be = TP1 дээр BE | full = TP3 хүртэл
+//   • Удирдлага: part = ⅓ TP1 · ⅓ TP2 · ⅓ TP3, TP1 дээр SL → entry (BE), TP2 дээр SL → TP1 | be = мөн SL зөөнө, хэсэгчлэхгүй | full = TP3 хүртэл
 //   • Өдрийн алдагдлын хязгаар, нэг дор нээлттэй арилжааны дээд тоо, амралтын өдөр шинэ арилжаа нээхгүй
 // Төлөв нь paper.json-д (GitHub Actions дээр `paper-data` branch-д commit хийгдэнэ) хадгалагдана.
 'use strict';
@@ -9,14 +9,14 @@ const fs = require('fs');
 
 const UBTZ = 'Asia/Ulaanbaatar', NYTZ = 'America/New_York';
 const TFL = { '1m': '1м', '5m': '5м', '15m': '15м', '30m': '30м', '1h': '1ц', '4h': '4ц' };
-const RES = { tp: '🏆 TP3', sl: '⛔ SL', be: '↩️ BE', to: '⌛ Хугацаа' };
+const RES = { tp: '🏆 TP3', sl: '⛔ SL', be: '↩️ BE', tr: '🔒 TP1', to: '⌛ Хугацаа' };
 
 function cfgFrom(env) {
   return {
     on: !/^(0|off|false|no)$/i.test(env.PAPER_ENABLED || ''),
     start: +env.PAPER_BALANCE || 10000,
-    risk: +env.PAPER_RISK_PCT || 1,             // нэг арилжаанд эрсдэл (% данс)
-    daily: +env.PAPER_DAILY_LOSS_PCT || 3,      // өдрийн алдагдлын хязгаар (% өдрийн эхний данс)
+    risk: +env.PAPER_RISK_PCT || 10,            // нэг арилжаанд эрсдэл (% данс)
+    daily: +env.PAPER_DAILY_LOSS_PCT || 20,     // өдрийн алдагдлын хязгаар (% өдрийн эхний данс)
     maxOpen: +env.PAPER_MAX_OPEN || 3,
     mode: ['part', 'be', 'full'].includes(env.PAPER_MODE) ? env.PAPER_MODE : 'part',
     cost: env.PAPER_COST != null && env.PAPER_COST !== '' ? +env.PAPER_COST : 0.3, // spread+шимтгэл ($ үнэ)
@@ -65,10 +65,10 @@ function simulate(f, T, mode, maxBars) {
   if (f[ti].l <= sl0) { out.push({ k: 'sl', t: f[ti].t, p: sl0, ...lv() }); return { ev: out, ...lv() } }
   for (let j = ti + 1; j < n && j <= ti + maxBars; j++) {
     const b = f[j];
-    if (b.l <= stop) { out.push({ k: hit && stop >= en ? 'be' : 'sl', t: b.t, p: stop, ...lv() }); return { ev: out, ...lv() } }
+    if (b.l <= stop) { out.push({ k: hit && stop > en ? 'tr' : hit && stop >= en ? 'be' : 'sl', t: b.t, p: stop, ...lv() }); return { ev: out, ...lv() } }
     if (!hit && b.l < E) { E = b.l; th() }
     if (!hit && b.h >= tp1) { hit = 1; if (mode !== 'full') stop = en; out.push({ k: 'tp1', t: b.t, p: tp1, ...lv() }) }
-    if (hit === 1 && b.h >= tp2) { hit = 2; out.push({ k: 'tp2', t: b.t, p: tp2, ...lv() }) }
+    if (hit === 1 && b.h >= tp2) { hit = 2; if (mode !== 'full') stop = tp1; out.push({ k: 'tp2', t: b.t, p: tp2, ...lv() }) }
     if (b.h >= tp) { out.push({ k: 'tp', t: b.t, p: tp, ...lv() }); return { ev: out, ...lv() } }
   }
   if (n - 1 - ti >= maxBars) { const j = ti + maxBars; out.push({ k: 'to', t: f[j].t, p: f[j].c, ...lv() }) }
@@ -89,19 +89,19 @@ function step(C, P, cfg, d, tf, now, opt = {}) {
     for (const e of r.ev) {
       if (T.ev.some(x => x.k === e.k)) continue;
       const part = P.cfg.mode === 'part' && (e.k === 'tp1' || e.k === 'tp2') ? 1 / 3 : 0;
-      const fin = ['sl', 'be', 'tp', 'to'].includes(e.k);
+      const fin = ['sl', 'be', 'tr', 'tp', 'to'].includes(e.k);
       const share = fin ? T.rem : part, pl = r2(money(T, e.p - T.e, share));
       T.rem = r2(T.rem - share); T.pnl = r2((T.pnl || 0) + pl); P.bal = r2(P.bal + pl);
       const D = day(P, e.t); D.pnl = r2(D.pnl + pl);
       T.ev.push({ k: e.k, t: e.t, p: r2(px(T, e.p)), usd: pl });
       const head = `${dirNm(T.dir)} · ${TFL[tf] || tf} · "${T.mdl || '—'}"`;
       if (e.k === 'tp1') msgs.push(`🧪✅ <b>Paper: TP1 хүрлээ</b> · ${head}\nTP1 ${f2(px(T, e.p))}${part ? ` · ⅓ хаалаа <b>${usd(pl)}</b>` : ''}\nSL → entry (${f2(T.en)}) — арилжаа эрсдэлгүй боллоо.\n💼 Данс: <b>$${f2(P.bal)}</b>`);
-      if (e.k === 'tp2') msgs.push(`🧪✅✅ <b>Paper: TP2 хүрлээ</b> · ${head}\nTP2 ${f2(px(T, e.p))}${part ? ` · ⅓ хаалаа <b>${usd(pl)}</b>` : ''}\n💼 Данс: <b>$${f2(P.bal)}</b>`);
+      if (e.k === 'tp2') msgs.push(`🧪✅✅ <b>Paper: TP2 хүрлээ</b> · ${head}\nTP2 ${f2(px(T, e.p))}${part ? ` · ⅓ хаалаа <b>${usd(pl)}</b>` : ''}${P.cfg.mode !== 'full' ? `\nSL → TP1 (${f2(T.tp1)}) — үлдсэн ⅓ ашигтай хамгаалагдлаа.` : ''}\n💼 Данс: <b>$${f2(P.bal)}</b>`);
       if (fin) {
         T.res = e.k; T.tx = e.t; T.xp = r2(px(T, e.p)); T.R = r2(T.pnl / T.risk$);
         if (isW(T)) D.w++; else if (isL(T)) D.l++; else D.be++;
         P.eq.push([e.t, P.bal]);
-        const ttl = { tp: '🏆 Paper: TP3 — үндсэн хэмжээ гүйцлээ!', sl: '⛔ Paper: Stop loss', be: '↩️ Paper: Entry дээр хаагдлаа (BE)', to: '⌛ Paper: Хугацаа дууссан тул хаалаа' }[e.k];
+        const ttl = { tp: '🏆 Paper: TP3 — үндсэн хэмжээ гүйцлээ!', sl: '⛔ Paper: Stop loss', be: '↩️ Paper: Entry дээр хаагдлаа (BE)', tr: '🔒 Paper: TP1 дээр хамгаалсан SL-ээр хаагдлаа', to: '⌛ Paper: Хугацаа дууссан тул хаалаа' }[e.k];
         msgs.push(`🧪 <b>${ttl}</b> · ${head}\nEntry ${f2(T.en)} → ${f2(T.xp)} · lot ${T.lot.toFixed(2)}\nҮр дүн: <b>${usd(T.pnl)}</b> (${T.R >= 0 ? '+' : ''}${T.R.toFixed(2)}R)\n💼 Данс: <b>$${f2(P.bal)}</b> (${usd(P.bal - P.start)} нийт)`);
         break;
       }
@@ -149,7 +149,7 @@ function step(C, P, cfg, d, tf, now, opt = {}) {
     msgs.push(`🧪📥 <b>Paper арилжаа нээлээ — OT ${dirNm(s)}</b> · ${TFL[tf] || tf} · "${R.mdl || '—'}" загвар\n` +
       `• Entry (1): <b>${f2(T.en)}</b>\n• SL (Ш0): ${f2(T.sl0)}\n• TP1 ${f2(T.tp1)} · TP2 ${f2(T.tp2)} · TP3 <b>${f2(T.tp)}</b> · RR 1:${rr.toFixed(2)}\n` +
       `• Lot <b>${lot.toFixed(2)}</b> · эрсдэл $${f2(T.risk$)} (${cfg.risk}%) · шимтгэл $${f2(cost)}\n` +
-      `• Удирдлага: ${{ part: '⅓ TP1 · ⅓ TP2 · ⅓ TP3, TP1 дээр BE', be: 'TP1 дээр BE, TP3 хүртэл', full: 'TP3 эсвэл SL хүртэл' }[P.cfg.mode]}\n💼 Данс: <b>$${f2(P.bal)}</b>`);
+      `• Удирдлага: ${{ part: '⅓ TP1 · ⅓ TP2 · ⅓ TP3 · TP1 дээр SL→entry, TP2 дээр SL→TP1', be: 'TP1 дээр SL→entry, TP2 дээр SL→TP1, TP3 хүртэл', full: 'TP3 эсвэл SL хүртэл' }[P.cfg.mode]}\n💼 Данс: <b>$${f2(P.bal)}</b>`);
     // Нээгдсэн лаанаас хойш аль хэдийн болсон TP/SL-ийг шууд тусгана
     msgs.push(...step(C, P, { ...cfg, tfs: ['__none__'] }, d, tf, now));
   }
