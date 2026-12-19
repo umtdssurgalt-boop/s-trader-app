@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>S Trader · Bot Dashboard</title>
+<meta name="theme-color" content="#200136">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#05060f;--panel:rgba(14,14,34,.62);--panel2:rgba(10,10,28,.55);--line:rgba(170,160,255,.18);--ink:#f3ecd9;--mute:#a79c80;--gold:#e8b931;--gold2:#ffd970;--up:#2fbf71;--down:#ef4d4d;--violet:#9b8cff;--cyan:#4cc9f0}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(1200px 600px at 80% -10%,rgba(120,60,220,.18),transparent 60%),radial-gradient(900px 500px at -10% 20%,rgba(40,120,220,.12),transparent 60%),var(--bg);background-attachment:fixed;color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;min-height:100vh}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;margin:0;line-height:1.15}
+a{color:var(--gold2)}
+.wrap{padding:14px clamp(12px,1.6vw,32px) 40px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);box-shadow:0 10px 36px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.05)}
+.mute{color:var(--mute)}.up{color:var(--up)}.dn{color:var(--down)}
+button,select,input{font:inherit;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:10px;min-height:38px;padding:0 12px}
+button{cursor:pointer}button:hover{border-color:rgba(255,217,112,.5)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.btn{display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:10px;min-height:38px;padding:0 12px;font-size:14px}
+.btn.gold{background:linear-gradient(135deg,#e8b931,#b8860b);color:#1a1200;border-color:transparent;font-weight:600}
+/* header */
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.brand{display:flex;gap:12px;align-items:center}.brand img{width:44px;height:44px;border-radius:12px}
+.brand h1{font-size:24px}.brand small{display:block;color:var(--mute);font-size:13px}
+.links{display:flex;gap:8px;flex-wrap:wrap}
+/* status bar */
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:12px}
+.status>div{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:9px 12px}
+.status small{display:block;color:var(--mute);font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+.status b{font:600 16px "Space Grotesk",sans-serif}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.dot.on{background:var(--up);box-shadow:0 0 10px var(--up);animation:pulse 2s infinite}.dot.warn{background:var(--gold)}.dot.off{background:var(--down)}
+@keyframes pulse{50%{opacity:.45}}
+/* filters */
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:transparent;min-height:36px;padding:0 12px;font-size:14px}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button.on{background:rgba(232,185,49,.18);color:var(--gold2);font-weight:600}
+.filters label{font-size:13px;color:var(--mute);display:inline-flex;gap:6px;align-items:center}
+/* KPI */
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;margin-bottom:12px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:11px 13px;position:relative}
+.kpi small{display:block;color:var(--mute);font-size:12px}
+.kpi b{display:block;font:700 23px "Space Grotesk",sans-serif;margin:2px 0;font-variant-numeric:tabular-nums}
+.kpi i{font-style:normal;font-size:12px;color:var(--mute)}
+.kpi.hero{grid-column:span 2;background:linear-gradient(135deg,rgba(120,60,220,.25),rgba(14,14,34,.6))}
+.kpi.hero b{font-size:32px}
+@media(max-width:520px){.kpis,.status{grid-template-columns:1fr 1fr;gap:8px}.kpi.hero{grid-column:span 2}.kpi b{font-size:18px}.kpi.hero b{font-size:26px}.kpi{padding:9px 10px}}
+/* grid */
+.g2{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:12px;margin-bottom:12px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:12px}
+@media(max-width:1100px){.g2,.g3{grid-template-columns:1fr}}
+.ph{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.ph h2{font-size:17px}.ph small{color:var(--mute);font-size:12px}
+.chart{position:relative}
+.chart svg{display:block;width:100%}
+.tip{position:absolute;pointer-events:none;background:rgba(8,8,22,.95);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-size:12px;white-space:nowrap;display:none;z-index:5;box-shadow:0 6px 20px rgba(0,0,0,.5)}
+.empty{color:var(--mute);text-align:center;padding:28px 8px;font-size:14px}
+/* tables */
+.tw{overflow:auto}
+table{border-collapse:collapse;width:100%}
+th,td{padding:6px 8px;text-align:right;white-space:nowrap;font-size:13px;font-variant-numeric:tabular-nums;border-bottom:1px solid rgba(170,160,255,.08)}
+th{color:var(--mute);font-weight:500;font-size:12px;position:sticky;top:0;background:rgba(12,12,30,.96)}
+th:first-child,td:first-child{text-align:left}
+tr:hover td{background:rgba(255,255,255,.025)}
+.bar{display:inline-block;height:8px;border-radius:4px;vertical-align:middle}
+.bk td:last-child{width:34%;text-align:left}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;border:1px solid var(--line)}
+.pill.w{color:var(--up);border-color:rgba(47,191,113,.4)}.pill.l{color:var(--down);border-color:rgba(239,77,77,.4)}
+/* open trades */
+.ot{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+.oc{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:11px 12px}
+.oc .h{display:flex;justify-content:space-between;align-items:baseline;gap:6px}
+.oc .h b{font:600 16px "Space Grotesk",sans-serif}
+.prog{position:relative;height:10px;border-radius:6px;background:linear-gradient(90deg,rgba(239,77,77,.55) 0,rgba(239,77,77,.25) var(--e),rgba(47,191,113,.25) var(--e),rgba(47,191,113,.55) 100%);margin:18px 0 20px}
+.prog .m{position:absolute;top:-4px;width:2px;height:18px;background:rgba(255,255,255,.45)}
+.prog .m span{position:absolute;top:19px;left:50%;transform:translateX(-50%);font-size:10px;color:var(--mute)}
+.prog .px{position:absolute;top:-6px;width:14px;height:22px;margin-left:-7px;border-radius:4px;background:var(--gold2);box-shadow:0 0 10px var(--gold)}
+.kv{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;font-size:12px}.kv div small{display:block;color:var(--mute);font-size:10px}
+/* cfg */
+.cfg{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}
+.cfg div{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.cfg small{display:block;color:var(--mute);font-size:11px}.cfg b{font-size:15px}.cfg code{font-size:11px;color:var(--violet)}
+.demo{background:repeating-linear-gradient(45deg,rgba(232,185,49,.16) 0 12px,rgba(232,185,49,.08) 12px 24px);border:1px solid rgba(232,185,49,.5);border-radius:12px;padding:10px 14px;margin-bottom:12px;display:none;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.note{font-size:12px;color:var(--mute);margin-top:8px;line-height:1.55}
+.pager{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:8px;font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><img src="icon-192.png" alt=""><div><h1>🤖 Bot Trade Dashboard</h1><small>S Trader · OT paper trading — хяналтын самбар</small></div></div>
+    <div class="links">
+      <a class="btn" href="index.html">← Апп руу буцах</a>
+      <a class="btn" href="https://github.com/umtdssurgalt-boop/s-trader-app/actions/workflows/ot-telegram-bot.yml" target="_blank" rel="noopener">▶ Бот (Actions)</a>
+      <button id="csvBtn" title="Шүүсэн арилжаануудыг CSV болгож татах">⬇ CSV</button>
+      <button id="refBtn">⟳ Шинэчлэх</button>
+    </div>
+  </header>
+
+  <div class="demo" id="demoBar"><div>🧪 <b>ЖИШЭЭ ӨГӨГДӨЛ</b> — энэ бол санамсаргүй үүсгэсэн туршилтын арилжаа. Самбар хэрхэн харагдахыг үзүүлэх зорилготой, бодит ботын үр дүн биш.</div><button id="demoOff">Бодит өгөгдөл рүү буцах</button></div>
+
+  <section class="status" id="status"></section>
+
+  <div class="filters">
+    <div class="seg" id="fPer"><button data-v="1">Өнөөдөр</button><button data-v="7">7 хоног</button><button data-v="30">30 хоног</button><button data-v="0" class="on">Бүх үе</button></div>
+    <div class="seg" id="fTf"><button data-v="" class="on">Бүх хүрээ</button></div>
+    <div class="seg" id="fDir"><button data-v="" class="on">Бүгд</button><button data-v="1">▲ BUY</button><button data-v="-1">▼ SELL</button></div>
+    <label>Загвар <select id="fMdl"><option value="">Бүгд</option></select></label>
+    <label>Сешн <select id="fSes"><option value="">Бүгд</option><option>Ази</option><option>Лондон</option><option>Нью-Йорк</option><option>Хаалттай</option></select></label>
+  </div>
+
+  <section class="kpis" id="kpis"></section>
+
+  <div class="g2">
+    <section class="panel"><div class="ph"><h2>📈 Данс өсөлт (equity curve)</h2><small id="eqNote"></small></div><div class="chart" id="eqChart"></div>
+      <div class="ph" style="margin-top:10px"><h2 style="font-size:14px">📉 Drawdown (оргилоос унасан %)</h2><small id="ddNote"></small></div><div class="chart" id="ddChart"></div></section>
+    <section class="panel"><div class="ph"><h2>📊 Өдөр тутмын P/L</h2><small id="dayNote"></small></div><div class="chart" id="dayChart"></div>
+      <div class="ph" style="margin-top:14px"><h2 style="font-size:14px">🎯 Үр дүнгийн хуваарилалт</h2></div><div id="resDist"></div>
+      <div class="ph" style="margin-top:14px"><h2 style="font-size:14px">🪜 TP хүрэлтийн түвшин</h2><small>арилжааны хэд нь аль түвшинд хүрсэн</small></div><div id="tpFunnel"></div></section>
+  </div>
+
+  <section class="panel" style="margin-bottom:12px"><div class="ph"><h2>🟢 Нээлттэй арилжаа</h2><small id="openNote"></small></div><div id="openBox"></div></section>
+
+  <div class="g3">
+    <section class="panel"><div class="ph"><h2>⏱ Хүрээ тус бүрээр</h2></div><div id="bkTf"></div></section>
+    <section class="panel"><div class="ph"><h2>🧩 Загвараар</h2></div><div id="bkMdl"></div></section>
+    <section class="panel"><div class="ph"><h2>🌍 Сешнээр</h2><small>entry цаг · NY цагаар</small></div><div id="bkSes"></div></section>
+    <section class="panel"><div class="ph"><h2>↕️ Чиглэлээр</h2></div><div id="bkDir"></div></section>
+    <section class="panel"><div class="ph"><h2>📅 Гарагаар</h2><small>УБ цаг</small></div><div id="bkWd"></div></section>
+    <section class="panel"><div class="ph"><h2>🕐 Цагаар</h2><small>entry цаг · УБ</small></div><div class="chart" id="hrChart"></div></section>
+  </div>
+
+  <section class="panel" style="margin-bottom:12px"><div class="ph"><h2>📒 Арилжааны журнал</h2>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><select id="fRes"><option value="">Бүх үр дүн</option><option value="w">✅ Ашигтай</option><option value="l">⛔ Алдагдалтай</option><option value="b">↩️ BE</option></select><input id="fQ" placeholder="Хайх (загвар, үнэ…)" style="width:180px"></div></div>
+    <div class="tw" style="max-height:520px" id="logBox"></div><div class="pager" id="pager"></div></section>
+
+  <div class="g2">
+    <section class="panel"><div class="ph"><h2>⚙️ Ботын тохиргоо, дүрэм</h2><a class="btn" style="min-height:30px" href="https://github.com/umtdssurgalt-boop/s-trader-app/settings/variables/actions" target="_blank" rel="noopener">Өөрчлөх (GitHub Variables)</a></div><div id="cfgBox"></div></section>
+    <section class="panel"><div class="ph"><h2>🧾 Ботын ажиллагаа</h2></div><div id="runBox"></div></section>
+  </div>
+</div>
+
+<script>
+'use strict';
+const URL_P='https://raw.githubusercontent.com/umtdssurgalt-boop/s-trader-app/paper-data/paper.json';
+const URL_RUNS='https://api.github.com/repos/umtdssurgalt-boop/s-trader-app/actions/workflows/ot-telegram-bot.yml/runs?per_page=10';
+const URL_PX='https://data-api.binance.vision/api/v3/ticker/price?symbol=PAXGUSDT';
+const UB='Asia/Ulaanbaatar',NY='America/New_York';
+const TL={'1m':'1м','5m':'5м','15m':'15м','30m':'30м','1h':'1ц','4h':'4ц'},TFS=Object.keys(TL);
+const RS={tp:'🏆 TP3',sl:'⛔ SL',be:'↩️ BE',tr:'🔒 TP1',to:'⌛ Хугацаа'};
+const MD={part:'⅓ TP1 · ⅓ TP2 · ⅓ TP3 · TP1 дээр SL→entry, TP2 дээр SL→TP1',be:'TP1 дээр SL→entry, TP2 дээр SL→TP1, TP3 хүртэл бүтнээр',full:'TP3 эсвэл SL хүртэл'};
+const WD=['Ням','Даваа','Мягмар','Лхагва','Пүрэв','Баасан','Бямба'];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const n2=x=>x==null||!isFinite(x)?'—':(+x).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const usd=x=>(x>=0?'+$':'−$')+n2(Math.abs(x));
+const us=x=>`<span class="${x>0?'up':x<0?'dn':''}">${usd(x)}</span>`;
+const pct=(x,d=1)=>isFinite(x)?(x*100).toFixed(d)+'%':'—';
+const fR=x=>isFinite(x)?(x>=0?'+':'')+x.toFixed(2)+'R':'—';
+const fPF=x=>x===Infinity?'∞':isFinite(x)?x.toFixed(2):'—';
+const fmt=(t,o)=>new Intl.DateTimeFormat('mn-MN',{timeZone:UB,hour12:false,...o}).format(t);
+const dt=t=>t?fmt(t,{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
+const dayKey=(t,tz=UB)=>new Intl.DateTimeFormat('en-CA',{timeZone:tz}).format(t);
+const ago=t=>{const s=Math.max(0,(Date.now()-t)/1e3);return(s<60?Math.round(s)+' сек':s<3600?Math.round(s/60)+' мин':s<86400?(s/3600).toFixed(1)+' цаг':(s/86400).toFixed(1)+' өдөр')+' өмнө'};
+const dur=ms=>{const m=ms/6e4;return m<60?Math.round(m)+' мин':m<1440?(m/60).toFixed(1)+' цаг':(m/1440).toFixed(1)+' өдөр'};
+const isW=x=>x.R>0.1,isL=x=>!isW(x)&&(x.res==='sl'||x.R<-0.1);
+function nyParts(t){const p={};new Intl.DateTimeFormat('en-US',{timeZone:NY,weekday:'short',hour:'2-digit',hourCycle:'h23'}).formatToParts(t).forEach(x=>p[x.type]=x.value);return{wd:p.weekday,h:+p.hour}}
+function session(t){const {wd,h}=nyParts(t);if(wd==='Sat'||(wd==='Fri'&&h>=17)||(wd==='Sun'&&h<18)||h===17)return'Хаалттай';if(h>=18||h<3)return'Ази';if(h<8)return'Лондон';return'Нью-Йорк'}
+const ubHour=t=>+new Intl.DateTimeFormat('en-US',{timeZone:UB,hour:'2-digit',hourCycle:'h23'}).format(t);
+const ubWd=t=>WD[new Date(new Date(t).toLocaleString('en-US',{timeZone:UB})).getDay()];
+
+let REAL=null,P=null,err='',RUNS=null,PX=null,PXt=0,demo=false,page=0;
+const F={per:0,tf:'',dir:'',mdl:'',ses:'',res:'',q:''};
+
+// ---------- статистик ----------
+function stats(T){
+  const N=T.length,w=T.filter(isW),l=T.filter(isL),pos=T.filter(x=>x.pnl>0),neg=T.filter(x=>x.pnl<0);
+  const gw=pos.reduce((s,x)=>s+x.pnl,0),gl=Math.abs(neg.reduce((s,x)=>s+x.pnl,0)),R=T.reduce((s,x)=>s+(x.R||0),0);
+  let cw=0,cl=0,mw=0,ml=0;[...T].sort((a,b)=>a.tx-b.tx).forEach(x=>{if(isW(x)){cw++;cl=0}else if(isL(x)){cl++;cw=0}else{cw=0;cl=0}mw=Math.max(mw,cw);ml=Math.max(ml,cl)});
+  return{N,w:w.length,l:l.length,be:N-w.length-l.length,wr:N?w.length/N:NaN,pf:gl?gw/gl:(gw?Infinity:NaN),net:gw-gl,gw,gl,R,avgR:N?R/N:NaN,
+    avgW:pos.length?gw/pos.length:NaN,avgL:neg.length?-gl/neg.length:NaN,best:N?Math.max(...T.map(x=>x.pnl)):NaN,worst:N?Math.min(...T.map(x=>x.pnl)):NaN,
+    exp:N?(gw-gl)/N:NaN,mw,ml,cw,cl,hold:N?T.reduce((s,x)=>s+(x.tx-x.t),0)/N:NaN,lot:N?T.reduce((s,x)=>s+x.lot,0)/N:NaN,
+    tp1:N?T.filter(x=>(x.ev||[]).some(e=>e.k==='tp1')||x.res==='tp').length/N:NaN,tp2:N?T.filter(x=>(x.ev||[]).some(e=>e.k==='tp2')||x.res==='tp').length/N:NaN,tp3:N?T.filter(x=>x.res==='tp').length/N:NaN};
+}
+function curve(T,start){const s=[...T].sort((a,b)=>a.tx-b.tx);let b=start,pk=start,dd=0,ddUsd=0;const pts=[{t:s.length?s[0].t:Date.now(),b:start,dd:0}];
+  s.forEach(x=>{b+=x.pnl;pk=Math.max(pk,b);const d=(pk-b)/pk;dd=Math.max(dd,d);ddUsd=Math.max(ddUsd,pk-b);pts.push({t:x.tx,b,dd:d,x})});return{pts,dd,ddUsd,cur:pts[pts.length-1].dd}}
+
+// ---------- шүүлтүүр ----------
+function passBase(x,tKey){if(F.tf&&x.tf!==F.tf)return false;if(F.dir&&x.dir!==+F.dir)return false;if(F.mdl&&(x.mdl||'—')!==F.mdl)return false;if(F.ses&&session(x.t)!==F.ses)return false;
+  if(F.per){const from=F.per===1?new Date(dayKey(Date.now())+'T00:00:00+08:00').getTime():Date.now()-F.per*864e5;if((x[tKey]||x.t)<from)return false}return true}
+const closedF=()=>(P.closed||[]).filter(x=>passBase(x,'tx'));
+const openF=()=>(P.open||[]).filter(x=>passBase(x,'t'));
+const livePx=()=>PX&&Date.now()-PXt<120e3?PX:null;
+const flo=x=>{const p=livePx()??P.px;return p?x.lot*x.rem*(p-x.en)*x.dir*100:0};
+
+// ---------- SVG туслах ----------
+function niceTicks(lo,hi,n=4){const sp=hi-lo||1,st=Math.pow(10,Math.floor(Math.log10(sp/n))),m=[1,2,2.5,5,10].find(k=>sp/(k*st)<=n)*st,a=Math.ceil(lo/m)*m,o=[];for(let v=a;v<=hi+1e-9;v+=m)o.push(+v.toFixed(6));return o}
+function hover(box,W,xs,html){const svg=box.querySelector('svg'),tip=box.querySelector('.tip'),cr=box.querySelector('.cross');
+  const mv=e=>{const r=svg.getBoundingClientRect(),cx=(e.touches?e.touches[0].clientX:e.clientX)-r.left,vx=cx/r.width*W;let bi=0,bd=1e9;xs.forEach((x,i)=>{const d=Math.abs(x-vx);if(d<bd){bd=d;bi=i}});
+    tip.innerHTML=html(bi);tip.style.display='block';const tw=tip.offsetWidth;let L=xs[bi]/W*r.width+12;if(L+tw>r.width)L=xs[bi]/W*r.width-tw-12;tip.style.left=Math.max(0,L)+'px';tip.style.top='6px';
+    if(cr){cr.setAttribute('x1',xs[bi]);cr.setAttribute('x2',xs[bi]);cr.style.display=''}};
+  svg.addEventListener('mousemove',mv);svg.addEventListener('touchmove',mv,{passive:true});svg.addEventListener('mouseleave',()=>{tip.style.display='none';if(cr)cr.style.display='none'})}
+
+function lineChart(box,pts,{H=220,val,fmtY,base,color,area=true,tipF,invert=false}){
+  if(pts.length<2){box.innerHTML='<div class="empty">Хаагдсан арилжаа гарахаар график энд харагдана.</div>';return}
+  const W=900,L=62,Rp=10,T=10,B=22,ys=pts.map(val);let lo=Math.min(...ys,base??Infinity),hi=Math.max(...ys,base??-Infinity);if(hi-lo<1e-9){hi+=1;lo-=1}const pad=(hi-lo)*.08;lo-=invert?0:pad;hi+=invert?pad:pad;if(invert)lo=0;
+  const X=i=>L+i*(W-L-Rp)/(pts.length-1),Y=v=>invert?T+(v-lo)/(hi-lo)*(H-T-B):H-B-(v-lo)/(hi-lo)*(H-T-B);
+  const d=pts.map((p,i)=>`${i?'L':'M'}${X(i).toFixed(1)},${Y(val(p)).toFixed(1)}`).join('');
+  const ticks=niceTicks(lo,hi),y0=invert?T:H-B;
+  const xt=[0,Math.floor((pts.length-1)/2),pts.length-1].filter((v,i,a)=>a.indexOf(v)===i);
+  box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" style="height:${H}px" preserveAspectRatio="none">
+    ${ticks.map(v=>`<line x1="${L}" x2="${W-Rp}" y1="${Y(v)}" y2="${Y(v)}" stroke="rgba(255,255,255,.06)"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="#a79c80">${fmtY(v)}</text>`).join('')}
+    ${base!=null?`<line x1="${L}" x2="${W-Rp}" y1="${Y(base)}" y2="${Y(base)}" stroke="rgba(255,255,255,.28)" stroke-dasharray="4 4"/>`:''}
+    ${area?`<path d="${d}L${X(pts.length-1)},${y0}L${X(0)},${y0}Z" fill="${color}" opacity=".13"/>`:''}
+    <path d="${d}" fill="none" stroke="${color}" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
+    ${xt.map(i=>`<text x="${X(i)}" y="${H-5}" text-anchor="${i===0?'start':i===pts.length-1?'end':'middle'}" font-size="11" fill="#a79c80">${fmt(pts[i].t,{month:'2-digit',day:'2-digit'})}</text>`).join('')}
+    <line class="cross" y1="${T}" y2="${H-B}" stroke="rgba(255,217,112,.5)" style="display:none"/>
+    <circle cx="${X(pts.length-1)}" cy="${Y(val(pts[pts.length-1]))}" r="4" fill="${color}" stroke="#05060f" stroke-width="2"/>
+  </svg><div class="tip"></div>`;
+  hover(box,W,pts.map((p,i)=>X(i)),tipF);
+}
+function barChart(box,items,{H=200,fmtY,tipF,labelF}){
+  if(!items.length){box.innerHTML='<div class="empty">Өгөгдөл алга.</div>';return}
+  const W=900,L=62,Rp=10,T=10,B=22,vs=items.map(i=>i.v);let lo=Math.min(0,...vs),hi=Math.max(0,...vs);if(hi-lo<1e-9)hi=1;
+  const Y=v=>H-B-(v-lo)/(hi-lo)*(H-T-B),slot=(W-L-Rp)/items.length,bw=Math.max(2,Math.min(40,slot-4)),X=i=>L+i*slot+slot/2;
+  const ticks=niceTicks(lo,hi),step=Math.ceil(items.length/8);
+  box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" style="height:${H}px" preserveAspectRatio="none">
+    ${ticks.map(v=>`<line x1="${L}" x2="${W-Rp}" y1="${Y(v)}" y2="${Y(v)}" stroke="rgba(255,255,255,${v===0?.25:.06})"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="#a79c80">${fmtY(v)}</text>`).join('')}
+    ${items.map((it,i)=>{const y=Y(Math.max(0,it.v)),h=Math.max(1,Math.abs(Y(it.v)-Y(0)));return`<rect x="${X(i)-bw/2}" y="${y}" width="${bw}" height="${h}" rx="3" fill="${it.c||(it.v>=0?'#2fbf71':'#ef4d4d')}" opacity="${it.o??.9}"/>`}).join('')}
+    ${items.map((it,i)=>i%step===0?`<text x="${X(i)}" y="${H-5}" text-anchor="middle" font-size="11" fill="#a79c80">${labelF(it,i)}</text>`:'').join('')}
+    <line class="cross" y1="${T}" y2="${H-B}" stroke="rgba(255,217,112,.35)" stroke-width="${bw}" style="display:none" opacity=".25"/>
+  </svg><div class="tip"></div>`;
+  hover(box,W,items.map((_,i)=>X(i)),i=>tipF(items[i]));
+}
+
+// ---------- render ----------
+function renderStatus(){
+  const hb=P&&P.hb,age=hb?Date.now()-hb:Infinity,run=RUNS&&RUNS[0];
+  const lastRun=run?new Date(run.updated_at||run.created_at).getTime():0,ref=Math.max(hb||0,lastRun),rage=ref?Date.now()-ref:Infinity;
+  const st=demo?['on','Жишээ горим']:rage<75*6e4?['on','Ажиллаж байна']:rage<4*36e5?['warn','Удааширсан']:['off','Зогссон байж магадгүй'];
+  const px=livePx(),open=(P&&P.open)||[];
+  const runTxt=run?`${run.conclusion==='success'?'✅':run.conclusion==='failure'?'❌':run.status==='in_progress'||run.status==='queued'?'⏳':'•'} ${ago(lastRun)}`:'—';
+  $('status').innerHTML=[
+    ['Ботын төлөв',`<span class="dot ${st[0]}"></span>${st[1]}`],
+    ['Сүүлд данс шинэчилсэн',hb?ago(hb):'—'],
+    ['Сүүлийн ажиллалт (Actions)',runTxt],
+    ['Үнэ ('+esc((P&&P.src)||'PAXG/USDT')+')',px?'$'+n2(px):P&&P.px?'$'+n2(P.px)+' <small class="mute" style="display:inline;text-transform:none">(ботын)</small>':'—'],
+    ['Нээлттэй / дээд',`${open.length} / ${(P&&P.cfg&&P.cfg.maxOpen)||3}`],
+    ['Данс үүссэн',P&&P.created?dayKey(P.created):'—'],
+  ].map(([a,b])=>`<div><small>${a}</small><b>${b}</b></div>`).join('');
+}
+function renderFilters(){
+  const C=P.closed||[],O=P.open||[],tfs=TFS.filter(k=>k!=='4h'||C.some(x=>x.tf===k)||O.some(x=>x.tf===k));
+  $('fTf').innerHTML=`<button data-v="" class="${F.tf?'':'on'}">Бүх хүрээ</button>`+tfs.map(k=>`<button data-v="${k}" class="${F.tf===k?'on':''}">${TL[k]}</button>`).join('');
+  const ms=[...new Set([...C,...O].map(x=>x.mdl||'—'))].sort();
+  $('fMdl').innerHTML='<option value="">Бүгд</option>'+ms.map(m=>`<option ${F.mdl===m?'selected':''}>${esc(m)}</option>`).join('');
+  document.querySelectorAll('#fPer button').forEach(b=>b.classList.toggle('on',+b.dataset.v===F.per));
+  document.querySelectorAll('#fDir button').forEach(b=>b.classList.toggle('on',b.dataset.v===F.dir));
+}
+function renderKpis(C,O,S,cv){
+  const fl=O.reduce((s,x)=>s+flo(x),0),eq=P.bal+fl,tk=dayKey(Date.now()),D=(P.days||{})[tk];
+  const days=new Set(C.map(x=>dayKey(x.tx))).size,cf=P.cfg||{};
+  const k=[
+    ['hero','💼 Данс (balance)','$'+n2(P.bal),`эхлэл $${n2(P.start)} · ${us(P.bal-P.start)} (${pct(P.bal/P.start-1,2)})`],
+    ['','Equity (нээлттэйг оруулбал)','$'+n2(eq),O.length?`нээлттэй ${O.length} · ${us(fl)}`:'нээлттэй арилжаа алга'],
+    ['','Цэвэр P/L (шүүлтээр)',`<span class="${S.net>=0?'up':'dn'}">${usd(S.net)}</span>`,`${S.N} арилжаа · ${fR(S.R)} нийт`],
+    ['','Өнөөдөр (УБ)',D?us(D.pnl):'$0.00',D?`нээсэн ${D.n} · ✅${D.w} ⛔${D.l} ↩️${D.be} · ${pct(D.pnl/(D.start||P.start),2)}`:'арилжаа алга'],
+    ['','Win rate',pct(S.wr,0),`✅${S.w} ⛔${S.l} ↩️${S.be}`],
+    ['','Profit factor',fPF(S.pf),`ашиг $${n2(S.gw)} / алдагдал $${n2(S.gl)}`],
+    ['','Хүлээлт (expectancy)',isFinite(S.exp)?us(S.exp):'—',`дундаж ${fR(S.avgR)} / арилжаа`],
+    ['','Max drawdown',`<span class="${cv.dd>0.1?'dn':''}">${pct(cv.dd)}</span>`,`$${n2(cv.ddUsd)} · одоо ${pct(cv.cur)}`],
+    ['','Дундаж ашиг / алдагдал',`<span class="up">${isFinite(S.avgW)?'$'+n2(S.avgW):'—'}</span> / <span class="dn">${isFinite(S.avgL)?'$'+n2(-S.avgL):'—'}</span>`,`харьцаа ${isFinite(S.avgW/S.avgL)?Math.abs(S.avgW/S.avgL).toFixed(2):'—'}`],
+    ['','Хамгийн том ашиг / алдагдал',`<span class="up">${isFinite(S.best)?usd(S.best):'—'}</span>`,`хамгийн муу ${isFinite(S.worst)?us(S.worst):'—'}`],
+    ['','Дараалал (streak)',`✅${S.mw} / ⛔${S.ml}`,`одоо ${S.cw?'✅'+S.cw+' дараалан':S.cl?'⛔'+S.cl+' дараалан':'—'}`],
+    ['','Дундаж хугацаа',isFinite(S.hold)?dur(S.hold):'—',`дундаж lot ${isFinite(S.lot)?S.lot.toFixed(2):'—'} · ${days?(S.N/days).toFixed(1):'—'} арилжаа/өдөр`],
+    ['','Recovery factor',cv.ddUsd?(S.net/cv.ddUsd).toFixed(2):'—','цэвэр ашиг ÷ max DD $'],
+  ];
+  $('kpis').innerHTML=k.map(([c,a,b,i])=>`<div class="kpi ${c}"><small>${a}</small><b>${b}</b><i>${i}</i></div>`).join('');
+}
+function renderCharts(C,cv){
+  const start=P.start;
+  lineChart($('eqChart'),cv.pts,{H:230,val:p=>p.b,base:start,color:cv.pts[cv.pts.length-1].b>=start?'#2fbf71':'#ef4d4d',fmtY:v=>'$'+Math.round(v).toLocaleString('en-US'),
+    tipF:i=>{const p=cv.pts[i];return `<b>$${n2(p.b)}</b> · ${us(p.b-start)}<br><span class="mute">${dt(p.t)}</span>${p.x?`<br>${RS[p.x.res]||p.x.res} ${p.x.dir>0?'BUY':'SELL'} ${TL[p.x.tf]||p.x.tf} ${us(p.x.pnl)}`:'<br><span class="mute">эхлэл</span>'}`}});
+  $('eqNote').textContent=C.length?`${C.length} хаагдсан арилжаа · тасархай = эхлэл $${n2(start)}`:'';
+  lineChart($('ddChart'),cv.pts,{H:110,val:p=>p.dd*100,color:'#ef4d4d',invert:true,fmtY:v=>'−'+v.toFixed(1)+'%',tipF:i=>`<b class="dn">−${(cv.pts[i].dd*100).toFixed(2)}%</b><br><span class="mute">${dt(cv.pts[i].t)}</span>`});
+  $('ddNote').textContent=C.length?`хамгийн их −${(cv.dd*100).toFixed(2)}%`:'';
+  // өдөр
+  const byD={};C.forEach(x=>{const k=dayKey(x.tx);(byD[k]=byD[k]||{k,v:0,n:0,w:0,l:0});byD[k].v+=x.pnl;byD[k].n++;if(isW(x))byD[k].w++;else if(isL(x))byD[k].l++});
+  const items=Object.values(byD).sort((a,b)=>a.k<b.k?-1:1).slice(-45);
+  barChart($('dayChart'),items,{H:190,fmtY:v=>(v<0?'−$':'$')+Math.abs(Math.round(v)).toLocaleString('en-US'),labelF:it=>it.k.slice(5),tipF:it=>`<b>${it.k}</b><br>${us(it.v)} · ${it.n} арилжаа<br>✅${it.w} ⛔${it.l}`});
+  const pd=items.filter(i=>i.v>0).length;$('dayNote').textContent=items.length?`${items.length} өдөр · ашигтай ${pd} · алдагдалтай ${items.length-pd}`:'';
+  // үр дүн
+  const N=C.length||1,rk=['tp','tr','be','sl','to'],col={tp:'#2fbf71',tr:'#7bd389',be:'#c9b98a',sl:'#ef4d4d',to:'#9b8cff'};
+  $('resDist').innerHTML=C.length?rk.map(k=>{const T=C.filter(x=>x.res===k),c=T.length;return`<div style="display:grid;grid-template-columns:100px 1fr 170px;gap:8px;align-items:center;font-size:13px;margin:4px 0"><span>${RS[k]}</span><span style="background:rgba(255,255,255,.05);border-radius:4px;height:10px"><span class="bar" style="display:block;width:${c/N*100}%;height:10px;background:${col[k]}"></span></span><span style="text-align:right">${c} · ${pct(c/N,0)} · ${us(T.reduce((s,x)=>s+x.pnl,0))}</span></div>`}).join(''):'<div class="empty">—</div>';
+  const S=stats(C);
+  $('tpFunnel').innerHTML=C.length?[['TP1',S.tp1],['TP2',S.tp2],['TP3',S.tp3]].map(([a,v])=>`<div style="display:grid;grid-template-columns:110px 1fr 60px;gap:8px;align-items:center;font-size:13px;margin:4px 0"><span>${a} хүрсэн</span><span style="background:rgba(255,255,255,.05);border-radius:4px;height:10px"><span class="bar" style="display:block;width:${v*100}%;height:10px;background:linear-gradient(90deg,#4cc9f0,#9b8cff)"></span></span><span style="text-align:right">${pct(v,0)}</span></div>`).join(''):'<div class="empty">—</div>';
+  // цаг
+  const hr=Array.from({length:24},(_,h)=>({h,v:0,n:0,w:0}));C.forEach(x=>{const h=ubHour(x.t);hr[h].v+=x.pnl;hr[h].n++;if(isW(x))hr[h].w++});
+  if(!C.length){$('hrChart').innerHTML='<div class="empty">Хаагдсан арилжаа алга.</div>'}else barChart($('hrChart'),hr,{H:200,fmtY:v=>(v<0?'−$':'$')+Math.abs(Math.round(v)),labelF:it=>String(it.h).padStart(2,'0'),tipF:it=>`<b>${String(it.h).padStart(2,'0')}:00 УБ</b><br>${it.n} арилжаа${it.n?` · win ${pct(it.w/it.n,0)}`:''}<br>${us(it.v)}`});
+}
+function bkTable(el,groups,order){
+  const rows=(order||Object.keys(groups)).filter(k=>groups[k]&&groups[k].length).map(k=>({k,s:stats(groups[k])}));
+  if(!rows.length){$(el).innerHTML='<div class="empty">Хаагдсан арилжаа алга.</div>';return}
+  const mx=Math.max(...rows.map(r=>Math.abs(r.s.net)))||1;
+  $(el).innerHTML=`<div class="tw"><table class="bk"><tr><th></th><th>Тоо</th><th>Win</th><th>PF</th><th>Дундаж R</th><th>Цэвэр $</th></tr>${rows.map(r=>`<tr><td>${esc(r.k)}</td><td>${r.s.N}</td><td>${pct(r.s.wr,0)}</td><td>${fPF(r.s.pf)}</td><td>${fR(r.s.avgR)}</td><td><span class="bar" style="width:${Math.abs(r.s.net)/mx*38}%;background:${r.s.net>=0?'var(--up)':'var(--down)'};margin-right:6px"></span>${us(r.s.net)}</td></tr>`).join('')}</table></div>`;
+}
+function grp(T,f){const o={};T.forEach(x=>{const k=f(x);(o[k]=o[k]||[]).push(x)});return o}
+function renderBreakdowns(C){
+  bkTable('bkTf',grp(C,x=>TL[x.tf]||x.tf),TFS.map(k=>TL[k]));
+  bkTable('bkMdl',grp(C,x=>x.mdl||'—'));
+  bkTable('bkSes',grp(C,x=>session(x.t)),['Ази','Лондон','Нью-Йорк','Хаалттай']);
+  bkTable('bkDir',grp(C,x=>x.dir>0?'▲ BUY':'▼ SELL'),['▲ BUY','▼ SELL']);
+  bkTable('bkWd',grp(C,x=>ubWd(x.t)),['Даваа','Мягмар','Лхагва','Пүрэв','Баасан','Бямба','Ням']);
+}
+function renderOpen(O){
+  const cf=P.cfg||{},px=livePx()??P.px;
+  $('openNote').textContent=`${O.length}/${cf.maxOpen||3} · ${livePx()?'live үнэ 10 сек тутам':'ботын сүүлийн үнэ'}`;
+  if(!O.length){$('openBox').innerHTML='<div class="empty">Одоогоор нээлттэй арилжаа алга — бот дараагийн OT entry-г хүлээж байна.</div>';return}
+  $('openBox').innerHTML='<div class="ot">'+O.map(x=>{
+    const lo=Math.min(x.sl0,x.tp)*1,hi=Math.max(x.sl0,x.tp),pos=v=>((v-lo)/(hi-lo||1)*100),dirPos=v=>x.dir>0?pos(v):100-pos(v);
+    const f=flo(x),tot=x.pnl+f,hits=(x.ev||[]).filter(e=>e.k==='tp1'||e.k==='tp2').map(e=>e.k.toUpperCase()+' ✓').join(' ');
+    const pp=px?Math.max(0,Math.min(100,dirPos(px))):null,slTag=x.sl===x.en?' (BE)':x.sl===x.tp1?' (TP1)':'';
+    return `<div class="oc"><div class="h"><b class="${x.dir>0?'up':'dn'}">${x.dir>0?'▲ BUY':'▼ SELL'} · ${TL[x.tf]||x.tf}</b><span>${us(tot)}</span></div>
+      <div class="mute" style="font-size:12px">"${esc(x.mdl||'—')}" · нээсэн ${dt(x.t)} (${ago(x.t)}) · lot ${x.lot.toFixed(2)} · үлдсэн ${Math.round(x.rem*100)}%${hits?' · '+hits:''}</div>
+      <div class="prog" style="--e:${dirPos(x.en)}%">
+        ${[['SL',x.sl0],['E',x.en],['TP1',x.tp1],['TP2',x.tp2],['TP3',x.tp]].map(([a,v])=>`<div class="m" style="left:${dirPos(v)}%"><span>${a}</span></div>`).join('')}
+        ${pp!=null?`<div class="px" style="left:${pp}%" title="Одоогийн үнэ ${n2(px)}"></div>`:''}</div>
+      <div class="kv"><div><small>Entry</small>${n2(x.en)}</div><div><small>SL${slTag}</small>${n2(x.sl)}</div><div><small>TP1 / TP2</small>${n2(x.tp1)} / ${n2(x.tp2)}</div><div><small>TP3</small>${n2(x.tp)}</div>
+        <div><small>Эрсдэл</small>$${n2(x.risk$)}</div><div><small>Бэлэн болсон</small>${us(x.pnl)}</div><div><small>Хөвөгч</small>${us(f)}</div><div><small>Одоо R</small>${fR(tot/(x.risk$||1))}</div></div></div>`}).join('')+'</div>';
+}
+function logRows(C){
+  let T=[...C].sort((a,b)=>b.tx-a.tx);
+  if(F.res)T=T.filter(x=>F.res==='w'?isW(x):F.res==='l'?isL(x):!isW(x)&&!isL(x));
+  if(F.q){const q=F.q.toLowerCase();T=T.filter(x=>[x.mdl,x.tf,TL[x.tf],x.en,x.xp,RS[x.res],x.dir>0?'buy':'sell'].join(' ').toLowerCase().includes(q))}
+  return T;
+}
+function renderLog(C){
+  const T=logRows(C),PG=50,pages=Math.max(1,Math.ceil(T.length/PG));page=Math.min(page,pages-1);
+  const S=T.slice(page*PG,page*PG+PG);
+  $('logBox').innerHTML=T.length?`<table><tr><th>#</th><th>Нээсэн</th><th>Хаасан</th><th>Хугацаа</th><th>Хүрээ</th><th>Чиглэл</th><th>Загвар</th><th>Сешн</th><th>Entry</th><th>SL</th><th>TP3</th><th>Гарсан</th><th>Lot</th><th>Явц</th><th>Үр дүн</th><th>R</th><th>$</th></tr>
+    ${S.map((x,i)=>`<tr><td class="mute">${T.length-page*PG-i}</td><td>${dt(x.t)}</td><td>${dt(x.tx)}</td><td>${dur(x.tx-x.t)}</td><td>${TL[x.tf]||x.tf}</td><td class="${x.dir>0?'up':'dn'}">${x.dir>0?'▲ BUY':'▼ SELL'}</td><td>${esc(x.mdl||'—')}</td><td>${session(x.t)}</td><td>${n2(x.en)}</td><td>${n2(x.sl0)}</td><td>${n2(x.tp)}</td><td>${n2(x.xp)}</td><td>${x.lot.toFixed(2)}</td><td>${(x.ev||[]).filter(e=>e.k==='tp1'||e.k==='tp2').map(e=>e.k.toUpperCase()).join(' ')||'—'}</td><td><span class="pill ${isW(x)?'w':isL(x)?'l':''}">${RS[x.res]||esc(x.res)}</span></td><td>${fR(x.R)}</td><td>${us(x.pnl)}</td></tr>`).join('')}</table>`
+    :'<div class="empty">Хаагдсан арилжаа хараахан алга.</div>';
+  $('pager').innerHTML=T.length>PG?`<button ${page?'':'disabled'} data-p="-1">‹</button><span>${page+1} / ${pages} · ${T.length} арилжаа</span><button ${page<pages-1?'':'disabled'} data-p="1">›</button>`:(T.length?`<span class="mute">${T.length} арилжаа</span>`:'');
+}
+function renderCfg(){
+  const c=P.cfg||{},sk=Object.keys(P.skip||{}).length;
+  const it=[['Нэг арилжааны дээд эрсдэл',`${c.risk??5}% данс`,'PAPER_RISK_PCT'],['Бүх TP хүрвэл ашиг',`$${c.profit??150}`,'PAPER_PROFIT_USD'],['Өдрийн алдагдлын хязгаар',`−${c.daily??10}%`,'PAPER_DAILY_LOSS_PCT'],
+    ['Нэг дор нээлттэй',`≤ ${c.maxOpen??3}`,'PAPER_MAX_OPEN'],['Удирдлага',MD[c.mode]||MD.part,'PAPER_MODE'],['Spread + шимтгэл',`$${c.cost??0.3} / oz`,'PAPER_COST'],
+    ['Мэдээний шүүлтүүр',c.newsMin?`USD High ±${c.newsMin} мин`:'унтраалттай','PAPER_NEWS_MIN'],['Хугацааны хязгаар',`${c.maxBars??400} лаа`,'PAPER_MAX_BARS'],
+    ['Эхлэл данс',`$${n2(P.start)}`,'PAPER_BALANCE'],['Өгөгдлийн эх үүсвэр',esc(P.src||'PAXG/USDT'),'BOT_SOURCE']];
+  $('cfgBox').innerHTML=`<div class="cfg">${it.map(([a,b,k])=>`<div><small>${a}</small><b>${b}</b><br><code>${k}</code></div>`).join('')}</div>
+   <div class="note">Entry = OT-ийн "1" түвшний limit · SL = Ш0 · lot нь бүх TP хүрвэл $${c.profit??150} ашиг гарахаар тооцогдож, SL-ийн эрсдэл ${c.risk??5}%-аас хэтэрвэл багасгана · амралтын өдөр (Баасан 17:00 – Ням 18:00 NY) нээхгүй · сүүлийн 3 хоногт алгассан setup: <b>${sk}</b>. Хуурамч мөнгө — бодит арилжаа биш.</div>`;
+}
+function renderRuns(){
+  const b=$('runBox');
+  const hb=P&&P.hb;let h=`<div class="note" style="margin-top:0">Бот GitHub Actions дээр 5 минут тутам ажиллаж, OT дохио шалгаад paper данс (<code>paper-data/paper.json</code>)-аа шинэчилнэ. Данс өөрчлөгдөөгүй бол цагт нэг л удаа heartbeat бичнэ.</div>`;
+  if(RUNS&&RUNS.length){
+    const ok=RUNS.filter(r=>r.conclusion==='success').length;
+    h+=`<div class="tw"><table><tr><th>Ажиллалт</th><th>Төрөл</th><th>Үр дүн</th><th>Хугацаа</th></tr>${RUNS.map(r=>{const t0=new Date(r.run_started_at||r.created_at).getTime(),t1=new Date(r.updated_at).getTime();
+      return`<tr><td><a href="${esc(r.html_url)}" target="_blank" rel="noopener">${dt(t0)}</a></td><td>${r.event==='schedule'?'⏰ cron':r.event==='workflow_dispatch'?'👆 гараар':esc(r.event)}</td><td>${r.conclusion==='success'?'<span class="up">✅ амжилттай</span>':r.conclusion==='failure'?'<span class="dn">❌ алдаа</span>':esc(r.conclusion||r.status)}</td><td>${r.status==='completed'?Math.round((t1-t0)/1e3)+' сек':'…'}</td></tr>`}).join('')}</table></div>
+      <div class="note">Сүүлийн ${RUNS.length} ажиллалтаас ${ok} амжилттай.${RUNS.every(r=>r.event!=='schedule')?' ⚠️ Cron (5 мин тутмын автомат) ажиллалт харагдахгүй байна — GitHub зарим үед cron-ыг хойшлуулдаг.':''}</div>`;
+  }else h+=`<div class="empty">${RUNS===null?'Ажиллалтын түүх ачаалж байна…':'Ажиллалтын түүхийг GitHub-аас авч чадсангүй.'}</div>`;
+  if(hb)h+=`<div class="note">Сүүлийн heartbeat: ${dt(hb)} (${ago(hb)})</div>`;
+  b.innerHTML=h;
+}
+function render(){
+  renderStatus();
+  if(!P){const msg=`<div class="empty">${esc(err||'Ачаалж байна…')}</div>`;['kpis','openBox','logBox'].forEach(i=>$(i).innerHTML=msg);return}
+  renderFilters();
+  const C=closedF(),O=openF(),S=stats(C),cv=curve(C,P.start);
+  renderKpis(C,O,S,cv);renderCharts(C,cv);renderOpen(O);renderBreakdowns(C);renderLog(C);renderCfg();renderRuns();
+  if(!demo&&!(P.closed||[]).length&&!(P.open||[]).length&&!$('demoHint')){
+    $('kpis').insertAdjacentHTML('afterend',`<div class="panel" id="demoHint" style="margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div>📭 Бот одоогоор арилжаа хийгээгүй байна — анхны OT entry идэвхжмэгц энд бүх статистик автоматаар гарч ирнэ.</div><button id="demoOn">👀 Жишээ өгөгдлөөр үзэх</button></div>`);
+    $('demoOn').onclick=()=>setDemo(true);
+  }
+}
+
+// ---------- өгөгдөл ----------
+async function loadP(){if(demo)return;try{const r=await fetch(URL_P+'?t='+Math.floor(Date.now()/3e4),{cache:'no-store'});
+    if(r.status===404){REAL=null;err='Paper данс хараахан үүсээгүй байна. Бот анхны OT entry-д арилжаа нээмэгц энд харагдана.'}else if(!r.ok)throw new Error('HTTP '+r.status);else{REAL=await r.json();err=''}}
+  catch(e){err='Paper данс ачаалж чадсангүй ('+e.message+').'}P=REAL;render()}
+async function loadRuns(){try{const r=await fetch(URL_RUNS,{headers:{Accept:'application/vnd.github+json'}});if(!r.ok)throw 0;RUNS=(await r.json()).workflow_runs||[]}catch(e){if(RUNS===null)RUNS=[]}if(P)renderRuns();renderStatus()}
+async function loadPx(){try{const r=await fetch(URL_PX,{cache:'no-store'});if(!r.ok)throw 0;PX=+(await r.json()).price;PXt=Date.now();if(P&&!demo){renderStatus();if((P.open||[]).length){renderOpen(openF());renderKpis(closedF(),openF(),stats(closedF()),curve(closedF(),P.start))}}}catch(e){}}
+
+// Жишээ өгөгдөл (зөвхөн харагдах байдлыг үзүүлэх)
+function makeDemo(){
+  let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  const start=10000,now=Date.now(),T=[],tfs=['1m','5m','15m','30m','1h'],ms={'1m':6e4,'5m':3e5,'15m':9e5,'30m':18e5,'1h':36e5},mdls=['A','B','C','AAD'];
+  let bal=start,t=now-30*864e5,px=3600;const eq=[],days={};
+  for(let i=0;i<140;i++){
+    t+=(2+rnd()*8)*36e5;if(t>now-2*36e5)break;const tf=tfs[Math.floor(rnd()*tfs.length)],dir=rnd()<.52?1:-1,dist=2+rnd()*6,lot=Math.min(+(150/(dist*1.6*100/1.5*0.667)).toFixed(2),+(bal*.05/(dist*100)).toFixed(2));
+    px+=(rnd()-.5)*20;const en=+px.toFixed(2),r=rnd();let res,R,ev=[{k:'open'}];
+    if(r<.38){res='sl';R=-1}else if(r<.52){res='be';R=.33*1.6/3;ev.push({k:'tp1'})}else if(r<.72){res='tr';R=(1.6/3)+(1.6/3)*(2/3)*.33*3/3;ev.push({k:'tp1'},{k:'tp2'})}else if(r<.95){res='tp';R=1.6*.667+.27;ev.push({k:'tp1'},{k:'tp2'})}else{res='to';R=(rnd()-.4)*.8}
+    const risk=+(lot*dist*100).toFixed(2),pnl=+(R*risk-lot*30).toFixed(2),tx=t+ms[tf]*(5+rnd()*60);
+    const x={id:'demo'+i,tf,dir,mdl:mdls[Math.floor(rnd()*4)],t,tx,en:en,sl0:+(en-dir*dist).toFixed(2),sl:+(en-dir*dist).toFixed(2),tp:+(en+dir*dist*1.6).toFixed(2),tp1:+(en+dir*dist*.53).toFixed(2),tp2:+(en+dir*dist*1.07).toFixed(2),lot,rem:0,pnl,'risk$':risk,R:+(pnl/risk).toFixed(2),res,xp:+(en+dir*dist*(res==='sl'?-1:res==='tp'?1.6:res==='tr'?.53:0)).toFixed(2),ev};
+    bal+=pnl;T.push(x);eq.push([tx,+bal.toFixed(2)]);const k=dayKey(tx);const D=days[k]||(days[k]={start:bal-pnl,pnl:0,n:0,w:0,l:0,be:0});D.pnl+=pnl;D.n++;if(isW(x))D.w++;else if(isL(x))D.l++;else D.be++;
+  }
+  const o1={id:'demoO1',tf:'15m',dir:1,mdl:'B',t:now-50*6e4,en:+(px-3).toFixed(2),sl0:+(px-8).toFixed(2),sl:+(px-3).toFixed(2),tp:+(px+5).toFixed(2),tp1:+(px-.33).toFixed(2),tp2:+(px+2.33).toFixed(2),lot:.28,rem:.67,pnl:31.2,'risk$':140,ev:[{k:'open'},{k:'tp1'}]};
+  const o2={id:'demoO2',tf:'5m',dir:-1,mdl:'C',t:now-12*6e4,en:+(px+1).toFixed(2),sl0:+(px+5).toFixed(2),sl:+(px+5).toFixed(2),tp:+(px-5.4).toFixed(2),tp1:+(px-1.13).toFixed(2),tp2:+(px-3.27).toFixed(2),lot:.35,rem:1,pnl:-10.5,'risk$':140,ev:[{k:'open'}]};
+  return{v:1,start,bal:+bal.toFixed(2),open:[o1,o2],closed:T,days,eq,created:now-30*864e5,cfg:{risk:5,profit:150,newsMin:30,daily:10,maxOpen:3,mode:'part',cost:.3,maxBars:400},skip:{a:1,b:1,c:1},hb:now-3*6e4,src:'PAXG/USDT',px:+px.toFixed(2)};
+}
+function setDemo(on){demo=on;$('demoBar').style.display=on?'flex':'none';const h=$('demoHint');if(h)h.remove();if(on){P=makeDemo();PX=P.px+1.2;PXt=Date.now()}else{P=REAL;PX=null;loadPx()}page=0;render()}
+
+// ---------- CSV ----------
+function csv(){if(!P)return;const T=logRows(closedF());const head=['opened_ub','closed_ub','tf','dir','model','session','entry','sl','tp3','exit','lot','result','R','pnl_usd'];
+  const rows=T.map(x=>[dt(x.t),dt(x.tx),x.tf,x.dir>0?'BUY':'SELL',x.mdl||'',session(x.t),x.en,x.sl0,x.tp,x.xp,x.lot,x.res,x.R,x.pnl]);
+  const s=[head,...rows].map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+s],{type:'text/csv'}));a.download=`paper-trades-${dayKey(Date.now())}${demo?'-demo':''}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1e3)}
+
+// ---------- events ----------
+const seg=(id,key,cast=v=>v)=>$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;F[key]=cast(b.dataset.v);page=0;render()});
+seg('fPer','per',v=>+v);seg('fTf','tf');seg('fDir','dir');
+$('fMdl').onchange=e=>{F.mdl=e.target.value;page=0;render()};$('fSes').onchange=e=>{F.ses=e.target.value;page=0;render()};
+$('fRes').onchange=e=>{F.res=e.target.value;page=0;renderLog(closedF())};$('fQ').oninput=e=>{F.q=e.target.value.trim();page=0;renderLog(closedF())};
+$('pager').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;page+=+b.dataset.p;renderLog(closedF())});
+$('csvBtn').onclick=csv;$('refBtn').onclick=()=>{loadP();loadRuns();loadPx()};$('demoOff').onclick=()=>setDemo(false);
+if(/[?&]demo\b/.test(location.search))setDemo(true);else loadP();
+loadRuns();loadPx();
+setInterval(loadP,6e4);setInterval(loadRuns,5*6e4);setInterval(loadPx,1e4);setInterval(()=>{if(P)renderStatus()},3e4);
+window.dbInfo=()=>P;window.dbSet=x=>{REAL=x;P=x;demo=false;render()};
+</script>
+</body>
+</html>
