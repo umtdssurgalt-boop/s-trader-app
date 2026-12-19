@@ -4,22 +4,12 @@
 const { loadCore } = require('./lib/core');
 const C = loadCore();
 const [tf = '15m', days = '90', mode = 'full'] = process.argv.slice(2);
-const URLS = ['https://fapi.binance.com/fapi/v1/klines?symbol=XAUUSDT', 'https://api.binance.com/api/v3/klines?symbol=PAXGUSDT', 'https://data-api.binance.vision/api/v3/klines?symbol=PAXGUSDT'];
+const DATA = require('./lib/data');
 async function load() {
   const need = Math.ceil(+days * 864e5 / C.TFMS[tf]) + 300;
-  for (const u of URLS) {
-    try {
-      let end = Date.now(), out = [];
-      while (out.length < need) {
-        const r = await fetch(`${u}&interval=${tf}&limit=1000&endTime=${end}`);
-        if (!r.ok) throw new Error('HTTP ' + r.status);
-        const a = (await r.json()).map(k => ({ t: k[0], o: +k[1], h: +k[2], l: +k[3], c: +k[4], v: +k[5] }));
-        if (!a.length) break; out = a.concat(out); end = a[0].t - 1; if (a.length < 1000) break;
-      }
-      if (out.length > 400) { console.log(`Эх үүсвэр: ${u.split('?')[1]} · ${out.length} лаа`); return out.slice(0, -1) }
-    } catch (e) { console.log(`⚠️ ${u.split('/')[2]}: ${e.message}`) }
-  }
-  throw new Error('Өгөгдөл татаж чадсангүй');
+  const r = await DATA.load(tf, need, { source: process.env.BOT_SOURCE, token: process.env.OANDA_TOKEN, env: process.env.OANDA_ENV, min: 400 });
+  console.log(`Эх үүсвэр: ${DATA.NAMES[r.src]} · ${r.d.length} лаа`);
+  return r.d;
 }
 (async () => {
   const d = await load();

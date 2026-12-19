@@ -209,4 +209,20 @@ function tfLines(P, wkFrom) {
 
 function prune(P, now) { if (P.skip) for (const k in P.skip) if (P.skip[k] < now - 3 * 864e5) delete P.skip[k] }
 
-module.exports = { byTf, tfLines, cfgFrom, load, save, step, simulate, dailySummary, stats, maxDD, prune, dayOf, nyClosed };
+// Үнийн эх үүсвэр солигдоход (жишээ нь PAXG → OANDA) хуучин эх үүсвэрийн түвшинтэй нээлттэй арилжааг
+// шинэ үнээр дахин тооцвол худал үр дүн гарна → entry үнээр (үлдсэн хэсэг 0 P/L) хааж, тэмдэглэнэ.
+const srcKey = s => /oanda/i.test(s || '') ? 'oanda' : /xau\/usdt/i.test(s || '') ? 'xau' : s ? 'paxg' : '';
+function switchSource(P, name, now) {
+  const msgs = [], was = srcKey(P.src), nw = srcKey(name);
+  if (was && nw && was !== nw) for (const T of P.open.splice(0)) {
+    T.res = 'to'; T.tx = now; T.xp = T.en; T.rem = 0; T.R = r2((T.pnl || 0) / T.risk$); T.why = 'src';
+    T.ev.push({ k: 'to', t: now, p: T.en, usd: 0 });
+    const D = day(P, now); if (isW(T)) D.w++; else if (isL(T)) D.l++; else D.be++;
+    P.closed.push(T); P.eq.push([now, P.bal]);
+    msgs.push(`🧪🔄 <b>Paper: үнийн эх үүсвэр солигдсон</b> (${P.src} → ${name}) тул ${T.dir > 0 ? 'BUY' : 'SELL'} ${TFL[T.tf] || T.tf} арилжааг entry (${f2(T.en)}) дээр хаалаа · үр дүн ${usd(T.pnl || 0)}`);
+  }
+  if (name) P.src = name;
+  return msgs;
+}
+
+module.exports = { switchSource, srcKey, byTf, tfLines, cfgFrom, load, save, step, simulate, dailySummary, stats, maxDD, prune, dayOf, nyClosed };
