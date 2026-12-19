@@ -202,9 +202,12 @@ header{background:linear-gradient(180deg,rgba(10,10,28,.78),rgba(10,10,28,.35));
   </section>
 
   <section class="panel sec" id="brSec" style="margin-top:16px">
-    <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px"><h2>🧠 Шинжилгээний тархи <span class="mute" style="font-size:15px;font-weight:500">· MTF confluence оноо 0–100 · Session/мэдээний шүүлтүүр · AI тайлбар</span></h2><small class="mute">5 сек тутам шинэчлэгдэнэ</small></div>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px"><h2>🧠 Шинжилгээний тархи <span class="mute" style="font-size:15px;font-weight:500">· 3D дүрслэл · MTF confluence оноо 0–100 · Session/мэдээний шүүлтүүр · AI тайлбар</span></h2><small class="mute">5 сек тутам шинэчлэгдэнэ</small></div>
+    <div class="br3d" id="br3d"><canvas id="br3c" aria-label="3D тархи: confluence хүчин зүйлс ба TF оноо"></canvas><div id="brMain" class="brHud"><div class="mute">Өгөгдөл ачаалж байна…</div></div><div id="brGateHud" class="brHudR"></div>
+      <div class="brLeg"><span><i style="background:#2fd3a8"></i>нийцсэн</span><span><i style="background:#ffd970"></i>холимог</span><span><i style="background:#ff6b7a"></i>эсрэг</span><span><i style="background:#8a8170"></i>өгөгдөлгүй</span><span>◯ дотоод орбит = 9 хүчин зүйл · гадаад орбит = TF гаригууд · 🖱 чирж эргүүл</span></div><div id="br3tip" class="br3tip" hidden></div></div>
     <div class="brGrid">
-      <div><div id="brMain" class="fdMain"><div class="mute">Өгөгдөл ачаалж байна…</div></div><div id="brTfs" class="brTfs"></div>
+      <div><div id="brTfs" class="brTfs"></div>
+        <details class="brBox" id="brTabBox"><summary>📋 Хүчин зүйлсийн дэлгэрэнгүй хүснэгт</summary><div id="brF"></div></details>
         <details class="brBox" id="brCfg"><summary>⚙️ Session ба мэдээний шүүлтүүр</summary>
           <label><input type="checkbox" id="brGateOn"> Шүүлтүүр асаалттай (хаалттай үед шинэ entry дохио, утасны мэдэгдэл гарахгүй; TP/SL мэдэгдэл хэвээр)</label>
           <div class="brRow"><label>Мэдээний өмнө (мин)<input id="brNb" type="number" min="0" step="5" class="jIn"></label><label>Мэдээний дараа (мин)<input id="brNa" type="number" min="0" step="5" class="jIn"></label>
@@ -213,7 +216,6 @@ header{background:linear-gradient(180deg,rgba(10,10,28,.78),rgba(10,10,28,.35));
           <div class="brRow"><span class="mute" style="font-size:12px">Дохио зөвшөөрөх session (NY цаг):</span><label><input type="checkbox" data-brs="asia"> Ази 19–02</label><label><input type="checkbox" data-brs="lon"> Лондон 02–07</label><label><input type="checkbox" data-brs="nyam"> NY AM 07–12</label><label><input type="checkbox" data-brs="nypm"> NY PM 12–17</label><label><input type="checkbox" id="brWk"> Амралтын өдөр хаах</label></div>
           <div class="mute" style="font-size:12px;margin:8px 0 4px">Сүүлд хаагдсан дохионууд:</div><div id="brSup" class="brSup"></div>
         </details></div>
-      <div><div id="brF"></div></div>
       <div class="brAi"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>🤖 AI тайлбар <small class="mute">· Claude</small></b><button type="button" id="brAsk" class="btGo" style="min-height:32px;font-size:13px">🤖 AI тайлбар авах</button></div>
         <div id="brAiTxt" class="brAiTxt"></div>
         <details class="brBox" id="brAiCfg"><summary>🔑 Claude API тохиргоо</summary>
@@ -486,7 +488,12 @@ td:last-child,th:last-child{text-align:right}
 .zl .row.bl{border-left:4px solid #6fc3ff}.zl .row.sl{border-left:4px solid #ff8ad8}
 .zl .cur{border-color:var(--gold);color:var(--gold2);font-weight:600}
 
-.brGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) minmax(0,1fr);gap:14px;margin-top:12px;align-items:start}@media(max-width:1100px){.brGrid{grid-template-columns:1fr}}
+.br3d{position:relative;margin-top:12px;height:min(560px,70vh);min-height:420px;border-radius:18px;overflow:hidden;border:1px solid rgba(201,166,255,.35);box-shadow:0 0 40px rgba(124,77,255,.25) inset,0 0 24px rgba(0,229,255,.08)}.br3d canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+.brHud{position:absolute;left:14px;top:12px;max-width:min(340px,60%);padding:10px 12px;border-radius:12px;background:rgba(10,8,30,.55);border:1px solid rgba(201,166,255,.25);backdrop-filter:blur(4px);pointer-events:none;font-size:12px}.brHudR{position:absolute;right:14px;top:12px;max-width:min(300px,40%);padding:10px 12px;border-radius:12px;background:rgba(10,8,30,.55);border:1px solid rgba(0,229,255,.22);backdrop-filter:blur(4px);pointer-events:none}.brHudR .brGateBox{margin:0;padding:0;border:0}
+.brLeg{position:absolute;left:14px;bottom:10px;right:14px;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:11px;color:var(--mute);pointer-events:none}.brLeg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+.br3tip{position:absolute;max-width:230px;padding:8px 10px;border-radius:10px;background:rgba(14,10,40,.92);border:1px solid rgba(0,229,255,.45);font-size:12px;pointer-events:none;box-shadow:0 0 16px rgba(0,229,255,.25)}.br3tip small{color:var(--mute)}
+@media(max-width:700px){.brHud,.brHudR{position:static;max-width:none;margin:8px}.br3d{height:auto;min-height:0;display:flex;flex-direction:column}.br3d canvas{position:relative;height:380px}.brLeg{position:static;margin:6px 10px}}
+.brGrid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px;margin-top:12px;align-items:start}@media(max-width:1100px){.brGrid{grid-template-columns:1fr}}
 .brTop{display:flex;gap:14px;align-items:center}.brRing{width:110px;height:110px;flex:none}.brV{font-size:22px;font-weight:800;margin:2px 0}.brLv{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;margin-top:6px}
 .brGateBox{margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,.1);display:flex;flex-direction:column;gap:4px;font-size:12px}.brGate{font-weight:700;font-size:14px}.brGate.ok{color:#2fd3a8}.brGate.no{color:#ff6b7a}.brGate.off{color:var(--mute)}
 .brTfs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0}.brChip{display:inline-flex;flex-direction:column;align-items:center;border:1px solid;border-radius:10px;padding:2px 9px;font-size:12px;line-height:1.25}.brChip small{color:var(--mute);font-size:10px}
@@ -3599,16 +3606,92 @@ function brRender(){const box=$('brMain');if(!box)return;const X=brCalc();BR.las
   const lv=X.lv?`<div class="brLv"><span>Entry <b style="color:#c9a6ff">${f(X.lv.entry)}</b></span><span>SL <b style="color:var(--down)">${f(X.lv.sl)}</b></span><span>TP1 <b>${f(X.lv.tp1)}</b></span><span>TP2 <b>${f(X.lv.tp2)}</b></span><span>TP3 <b style="color:#ffd970">${f(X.lv.tp)}</b></span></div>`:'';
   const gate=!G.on?'<span class="brGate off">Шүүлтүүр унтраалттай</span>':G.block?`<span class="brGate no">⛔ Дохио хаалттай</span><small>${G.why.join('<br>')}</small>`:`<span class="brGate ok">✅ Арилжаа нээлттэй · ${G.ses}</span>`;
   const nn=G.nextNews?`<small class="mute">Дараагийн том мэдээ: <b>${G.nextNews.title}</b> · ${fmtT(G.nextNews.t)} (${cd(G.nextNews.t-Date.now())})</small>`:'';
-  box.innerHTML=`<div class="brTop">${brRing(Q.sc,col)}<div><div class="mute" style="font-size:12px">${X.nm}</div><div class="brV"><b style="color:${dc}">${X.s>0?'▲ BUY':'▼ SELL'}</b> <span style="color:${col}">${Q.gr}</span></div><div class="mute" style="font-size:12px">${X.st}</div>${lv}</div></div>
-   <div class="brGateBox">${gate}${nn}</div>`;
+  box.innerHTML=`<div class="mute" style="font-size:12px">${X.nm}</div><div class="brV"><b style="color:${dc}">${X.s>0?'▲ BUY':'▼ SELL'}</b> <span style="color:${col}">${Q.sc??'—'}/100</span></div><div class="mute" style="font-size:12px">${X.st}</div>${lv}`;
+  {const gh=$('brGateHud');if(gh)gh.innerHTML=`<div class="brGateBox">${gate}${nn}</div>`}
   $('brF').innerHTML=`<table class="jTab brTab"><tr><th>Хүчин зүйл</th><th>Төлөв</th><th>Жин</th><th>Оноо</th></tr>${Q.F.map(x=>{const cc=x.v==null?'var(--mute)':x.v>0.2?'var(--up)':x.v<-0.2?'#ff8a8a':'#ffd970';
     return `<tr><td>${x.nm}<small>${x.txt}</small></td><td style="color:${cc};font-weight:700">${x.v==null?'·':x.v>0.2?'✓':x.v<-0.2?'✗':'~'} ${x.val}</td><td>${x.w}</td><td><div class="brPt"><i style="width:${x.v==null?0:(x.pt/x.w*100).toFixed(0)}%;background:${cc}"></i></div>${x.v==null?'—':x.pt.toFixed(1)}</td></tr>`}).join('')}</table>
    <div class="mute" style="font-size:11px;margin-top:4px">Оноо = нийцсэн жингийн нийлбэр ÷ тооцоолсон жин (${Q.cov}/100). Хажуу/холимог = жингийн хагас. A+ ≥75 · B ≥60 · C ≥45.</div>`;
   const tfs=Object.keys(HTFM).map(k=>{const b=brConf(1,k,{}),r=brConf(-1,k,{});if(!b||!r||b.sc==null)return'';const s=b.sc>=r.sc?1:-1,q=s>0?b:r;return `<span class="brChip" style="border-color:${brCol(q.sc)}"><small>${TFS[k].l}</small><b style="color:${s>0?'var(--up)':'var(--down)'}">${s>0?'▲':'▼'} ${q.sc}</b></span>`}).join('');
+  BR3.X={sc:Q.sc,gr:Q.gr,col,s:X.s,F:Q.F,tfs:[...Object.keys(HTFM),'1d'].map(k=>{const b=brConf(1,k,{}),r=brConf(-1,k,{});if(!b||!r||b.sc==null||r.sc==null)return null;const s=b.sc>=r.sc?1:-1,q=s>0?b:r;return{k,l:TFS[k].l.replace(' минут','м').replace(' цаг','ц').replace(' өдөр','өд'),s,sc:q.sc,gr:q.gr}}).filter(Boolean)};
   $('brTfs').innerHTML=tfs?`<span class="mute" style="font-size:12px">TF бүрийн давамгай чиглэл · оноо:</span> ${tfs}`:'';
   const btn=$('brAsk');if(btn){btn.disabled=BR.busy;btn.textContent=BR.busy?'⏳ Шинжилж байна…':(BR.ai[X.key]||brAiCache()[X.key]?'🔄 Дахин тайлбарлуулах':'🤖 AI тайлбар авах')}
   const av=BR.aiView;if(!av||av.key!==X.key){const h=BR.ai[X.key]||brAiCache()[X.key];if(h)brAiOut(X.key,h);else if(!(BR.busy&&BR.akey===X.key))$('brAiTxt').innerHTML=`<span class="mute">${c.key?'"🤖 AI тайлбар авах" дарж энэ дохионы тайлбарыг монголоор аваарай.':'Claude API түлхүүрээ доор оруулбал дохио бүрт "яагаад энэ setup вэ" тайлбар гарна.'}</span>`}
   if(c.auto&&c.key&&X.type!=='bias'&&!G.block&&!BR.busy&&!BR.ai[X.key]&&!brAiCache()[X.key]&&!BR.autoDone?.[X.key]){BR.autoDone=BR.autoDone||{};BR.autoDone[X.key]=1;brAsk(X).then(()=>{const v=BR.ai[X.key];if(v)notify(`🤖 AI тайлбар · ${X.nm.replace(/^\S+\s/,'')} ${X.s>0?'BUY':'SELL'}`,v.txt.replace(/\*\*/g,'').slice(0,160)+'…',false)})}}
+// ===== 🧠 3D тархины дүрслэл (canvas 2D дээрх перспектив проекц) =====
+const BR3={X:null,ry:0.6,rx:-0.32,drag:null,hov:null,vis:true,run:false,t0:performance.now(),sc:0,P:null,stars:null,sparks:[]};
+function br3Init(){const cv=$('br3c');if(!cv||BR3.P)return;
+  // тархины гадаргуугийн цэгүүд: 2 тархины хагас, атираа (gyri)
+  const P=[];let sd=11;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};
+  for(let i=0;i<1150;i++){const u=rnd()*2-1,th=rnd()*Math.PI*2,s=Math.sqrt(1-u*u);let x=s*Math.cos(th),y=u,z=s*Math.sin(th);
+    const hemi=x>=0?1:-1,g=1+0.07*Math.sin(9*th+3*u)*Math.sin(7*u*Math.PI)+0.03*Math.sin(17*th);
+    x=(x*1.0+hemi*0.1)*g;y=y*0.82*g+(z<-0.3?-0.12*(1+z):0);z=z*1.22*g;if(Math.abs(x)<0.07)x=hemi*0.07;P.push({x,y,z,ph:rnd()*6.28,s:0.6+rnd()*0.9})}
+  // тархины иш (brain stem)
+  for(let i=0;i<40;i++){const a=rnd()*6.28,h=rnd();P.push({x:0.13*Math.cos(a),y:-0.7-h*0.55,z:-0.35+0.13*Math.sin(a)-h*0.1,ph:rnd()*6.28,s:0.5+rnd()*0.5})}
+  BR3.P=P;BR3.stars=Array.from({length:170},()=>({x:rnd(),y:rnd(),r:rnd()*1.3+0.2,ph:rnd()*6.28}));
+  cv.addEventListener('pointerdown',e=>{BR3.drag={x:e.clientX,y:e.clientY,ry:BR3.ry,rx:BR3.rx};cv.setPointerCapture(e.pointerId)});
+  cv.addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;
+    if(BR3.drag){BR3.ry=BR3.drag.ry+(e.clientX-BR3.drag.x)*0.008;BR3.rx=Math.max(-1.2,Math.min(0.9,BR3.drag.rx+(e.clientY-BR3.drag.y)*0.006));BR3.last=performance.now()}
+    BR3.mouse={x:mx,y:my}});
+  ['pointerup','pointercancel'].forEach(t=>cv.addEventListener(t,()=>{BR3.drag=null}));
+  cv.addEventListener('pointerleave',()=>{BR3.mouse=null;BR3.hov=null;$('br3tip').hidden=true});
+  if('IntersectionObserver'in window)new IntersectionObserver(es=>{BR3.vis=es[0].isIntersecting;br3Go()}).observe(cv);
+  document.addEventListener('visibilitychange',br3Go);br3Go()}
+function br3Go(){if(BR3.run||!BR3.vis||document.hidden)return;BR3.run=true;requestAnimationFrame(br3Frame)}
+function br3Hex(h,a){const n=parseInt(h.slice(1),16);return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`}
+function br3Frame(now){if(!BR3.vis||document.hidden){BR3.run=false;return}try{br3Draw(now)}catch(e){console.log('BR3',e)}requestAnimationFrame(br3Frame)}
+function br3Draw(now){const cv=$('br3c');if(!cv)return;const dpr=Math.min(2,window.devicePixelRatio||1),W=cv.clientWidth,H=cv.clientHeight;if(!W||!H)return;
+  if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
+  const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);const t=(now-BR3.t0)/1000,X=BR3.X;
+  if(!BR3.drag&&(!BR3.last||now-BR3.last>2500))BR3.ry+=0.0035;
+  const sc=X&&X.sc!=null?X.sc:0;BR3.sc+=(sc-BR3.sc)*0.06;const col=X?X.col:'#a79c80';
+  // фон: сансар
+  g.clearRect(0,0,W,H);const bg=g.createRadialGradient(W*0.5,H*0.5,10,W*0.5,H*0.5,Math.max(W,H)*0.7);bg.addColorStop(0,'rgba(60,30,110,.55)');bg.addColorStop(0.45,'rgba(20,14,50,.6)');bg.addColorStop(1,'rgba(5,6,15,.85)');g.fillStyle=bg;g.fillRect(0,0,W,H);
+  const nb=g.createRadialGradient(W*0.2,H*0.25,0,W*0.2,H*0.25,W*0.35);nb.addColorStop(0,'rgba(0,229,255,.10)');nb.addColorStop(1,'rgba(0,229,255,0)');g.fillStyle=nb;g.fillRect(0,0,W,H);
+  const nb2=g.createRadialGradient(W*0.82,H*0.78,0,W*0.82,H*0.78,W*0.35);nb2.addColorStop(0,'rgba(255,60,200,.10)');nb2.addColorStop(1,'rgba(255,60,200,0)');g.fillStyle=nb2;g.fillRect(0,0,W,H);
+  BR3.stars.forEach(s=>{g.globalAlpha=0.35+0.45*Math.abs(Math.sin(t*0.8+s.ph));g.fillStyle='#fff';g.beginPath();g.arc(s.x*W,s.y*H,s.r,0,6.28);g.fill()});g.globalAlpha=1;
+  // проекц
+  const cx=W*0.5,cy=H*0.52,S=Math.min((W/2-36)/2.75,H*0.215),FS=W<600?0.8:1,cyR=Math.cos(BR3.ry),syR=Math.sin(BR3.ry),cxR=Math.cos(BR3.rx),sxR=Math.sin(BR3.rx),D=6;
+  const pr=(x,y,z)=>{const x1=x*cyR+z*syR,z1=-x*syR+z*cyR,y1=y*cxR-z1*sxR,z2=y*sxR+z1*cxR,f=D/(D+z2);return{x:cx+x1*S*f,y:cy-y1*S*f,z:z2,f}};
+  const orbit=(R,inc,a)=>[R*Math.cos(a),R*Math.sin(a)*Math.sin(inc),R*Math.sin(a)*Math.cos(inc)];
+  const L=[];// depth-sorted drawables
+  // орбитын тойргууд
+  const ring=(R,inc,c,dash)=>{const pts=[];for(let i=0;i<=96;i++){const p=orbit(R,inc,i/96*6.283);pts.push(pr(...p))}
+    for(let i=0;i<96;i++){const a=pts[i],b=pts[i+1];L.push({z:(a.z+b.z)/2,d:()=>{g.strokeStyle=c;g.globalAlpha=0.5*Math.min(1,Math.max(0.15,1-(a.z+2)/6));g.lineWidth=1;if(dash&&i%2){g.globalAlpha=1;return}g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke();g.globalAlpha=1}})}};
+  ring(1.85,0.42,'#c9a6ff',false);ring(2.55,-0.28,'#00e5ff',true);
+  // тархины цэгүүд
+  const pulse=0.5+0.5*Math.sin(t*2.2);
+  BR3.P.forEach(p=>{const q=pr(p.x*1.12,p.y*1.12,p.z*1.12);const tw=0.55+0.45*Math.sin(t*1.6+p.ph);L.push({z:q.z,d:()=>{const a=Math.max(0.12,Math.min(1,(1.7-q.z)/2.2))*tw;g.fillStyle=q.z<0?br3Hex(col,a):br3Hex('#9a7bff',a*0.7);g.beginPath();g.arc(q.x,q.y,p.s*1.3*q.f,0,6.28);g.fill()}})});
+  // синапс оч
+  if(Math.random()<0.25)BR3.sparks.push({i:Math.floor(Math.random()*BR3.P.length),t});BR3.sparks=BR3.sparks.filter(s=>t-s.t<0.9);
+  BR3.sparks.forEach(s=>{const p=BR3.P[s.i],q=pr(p.x,p.y,p.z),k=1-(t-s.t)/0.9;L.push({z:q.z-0.01,d:()=>{const gr=g.createRadialGradient(q.x,q.y,0,q.x,q.y,10*q.f);gr.addColorStop(0,`rgba(255,255,255,${0.9*k})`);gr.addColorStop(0.3,br3Hex(col,0.6*k));gr.addColorStop(1,br3Hex(col,0));g.fillStyle=gr;g.beginPath();g.arc(q.x,q.y,10*q.f,0,6.28);g.fill()}})});
+  // цөм (оноо)
+  const c0=pr(0,0,0);L.push({z:0,d:()=>{const r=S*(0.55+0.06*pulse),gr=g.createRadialGradient(c0.x,c0.y,0,c0.x,c0.y,r);gr.addColorStop(0,br3Hex(col,0.55));gr.addColorStop(0.5,br3Hex(col,0.16));gr.addColorStop(1,br3Hex(col,0));g.fillStyle=gr;g.beginPath();g.arc(c0.x,c0.y,r,0,6.28);g.fill()}});
+  const hits=[];
+  // хүчин зүйлсийн зангилаа (дотоод орбит)
+  if(X&&X.F){const n=X.F.length;X.F.forEach((f,i)=>{const a=i/n*6.283+t*0.12,p=orbit(1.85,0.42,a),q=pr(...p),cc=f.v==null?'#8a8170':f.v>0.2?'#2fd3a8':f.v<-0.2?'#ff6b7a':'#ffd970',on=f.v!=null&&f.v>0.2,str=f.v==null?0:f.pt/f.w;
+    const e=pr(p[0]*0.47,p[1]*0.47,p[2]*0.47);
+    L.push({z:(q.z+e.z)/2+0.02,d:()=>{g.strokeStyle=br3Hex(cc,0.12+0.5*str);g.lineWidth=1+2*str;g.beginPath();g.moveTo(q.x,q.y);g.lineTo(e.x,e.y);g.stroke();
+      if(on){for(let m=0;m<2;m++){const u=((t*0.6+i*0.13+m*0.5)%1);const px=q.x+(e.x-q.x)*u,py=q.y+(e.y-q.y)*u;g.fillStyle=br3Hex(cc,0.9*(1-u*0.6));g.beginPath();g.arc(px,py,2.2,0,6.28);g.fill()}}}});
+    const r=(4+f.w*0.55)*q.f*Math.min(1,S/110)*(BR3.hov&&BR3.hov.f===f?1.35:1);hits.push({x:q.x,y:q.y,r:r+6,f,z:q.z});
+    L.push({z:q.z,d:()=>{const gr=g.createRadialGradient(q.x,q.y,0,q.x,q.y,r*2.6);gr.addColorStop(0,br3Hex(cc,0.55));gr.addColorStop(1,br3Hex(cc,0));g.fillStyle=gr;g.beginPath();g.arc(q.x,q.y,r*2.6,0,6.28);g.fill();
+      const sg=g.createRadialGradient(q.x-r*0.35,q.y-r*0.35,r*0.1,q.x,q.y,r);sg.addColorStop(0,'#fff');sg.addColorStop(0.35,cc);sg.addColorStop(1,br3Hex(cc,0.35));g.fillStyle=sg;g.beginPath();g.arc(q.x,q.y,r,0,6.28);g.fill();
+      const al=Math.max(0.35,Math.min(1,(2.2-q.z)/2.6));g.globalAlpha=al;g.font=`600 ${Math.round((10.5*q.f+1)*FS)}px system-ui,sans-serif`;g.textAlign='center';g.fillStyle='#f3ecd9';g.fillText(f.nm.replace(' чиглэл','').replace(' трендийн дагуу',''),q.x,q.y-r-6);
+      g.fillStyle=cc;g.font=`700 ${Math.round((10*q.f+1)*FS)}px system-ui,sans-serif`;g.fillText(`${f.v==null?'·':f.v>0.2?'✓':f.v<-0.2?'✗':'~'} ${f.val}`,q.x,q.y+r+12);g.globalAlpha=1}})})}
+  // TF гаригууд (гадаад орбит)
+  if(X&&X.tfs){const n=X.tfs.length;X.tfs.forEach((T,i)=>{const a=i/n*6.283-t*0.07+0.4,p=orbit(2.55,-0.28,a),q=pr(...p),cc=T.s>0?'#2fd3a8':'#ff6b7a',r=(6+T.sc/100*9)*q.f*Math.min(1,S/110);hits.push({x:q.x,y:q.y,r:r+6,T,z:q.z});
+    L.push({z:q.z,d:()=>{const gr=g.createRadialGradient(q.x,q.y,0,q.x,q.y,r*2.4);gr.addColorStop(0,br3Hex(cc,0.45));gr.addColorStop(1,br3Hex(cc,0));g.fillStyle=gr;g.beginPath();g.arc(q.x,q.y,r*2.4,0,6.28);g.fill();
+      const sg=g.createRadialGradient(q.x-r*0.4,q.y-r*0.4,r*0.1,q.x,q.y,r);sg.addColorStop(0,'#e8fbff');sg.addColorStop(0.4,cc);sg.addColorStop(1,'#0b1030');g.fillStyle=sg;g.beginPath();g.arc(q.x,q.y,r,0,6.28);g.fill();
+      g.strokeStyle=br3Hex(brCol(T.sc),0.85);g.lineWidth=1.5;g.beginPath();g.ellipse(q.x,q.y,r*1.7,r*0.45,-0.3,0,6.28);g.stroke();
+      const al=Math.max(0.4,Math.min(1,(3-q.z)/3.4));g.globalAlpha=al;g.textAlign='center';g.font=`700 ${Math.round((11*q.f+1)*FS)}px system-ui,sans-serif`;g.fillStyle='#e8fbff';g.fillText(`${T.l} ${T.s>0?'▲':'▼'} ${T.sc}`,q.x,q.y+r*1.4+12);g.globalAlpha=1}})})}
+  L.sort((a,b)=>b.z-a.z).forEach(o=>o.d());
+  // цөмийн оноо (дээр)
+  g.globalAlpha=1;g.textAlign='center';g.shadowColor=col;g.shadowBlur=18;g.fillStyle='#fff';g.font=`800 ${Math.round(S*0.42)}px system-ui,sans-serif`;g.lineWidth=4;g.strokeStyle='rgba(8,6,24,.75)';g.strokeText(X&&X.sc!=null?Math.round(BR3.sc):'—',c0.x,c0.y+S*0.12);g.fillText(X&&X.sc!=null?Math.round(BR3.sc):'—',c0.x,c0.y+S*0.12);g.shadowBlur=0;
+  g.font=`600 ${Math.round(S*0.11)}px system-ui,sans-serif`;g.lineWidth=3;g.strokeStyle='rgba(8,6,24,.8)';g.strokeText(X?X.gr:'Ачаалж байна',c0.x,c0.y+S*0.3);g.fillStyle=br3Hex(col,1);g.fillText(X?X.gr:'Ачаалж байна',c0.x,c0.y+S*0.3);
+  // hover
+  let hv=null;if(BR3.mouse&&!BR3.drag){hits.sort((a,b)=>a.z-b.z);hv=hits.find(h=>Math.hypot(h.x-BR3.mouse.x,h.y-BR3.mouse.y)<=h.r)||null}
+  BR3.hov=hv;const tip=$('br3tip');if(hv){tip.hidden=false;tip.style.left=Math.min(W-240,hv.x+14)+'px';tip.style.top=Math.max(4,hv.y-10)+'px';
+    tip.innerHTML=hv.f?`<b>${hv.f.nm}</b><br>${hv.f.val} · жин ${hv.f.w} · оноо ${hv.f.v==null?'—':hv.f.pt.toFixed(1)}<br><small>${hv.f.txt}</small>`:`<b>${hv.T.l}</b><br>Давамгай чиглэл: ${hv.T.s>0?'▲ BUY':'▼ SELL'}<br>Confluence ${hv.T.sc}/100 · ${hv.T.gr}`;cv.style.cursor='pointer'}
+  else{tip.hidden=true;cv.style.cursor=BR3.drag?'grabbing':'grab'}}
 function brInitUI(){const c=brCfg();if(!$('brSec'))return;
   $('brGateOn').checked=!!c.gate;$('brNb').value=c.nb;$('brNa').value=c.na;$('brImp').value=c.imp;$('brWk').checked=!!c.wk;$('brMode').value=c.mode;
   document.querySelectorAll('[data-brs]').forEach(el=>el.checked=!!c.ses[el.dataset.brs]);
@@ -3619,7 +3702,7 @@ function brInitUI(){const c=brCfg();if(!$('brSec'))return;
     c.model=$('brModel').value;c.img=$('brImg').checked?1:0;c.auto=$('brAuto').checked?1:0;brSave(c);brRender()});
   $('brKeyDel').onclick=()=>{const c=brCfg();c.key='';brSave(c);$('brKey').value='';brRender()};
   $('brAsk').onclick=()=>{const X=BR.last;if(X)brAsk(X,!!(BR.ai[X.key]||brAiCache()[X.key])).then(brRender);brRender()};
-  brRenderSup();setTimeout(brRender,1200)}
+  brRenderSup();setTimeout(brRender,1200);br3Init()}
 brInitUI();setInterval(()=>{if(!document.hidden)try{brRender()}catch(e){console.log('BR',e)}},5000);
 window.brInfo=()=>brCalc();window.brGate=brGate;window.brFilter=brFilter;window.brPrompt=()=>{const X=brCalc();return X&&brPrompt(X)};window.brAsk=f=>brAsk(BR.last,f);
 
