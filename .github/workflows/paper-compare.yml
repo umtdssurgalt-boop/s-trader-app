@@ -2,8 +2,6 @@ name: Paper оролтын харьцуулалт
 
 # Нэг оролт (1-ийн цэг) vs 3 хэсэгчилсэн оролт-ыг түүхэн өгөгдөл дээр харьцуулна. Үр дүн: run-ий Summary хэсэгт.
 on:
-  push:
-    branches: ['claude/paper-scaled-entry-*']   # TEMP: PR-ийн харьцуулалт
   workflow_dispatch:
     inputs:
       tfs:
