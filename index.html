@@ -131,6 +131,7 @@ header{background:linear-gradient(180deg,rgba(10,10,28,.78),rgba(10,10,28,.35));
     <div class="ctrl">
 
       <button id="phBtn" type="button" title="Утсанд суулгах, OT мэдэгдэл">📱 App</button>
+      <button id="cfgBtn" type="button" title="Бүх тохиргоог файл болгон хадгалах / сэргээх">💾 Тохиргоо</button>
       <button id="notif" aria-pressed="false" title="Breakout гарахад дуу ба browser мэдэгдэл">🔕 Мэдэгдэл унтраалттай</button>
       <select id="bgSel" title="Сансрын арын зураг (Hubble)" aria-label="Арын зураг"><option value="dumbbell">🌌 Little Dumbbell</option><option value="ngc3430">🌀 NGC 3430</option><option value="n44">✨ N44 мананцар</option><option value="ngc7722">🪐 NGC 7722</option><option value="freggs">🌠 FrEGGs мананцар</option><option value="auto">🔄 Ээлжлэх (90с)</option><option value="none">⬛ Энгийн</option></select>
       <button id="refresh">Шинэчлэх</button>
@@ -3620,6 +3621,39 @@ window.ocInfo=()=>ocCalc();
 setInterval(()=>{if(!document.hidden)try{ocRender()}catch(e){console.log('OC',e)}},2000);setTimeout(()=>scRun().catch(e=>console.log('SC',e)),3500);
 setInterval(run,30000);setInterval(mtf,60000);
 }
+</script>
+<script>
+// ===== 💾 Тохиргоо нөөцлөх / сэргээх (localStorage → JSON файл) =====
+(()=>{const PFX=/^(sTrader|gold)/,SKIP=['sTraderAiCache'],SECRET=['sTraderOanda','sTraderOandaEnv'];
+  const keys=()=>Object.keys(localStorage).filter(k=>PFX.test(k)&&!SKIP.includes(k)).sort();
+  function strip(k,v){if(k==='sTraderBrain'||k==='sTraderPhone')try{const o=JSON.parse(v);if(k==='sTraderBrain')delete o.key;else delete o.ntfy;return JSON.stringify(o)}catch(e){}return v}
+  function build(sec){const d={};for(const k of keys()){if(!sec&&SECRET.includes(k))continue;const v=localStorage.getItem(k);d[k]=sec?v:strip(k,v)}
+    return{app:'S Trader',v:1,at:new Date().toISOString(),secrets:!!sec,data:d}}
+  function dl(o){const b=new Blob([JSON.stringify(o,null,1)],{type:'application/json'}),a=document.createElement('a');
+    a.href=URL.createObjectURL(b);a.download='s-trader-settings-'+o.at.slice(0,10)+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+  function restore(o,merge){if(!o||o.app!=='S Trader'||!o.data||typeof o.data!=='object')throw new Error('S Trader-ийн тохиргооны файл биш');
+    let n=0;for(const[k,v]of Object.entries(o.data)){if(!PFX.test(k)||typeof v!=='string')continue;
+      if(merge&&(k==='sTraderBrain'||k==='sTraderPhone'))try{const cur=JSON.parse(localStorage.getItem(k)||'{}'),nw=JSON.parse(v);
+        if(k==='sTraderBrain'&&!('key'in nw)&&cur.key)nw.key=cur.key;if(k==='sTraderPhone'&&!('ntfy'in nw)&&cur.ntfy)nw.ntfy=cur.ntfy;localStorage.setItem(k,JSON.stringify(nw));n++;continue}catch(e){}
+      localStorage.setItem(k,v);n++}return n}
+  const st=document.createElement('style');st.textContent=`#cfgM{position:fixed;inset:0;z-index:9999;background:rgba(3,2,12,.72);display:none;align-items:center;justify-content:center;padding:14px;backdrop-filter:blur(4px)}
+#cfgM.on{display:flex}#cfgM>div{background:#141026;border:1px solid rgba(160,140,255,.35);border-radius:12px;max-width:460px;width:100%;padding:18px;color:#e9e4ff;font:13px/1.5 Inter,sans-serif}
+#cfgM h3{margin:0 0 8px;font-size:16px}#cfgM button{margin:4px 6px 4px 0}#cfgM .mute{opacity:.7;font-size:12px}#cfgM label{display:block;margin:8px 0}#cfgMsg{margin-top:8px;min-height:18px}`;document.head.appendChild(st);
+  const m=document.createElement('div');m.id='cfgM';m.innerHTML=`<div role="dialog" aria-label="Тохиргоо хадгалах"><h3>💾 Тохиргоо нөөцлөх / сэргээх</h3>
+<div class="mute">Энэ browser-т хадгалагдсан бүх тохиргоо (lot/pip, эрсдэл, мэдэгдэл, OT, тархи, backtest, журнал, OT лог, арын зураг, dashboard г.м.)-г нэг JSON файл болгон татна. Өөр компьютер, утас эсвэл browser цэвэрлэсний дараа "Сэргээх"-ээр буцааж оруулна.</div>
+<label><input type="checkbox" id="cfgSec"> API key / token-уудыг оруулах (Claude key, OANDA token, ntfy topic) — файлыг хэнд ч бүү өг</label>
+<button id="cfgExp" type="button">⬇️ Файл татах (Export)</button><button id="cfgImpB" type="button">⬆️ Файлаас сэргээх (Import)</button>
+<input type="file" id="cfgImp" accept=".json,application/json" hidden>
+<div id="cfgMsg" class="mute"></div><div style="text-align:right"><button id="cfgX" type="button">Хаах</button></div></div>`;
+  document.body.appendChild(m);const $=id=>document.getElementById(id),msg=t=>$('cfgMsg').textContent=t;
+  const open=()=>{msg(keys().length+' тохиргооны түлхүүр олдлоо.');m.classList.add('on')};
+  $('cfgBtn')&&($('cfgBtn').onclick=open);$('cfgX').onclick=()=>m.classList.remove('on');m.onclick=e=>{if(e.target===m)m.classList.remove('on')};
+  $('cfgExp').onclick=()=>{const o=build($('cfgSec').checked);dl(o);msg('✅ '+Object.keys(o.data).length+' тохиргоо татагдлаа'+(o.secrets?' (key-тэй)':' (key-гүй)')+'.')};
+  $('cfgImpB').onclick=()=>$('cfgImp').click();
+  $('cfgImp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+    try{const o=JSON.parse(await f.text());if(!confirm('"'+f.name+'" файлаас '+Object.keys(o.data||{}).length+' тохиргоо сэргээх үү? Одоогийн ижил тохиргоонууд солигдоно.'))return;
+      const n=restore(o,true);msg('✅ '+n+' тохиргоо сэргээлээ. Хуудас дахин ачаалж байна…');setTimeout(()=>location.reload(),900)}catch(err){msg('❌ '+err.message)}};
+  window.cfgExport=build;window.cfgImport=restore;})();
 </script>
 </body>
 </html>
