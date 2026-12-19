@@ -11,6 +11,7 @@ const path = require('path');
 const { loadCore } = require('./lib/core');
 const C = loadCore();
 const PAPER = require('./lib/paper');
+const MT5 = require('./lib/mt5');
 
 const ENV = process.env;
 const TOKEN = (ENV.TELEGRAM_BOT_TOKEN || '').trim().replace(/^['"]|['"]$/g, '').replace(/^bot(?=\d)/i, '').replace(/^.*api\.telegram\.org\/bot/i, '').split('/')[0].trim();
@@ -36,6 +37,7 @@ async function syncTd(S) {
 const APP = ENV.BOT_APP_URL || 'https://umtdssurgalt-boop.github.io/s-trader-app/';
 const STATE_FILE = ENV.STATE_FILE || path.join(__dirname, 'state.json');
 const PCFG = PAPER.cfgFrom(ENV);
+const MCFG = MT5.cfgFrom(ENV);   // MT5 EA-д зориулсан signals.csv (MT5_FILE тохируулсан үед)
 const PAPER_FILE = ENV.PAPER_FILE || path.join(__dirname, 'paper.json');
 const TFL = { '1m': '1м', '5m': '5м', '15m': '15м', '30m': '30м', '1h': '1ц', '4h': '4ц' };
 
@@ -184,10 +186,13 @@ async function once(S, first) {
   let lastPx = null;
   NEWS = await loadNews(S).catch(() => []);
   await syncTd(S);
+  const mo = [], mOk = []; let mPx = null;
+  const mt5Add = (d, tf) => { if (!MCFG.on || !MCFG.file) return; if (!MCFG.tfs.includes(tf)) return; try { mo.push(...MT5.ordersOf(C, MCFG, d, tf, Date.now(), NEWS)); mOk.push(tf); const b = d[d.length - 1]; if (!mPx || b.t + C.TFMS[tf] > mPx.t) mPx = { c: b.c, t: b.t + C.TFMS[tf] } } catch (e) { log('MT5 алдаа:', tf, e.message) } };
   for (const tf of TFS) {
     let d;
     try { d = await klines(tf) } catch (e) { log('⚠️', tf, e.message); continue }
     BARS[tf] = d.slice(-500).map(b => [b.t, b.o, b.h, b.l, b.c]);
+    mt5Add(d, tf);
     // OANDA түр унаад Binance руу шилжсэн бол paper-ийг энэ удаа алгасна (нээлттэй арилжааг худал үнээр хаахгүй).
     // Эх үүсвэрийг OANDA руу (эсвэл BOT_SOURCE-оор тодорхой) сольсон үед л хуучин арилжааг хааж шилжинэ.
     const pk = P && PAPER.srcKey(P.src), hold = P && (pk === 'oanda' || pk === 'td') && (SRC_OK === 'xau' || SRC_OK === 'paxg') && SRC === 'auto';
@@ -209,6 +214,11 @@ async function once(S, first) {
       const text = `${e.text}\n${nw ? `📰 <b>Анхаар: ${esc(nw.title)}</b> мэдээ ${hmUB(nw.t)} УБ (±${NEWS_MIN} мин) — paper бот энэ үед арилжаа нээхгүй.\n` : ''}${['setup', 'entry', 'signal'].includes(e.type) && bt ? bt + '\n' : ''}<i>${esc(src)} · одоо ${f2(d[d.length - 1].c)}</i> · <a href="${APP}">S Trader</a>`;
       try { await send(text); S.sent[e.key] = now; sent++; log('➜', e.key); if (e.type === 'entry') (S.lots = S.lots || {})[e.id] = e.lot } catch (er) { log('Telegram алдаа:', er.message) }
     }
+  }
+  if (MCFG.on && MCFG.file) {
+    for (const tf of MCFG.tfs) if (!TFS.includes(tf)) try { mt5Add(await klines(tf), tf) } catch (e) { log('⚠️ MT5', tf, e.message) }
+    // Ядаж нэг хүрээ амжилттай бол л бичнэ (эс бөгөөс хуучин файл exp-ээрээ хүчингүй болно)
+    if (mOk.length) { MT5.write(MCFG, mo, { now: Date.now(), src: SOURCES[SRC_OK] ? SOURCES[SRC_OK].nm : '', px: mPx }); log(`MT5 signals: ${mo.length} захиалга (${mOk.join(',')})${MCFG.kill ? ' · KILL' : ''}`) }
   }
   if (TDC) for (const tf of APP_TFS) if (!BARS[tf]) try { BARS[tf] = (await klines(tf, 500)).map(b => [b.t, b.o, b.h, b.l, b.c]) } catch (e) { }
   saveBars();
