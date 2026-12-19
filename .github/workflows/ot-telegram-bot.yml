@@ -1,0 +1,46 @@
+name: OT Telegram bot
+
+# 5 минут тутам аппын OT дохиог шалгаж Telegram руу илгээнэ (GitHub-ийн үнэгүй сервер дээр, компьютер асаалттай байх шаардлагагүй).
+# Тохиргоо: Settings → Secrets and variables → Actions → TELEGRAM_BOT_TOKEN (заавал), TELEGRAM_CHAT_ID (заавал биш).
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: ot-telegram-bot
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  signal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Өмнөх төлөв (илгээсэн дохионууд)
+        uses: actions/cache/restore@v4
+        with:
+          path: bot/state.json
+          key: ot-bot-state-${{ github.run_id }}
+          restore-keys: ot-bot-state-
+      - name: OT дохио шалгах
+        run: node bot/bot.js
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          BOT_TFS: ${{ vars.BOT_TFS }}
+          BOT_EVENTS: ${{ vars.BOT_EVENTS }}
+          BOT_PROFIT_USD: ${{ vars.BOT_PROFIT_USD }}
+          BOT_SOURCE: ${{ vars.BOT_SOURCE }}
+      - name: Төлөв хадгалах
+        if: always() && hashFiles('bot/state.json') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: bot/state.json
+          key: ot-bot-state-${{ github.run_id }}
