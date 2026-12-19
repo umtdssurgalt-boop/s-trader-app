@@ -174,10 +174,12 @@ async function once(S, first) {
   const P = PCFG.on ? PAPER.load(PAPER_FILE, PCFG) : null, pmsg = [];
   let lastPx = null;
   NEWS = await loadNews(S).catch(() => []);
+  let HTF = null; // PAPER_FILTERS=htf үед 1ц/4ц лаа
+  if (P && PCFG.filters.includes('htf')) { HTF = {}; for (const k of ['1h', '4h']) HTF[k] = await klines(k, 300).catch(e => { log('⚠️ HTF', k, e.message); return null }) }
   for (const tf of TFS) {
     let d;
     try { d = await klines(tf) } catch (e) { log('⚠️', tf, e.message); continue }
-    if (P) try { pmsg.push(...PAPER.step(C, P, PCFG, d, tf, Date.now(), { news: NEWS })); lastPx = d[d.length - 1].c } catch (e) { log('paper алдаа:', tf, e.message) }
+    if (P) try { pmsg.push(...PAPER.step(C, P, PCFG, d, tf, Date.now(), { news: NEWS, htf: HTF })); lastPx = d[d.length - 1].c } catch (e) { log('paper алдаа:', tf, e.message) }
     const ms = C.TFMS[tf], win = Math.max(3 * ms, 40 * 6e4), now = Date.now();
     const evs = TOKEN ? analyse(d, tf).filter(e => EVENTS.has(e.type)) : [];
     let bt = null;
