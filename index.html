@@ -194,6 +194,30 @@ header{background:linear-gradient(180deg,rgba(10,10,28,.78),rgba(10,10,28,.35));
     <div class="tsGrid" id="tsGrid"></div>
   </section>
 
+  <section class="panel sec" id="brSec" style="margin-top:16px">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px"><h2>🧠 Шинжилгээний тархи <span class="mute" style="font-size:15px;font-weight:500">· MTF confluence оноо 0–100 · Session/мэдээний шүүлтүүр · AI тайлбар</span></h2><small class="mute">5 сек тутам шинэчлэгдэнэ</small></div>
+    <div class="brGrid">
+      <div><div id="brMain" class="fdMain"><div class="mute">Өгөгдөл ачаалж байна…</div></div><div id="brTfs" class="brTfs"></div>
+        <details class="brBox" id="brCfg"><summary>⚙️ Session ба мэдээний шүүлтүүр</summary>
+          <label><input type="checkbox" id="brGateOn"> Шүүлтүүр асаалттай (хаалттай үед шинэ entry дохио, утасны мэдэгдэл гарахгүй; TP/SL мэдэгдэл хэвээр)</label>
+          <div class="brRow"><label>Мэдээний өмнө (мин)<input id="brNb" type="number" min="0" step="5" class="jIn"></label><label>Мэдээний дараа (мин)<input id="brNa" type="number" min="0" step="5" class="jIn"></label>
+            <label>Мэдээ<select id="brImp" class="jIn"><option value="high">Зөвхөн High (CPI, NFP, FOMC…)</option><option value="med">High + Medium (PPI, Claims…)</option></select></label>
+            <label>Хаасан дохио<select id="brMode" class="jIn"><option value="hide">Бүр нуух</option><option value="mark">⛔ тэмдэглээд харуулах (утсанд илгээхгүй)</option></select></label></div>
+          <div class="brRow"><span class="mute" style="font-size:12px">Дохио зөвшөөрөх session (NY цаг):</span><label><input type="checkbox" data-brs="asia"> Ази 19–02</label><label><input type="checkbox" data-brs="lon"> Лондон 02–07</label><label><input type="checkbox" data-brs="nyam"> NY AM 07–12</label><label><input type="checkbox" data-brs="nypm"> NY PM 12–17</label><label><input type="checkbox" id="brWk"> Амралтын өдөр хаах</label></div>
+          <div class="mute" style="font-size:12px;margin:8px 0 4px">Сүүлд хаагдсан дохионууд:</div><div id="brSup" class="brSup"></div>
+        </details></div>
+      <div><div id="brF"></div></div>
+      <div class="brAi"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>🤖 AI тайлбар <small class="mute">· Claude</small></b><button type="button" id="brAsk" class="btGo" style="min-height:32px;font-size:13px">🤖 AI тайлбар авах</button></div>
+        <div id="brAiTxt" class="brAiTxt"></div>
+        <details class="brBox" id="brAiCfg"><summary>🔑 Claude API тохиргоо</summary>
+          <label class="col">Anthropic API түлхүүр<input id="brKey" type="password" autocomplete="off" placeholder="sk-ant-..." class="jIn"></label>
+          <div class="brRow"><label>Загвар<select id="brModel" class="jIn"></select></label><button type="button" id="brKeyDel" class="jMini" style="align-self:flex-end">Түлхүүр устгах</button></div>
+          <label><input type="checkbox" id="brImg"> Графикийн зургийг хавсаргаж шинжлүүлэх</label>
+          <label><input type="checkbox" id="brAuto"> Шинэ OT/дохио гармагц автоматаар тайлбарлах (API зардал нэмэгдэнэ)</label>
+          <div class="mute" style="font-size:11px">Түлхүүр зөвхөн энэ төхөөрөмжийн браузерт (localStorage) хадгалагдаж, шууд api.anthropic.com руу илгээгдэнэ. Түлхүүрээ console.anthropic.com → API keys-ээс авна. Хүсэлт бүр таны Anthropic дансаас төлөгдөнө. Нийтийн/бусдын компьютер дээр бүү хадгал.</div>
+        </details></div>
+    </div>
+  </section>
   <section class="panel sec" id="scSec" style="margin-top:16px">
     <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px"><h2>⚡ Scalp чиглэлийн таамаг <span class="mute" style="font-size:15px;font-weight:500">· 1м · 5м · 15м · 30м · 1ц · 4ц · 1өд · OT нөхцөлд нийцүүлсэн богино хугацааны таамаг</span></h2><small class="mute" id="scUpd">Ачаалж байна…</small></div>
     <div class="scGrid"><div id="scMain" class="fdMain"><div class="mute">1м–1өдөр өгөгдөл ачаалж байна…</div></div><div id="scPlan" class="scTf"></div></div><div class="scTfs" id="scTfs"></div>
@@ -455,6 +479,15 @@ td:last-child,th:last-child{text-align:right}
 .zl .row.bl{border-left:4px solid #6fc3ff}.zl .row.sl{border-left:4px solid #ff8ad8}
 .zl .cur{border-color:var(--gold);color:var(--gold2);font-weight:600}
 
+.brGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) minmax(0,1fr);gap:14px;margin-top:12px;align-items:start}@media(max-width:1100px){.brGrid{grid-template-columns:1fr}}
+.brTop{display:flex;gap:14px;align-items:center}.brRing{width:110px;height:110px;flex:none}.brV{font-size:22px;font-weight:800;margin:2px 0}.brLv{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;margin-top:6px}
+.brGateBox{margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,.1);display:flex;flex-direction:column;gap:4px;font-size:12px}.brGate{font-weight:700;font-size:14px}.brGate.ok{color:#2fd3a8}.brGate.no{color:#ff6b7a}.brGate.off{color:var(--mute)}
+.brTfs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0}.brChip{display:inline-flex;flex-direction:column;align-items:center;border:1px solid;border-radius:10px;padding:2px 9px;font-size:12px;line-height:1.25}.brChip small{color:var(--mute);font-size:10px}
+.brTab td small{display:block;color:var(--mute);font-size:11px;font-weight:400}.brTab td{vertical-align:top}.brPt{height:5px;border-radius:3px;background:rgba(255,255,255,.08);margin:5px 0 2px;min-width:50px}.brPt i{display:block;height:100%;border-radius:3px}
+.brBox{margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:13px}.brBox summary{cursor:pointer;font-weight:600}.brBox label.col{flex-direction:column;align-items:stretch;font-size:12px;color:var(--mute)}.brBox label{display:flex;gap:6px;align-items:center;margin:6px 0}.brRow{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:flex-end}.brRow label{flex-direction:column;align-items:flex-start;font-size:12px;color:var(--mute)}.brRow label:has(input[type=checkbox]){flex-direction:row;color:var(--ink)}.brRow .jIn{min-height:34px;width:auto;min-width:90px}.brRow input.jIn{width:96px;min-width:0}
+.brAi{border-radius:16px;padding:14px 16px;background:linear-gradient(135deg,rgba(0,229,255,.08),rgba(201,166,255,.08));border:1px solid rgba(0,229,255,.3)}.brAiTxt{margin-top:10px;font-size:13.5px;line-height:1.55;min-height:60px}
+.brSup .rw{display:grid;grid-template-columns:44px minmax(0,1fr);gap:6px;padding:4px 0;border-top:1px solid rgba(255,255,255,.07);font-size:12px}.brSup small{display:block;font-size:11px;color:var(--mute)}
+.brSpin{display:inline-block;width:12px;height:12px;border:2px solid #00e5ff;border-right-color:transparent;border-radius:50%;animation:brSp .8s linear infinite;vertical-align:-2px}@keyframes brSp{to{transform:rotate(360deg)}}
 .scGrid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:14px;margin-top:12px;align-items:start}
 .scTfs{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-top:14px;align-items:start}
 @media(max-width:900px){.scGrid,.scTfs{grid-template-columns:minmax(0,1fr)}}
@@ -809,9 +842,10 @@ let tf='1h', last=null,NV=120,SEL=null,NOTIF=localStorage.getItem('goldNotif')==
 const selPat=a=>a.CP.find(p=>p.key===SEL)||a.CP.find(p=>p.fresh)||a.CP.find(p=>p.bk)||a.CP[0];
 function beep(){try{const c=new (window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.frequency.value=880;g.gain.value=0.08;o.connect(g);g.connect(c.destination);o.start();
   o.frequency.setValueAtTime(1320,c.currentTime+0.12);o.stop(c.currentTime+0.3)}catch(e){}}
-function notify(title,body,strong){const el=document.createElement('div');el.innerHTML=`${strong?'⚡':'🔔'} <b>${title}</b><span class=tb>${body}</span>`;if(strong)el.style.borderColor='#00e5ff';
+function notify(title,body,strong){let _bf='';try{_bf=brFilter(title,body)}catch(e){}if(_bf==='hide')return;if(_bf){title='⛔ '+title;body='(Session/мэдээний шүүлтүүр хаасан — орохгүй) '+body;strong=false}const el=document.createElement('div');el.innerHTML=`${strong?'⚡':'🔔'} <b>${title}</b><span class=tb>${body}</span>`;if(strong)el.style.borderColor='#00e5ff';
   el.title='Хаах';el.onclick=()=>el.remove();$('toast').appendChild(el);setTimeout(()=>el.remove(),strong?30000:12000);
-  if(phWant(title,strong)){phonePush(title,body,title);if(strong&&NOTIF)beep();return}
+  if(!_bf&&phWant(title,strong)){phonePush(title,body,title);if(strong&&NOTIF)beep();return}
+  if(_bf)return;
   if(strong&&NOTIF){beep();if('Notification'in window&&Notification.permission==='granted'){try{new Notification(title,{body,tag:title+body})}catch(e){}}}}
 const scanned=new Set();function checkBreakouts(k,a){try{bookAlerts(k,a)}catch(e){console.log('BKA',e)}const n=a.d.length,first=!scanned.has(k);scanned.add(k);
   a.CP.filter(p=>p.fresh).forEach(p=>{const key=`${k}|${p.key}|${p.bk.bi}|${p.live?'L':'C'}|${a.d[p.bk.bi].t}`;if(seenBO.has(key))return;seenBO.add(key);const m=p.em[0];
@@ -2578,7 +2612,7 @@ function sigBoard(k){const o=shGet();if(!o.sig)return'';const rows=[];
   <div style="overflow-x:auto"><table><tr><th>TF</th><th>Чиглэл</th><th>Төлөв</th><th>Entry (1)</th><th>SL</th><th>TP3 (Ү2)</th><th>RR</th><th>Lot</th><th>Шинжилгээ</th><th>Эвдэрсэн</th></tr>
   ${rows.map(([t,G])=>`<tr${t===k?' style="background:rgba(255,179,71,.08)"':''}><td><b>${TFS[t].l}</b></td><td style="color:${G.s>0?'var(--up)':'var(--down)'};font-weight:700">${G.s>0?'▲ BUY':'▼ SELL'}</td><td>${G.st}</td><td style="color:#c9a6ff">${f(G.e)}</td><td style="color:var(--down)">${f(G.sl)}</td><td style="color:#ffd970">${f(G.tp)}</td><td>1:${G.rr.toFixed(2)}</td><td>${G.L?G.L.lot.toFixed(2):'—'}</td><td>${G.gr} ${G.pc}%</td><td>${G.age} лааны өмнө</td></tr>`).join('')}</table></div></div>`}
 function sigToast(S,a,k){const G=sigOf(S,a);if(!G)return;const up=G.s>0;
-  htfToast({cls:'sig',icon:'📣',ttl:180000,title:`OT АРИЛЖААНЫ ДОХИО ${up?'▲ BUY':'▼ SELL'} · ${TFS[k].l}`,sub:`Үндсэн хөдөлгөөн эвдэрлээ · шинжилгээ ${G.gr} ${G.sc}/${G.nc}`,pc:null,tp:'',
+  htfToast({cls:'sig',icon:'📣',ttl:180000,title:`OT АРИЛЖААНЫ ДОХИО ${up?'▲ BUY':'▼ SELL'} · ${TFS[k].l}`,sub:`Үндсэн хөдөлгөөн эвдэрлээ · шинжилгээ ${G.gr} ${G.sc}/${G.nc}${(q=>q&&q.sc!=null?` · 🧠 ${q.sc}/100 ${q.gr}`:'')((()=>{try{return brConf(G.s,k,{span:brSpan(a.d,k,S.C.i,S.hi.i)})}catch(e){return null}})())}`,pc:null,tp:'',
     chips:[],grid:sigGrid(G),adv:sigAdv(G)})}
 const sigSeen=new Set();
 function sigTick(){const o=shGet();if(!o.sig)return;let any=0;
@@ -3153,12 +3187,13 @@ function htfAlUI(k){const H=HTFM[k],o=htfAlGet();if(!H)return'';const P=TFMS[H],
   <span class="mute">Дараагийн ${TFS[H].l} лаа: ${hh?hh+'ц ':''}${mm%60}м дараа</span></div>`}
 document.addEventListener('change',e=>{const k=e.target&&e.target.dataset&&e.target.dataset.htfal;if(!k)return;const o=htfAlGet();o[k]=e.target.type==='checkbox'?e.target.checked:+e.target.value;localStorage.setItem('sTraderHtfAl',JSON.stringify(o))});
 const htfSeen=new Set();
-function htfToast(o){const el=document.createElement('div');el.className='htfT '+o.cls;el.setAttribute('role','alert');
+function htfToast(o){let _bf='';if(o.cls==='sh'||o.cls==='sig'){try{_bf=brFilter(o.title,o.sub)}catch(e){}if(_bf==='hide')return;if(_bf)o={...o,sub:'⛔ Шүүлтүүр хаасан ('+brGate().why.map(phTxt).join('; ')+') · '+o.sub,ttl:30000}}const el=document.createElement('div');el.className='htfT '+o.cls;el.setAttribute('role','alert');
   el.innerHTML=`<div class="hb"></div><div class="hh"><span class="ic">${o.icon}</span><div><b>${o.title}</b><small>${o.sub}</small></div><button type="button" class="x" aria-label="Хаах">×</button></div>
   <div class="rw">${o.chips.map(c=>`<span class="ch ${c[1]}">${c[0]}</span>`).join('')}</div>${o.grid||''}
   ${o.pc==null?'':`<div class="pg"><i style="width:${Math.min(100,Math.max(0,o.pc))}%"></i></div><div class="pl"><span>0→1 хэмжээ <b style="color:#ffd970">${o.pc}%</b> явсан</span><span>TP3 ${o.tp}</span></div>`}
   <div class="adv">${o.adv}</div>`;
   el.querySelector('.x').onclick=()=>el.remove();$('toast').appendChild(el);setTimeout(()=>el.remove(),o.ttl||60000);
+  if(_bf)return;
   if(phWantH(o)){phonePush(o.icon+' '+o.title,[o.sub,o.chips.map(c=>c[0]).join(' · '),o.adv].filter(Boolean).join('\n'),'htf'+o.title);if(NOTIF)beep();return}
   if(NOTIF){beep();if('Notification'in window&&Notification.permission==='granted'){try{new Notification(o.title,{body:o.adv,tag:o.title})}catch(e){}}}}
 const OTACT={};
@@ -3327,7 +3362,7 @@ function ocRender(){let b=$('otCtx');const X=ocCalc();if(!X){if(b)b.style.displa
   const{R,s,I,ok,tot}=X,bs=s>0?'BUY':'SELL',dc=s>0?'var(--up)':'var(--down)',st=R.trig!=null?'идэвхтэй':'1 цэгт limit хүлээж',r=tot?ok/tot:0,vc=r>=0.8?'var(--up)':r>=0.6?'#ffd970':'#ff9b9b',
     vt=r>=0.8?'Нөхцөлүүд нийцсэн — OT хүчтэй':r>=0.6?'Ихэнх нь нийцсэн — дундаж':'Сул — болгоомжтой, lot хагасла';
   b.style.display='';b.className=OC.min?'min':'';const mini=$('scMini');b.style.bottom=(mini&&mini.getBoundingClientRect().height>0?Math.round(innerHeight-mini.getBoundingClientRect().top+8):12)+'px';
-  b.innerHTML=`<div class="hd"><span>⭐ OT нөхцөл · ${TFS[X.k].l} <b style="color:${dc}">${bs}</b> <small class="mute">${st}</small></span><b class="sc" style="color:${vc}">${ok}/${tot}</b><span class="x" title="${OC.min?'Дэлгэх':'Хураах'}">${OC.min?'⤢':'–'}</span></div>
+  b.innerHTML=`<div class="hd"><span>⭐ OT нөхцөл · ${TFS[X.k].l} <b style="color:${dc}">${bs}</b> <small class="mute">${st}</small></span>${(q=>q&&q.sc!=null?`<b title="MTF confluence оноо" style="color:${brCol(q.sc)}">🧠${q.sc}</b>`:'')((()=>{try{return brConf(s,X.k,{span:R.span})}catch(e){return null}})())}<b class="sc" style="color:${vc}">${ok}/${tot}</b><span class="x" title="${OC.min?'Дэлгэх':'Хураах'}">${OC.min?'⤢':'–'}</span></div>
    <div class="det">${I.map(x=>`<div class="rw"><i style="color:${x.ok===true?'var(--up)':x.ok===false?'#ff6b7a':'var(--mute)'}">${x.ok===true?'✓':x.ok===false?'✗':'·'}</i><span>${x.n}<small>${x.t}</small></span><b style="color:${x.ok===true?'var(--up)':x.ok===false?'#ff9b9b':'var(--mute)'}">${x.v}</b></div>`).join('')}
    <div class="ft"><b style="color:${vc}">${vt}</b><small class="mute">● LIVE ${new Date().toLocaleTimeString('mn-MN')}</small></div></div>`;}
 // ===== 📊 Backtest UI =====
@@ -3393,6 +3428,135 @@ function btRender(){const r=BT.res;if(!r)return;const c=btCfg(),usd=c.usd,T=btFi
   $('btOut').addEventListener('click',e=>{const b=e.target.closest('[data-btsnap]');if(b){const x=BT.res.trades[+b.dataset.btsnap];otSnapOpen(null,{...x,key:'bt'});return}
     if(e.target.id==='btCsv'){const T=btFilter(BT.res.trades),u=btCfg().usd,rows=[['time','tf','dir','model','entry','sl','tp3','rr','result','R','usd','bars','session'].join(',')].concat(T.map(x=>[btD(x.t),x.k,x.dir>0?'BUY':'SELL',x.mdl,x.entry.toFixed(2),x.sl.toFixed(2),x.tp.toFixed(2),x.rr0.toFixed(2),x.res,x.R.toFixed(3),(x.R*u/Math.max(0.05,x.rr0)).toFixed(2),x.bars,x.ses].join(',')));
       const A=document.createElement('a');A.href=URL.createObjectURL(new Blob([rows.join('\n')],{type:'text/csv'}));A.download=`S-Trader_backtest_OT_${BT.res.tf}.csv`;A.click()}})})();
+// ===== 🧠 Шинжилгээний тархи: MTF confluence оноо + session/мэдээний шүүлтүүр + AI тайлбар =====
+const BR={sup:[],ai:{},busy:false,last:null,akey:''};
+const BR_SES=[['asia','Ази',19*60,2*60],['lon','Лондон',2*60,7*60],['nyam','NY AM',7*60,12*60],['nypm','NY PM',12*60,17*60]];
+const BR_MODELS=[['claude-opus-5-5','Claude Opus 5.5 (хамгийн сайн)'],['claude-sonnet-5-5','Claude Sonnet 5.5 (хурдан)'],['claude-haiku-5-5','Claude Haiku 5.5 (хямд)']];
+function brCfg(){const D={gate:1,nb:30,na:30,imp:'high',ses:{asia:0,lon:1,nyam:1,nypm:1},wk:1,mode:'hide',min:0,key:'',model:'claude-opus-5-5',img:1,auto:0};
+  try{const o=JSON.parse(localStorage.getItem('sTraderBrain')||'{}');return{...D,...o,ses:{...D.ses,...(o.ses||{})}}}catch(e){return D}}
+function brSave(c){localStorage.setItem('sTraderBrain',JSON.stringify(c))}
+// --- Session + мэдээний шүүлтүүр ---
+const brBigNews=t=>/CPI|NFP|Non-?Farm|Payroll|FOMC|Fed|PCE|PPI|GDP|инфляци|хүү/i.test(t||'');
+function brGate(t){t=t||Date.now();const c=brCfg(),why=[];let news=null,nextNews=null;const p=nyParts(new Date(t)),m=p.h*60+p.mi;
+  const wk=p.wd==='Sat'||(p.wd==='Sun'&&m<18*60)||(p.wd==='Fri'&&m>=17*60);
+  const ses=BR_SES.find(s=>inWin(m,{s:s[2],e:s[3]})),sesNm=ses?ses[1]:'Session хооронд (17–19 NY)';
+  let L=[];try{L=allNews()}catch(e){}
+  const hit=L.filter(e=>(e.imp==='High'||(c.imp==='med'&&e.imp==='Medium'))&&(e.imp==='High'||brBigNews(e.title)||c.imp==='med'));
+  for(const e of hit){const dt=e.t-t;if(dt<=c.nb*6e4&&dt>=-c.na*6e4){news=e;break}}
+  nextNews=hit.find(e=>e.t>t)||null;
+  if(c.gate){if(c.wk&&wk)why.push('Амралтын өдөр — зах зээл хаалттай');
+    if(news)why.push(`📰 ${news.title} ${news.t>t?Math.ceil((news.t-t)/6e4)+' минутын дараа':Math.floor((t-news.t)/6e4)+' минутын өмнө гарсан'} (±${c.nb}/${c.na} мин)`);
+    if(!wk&&(!ses||!c.ses[ses[0]]))why.push(`🕐 ${sesNm} — энэ session-д дохио хаалттай`)}
+  return{block:why.length>0,why,ses:sesNm,sesK:ses?ses[0]:'',news,nextNews,wk,on:!!c.gate}}
+// Шинэ entry дохио мөн эсэх (TP/SL/удирдлагын мэдэгдлийг хаахгүй)
+const brIsEntry=t=>/entry|A setup|limit|Scalp (BUY|SELL)|Zone-д|ШИЛЖҮҮЛЭГЧ|АРИЛЖААНЫ ДОХИО|Trend reversal|Trend \+ Sweep|Break-out/i.test(t||'')&&!/TP\d? (HIT|хүрлээ)|Stop loss|SL рүү|цохигд|BE\b|туршилт/i.test(t||'');
+function brFilter(title,body){if(!brIsEntry(title))return'';const G=brGate();if(!G.block)return'';const c=brCfg();
+  BR.sup.unshift({t:Date.now(),title:phTxt(title),why:G.why.join(' · ')});BR.sup=BR.sup.slice(0,30);try{brRenderSup()}catch(e){}
+  return c.mode==='mark'?'mark':'hide'}
+// --- MTF confluence оноо (0–100) ---
+const brSg=v=>v>0?1:v<0?-1:0;
+function brTfDir(k){const a=k===tf?last:MTFA[k];if(!a||!a.d||a.d.length<60)return null;const c=a.d.map(x=>x.c),e=ema(c,50),q=c.length-1,P=c[q],pe=e[q],slp=e[q]-e[Math.max(0,q-5)];
+  const v=brSg(a.score||0)+brSg(P-pe)+brSg(slp);return{v:v/3,txt:`оноо ${(a.score||0)>0?'+':''}${(a.score||0).toFixed(0)} · EMA50 ${P>pe?'дээр':'доор'} ${slp>=0?'↗':'↘'}`}}
+function brSpan(d,k,i0,i1){const H=HTFM[k];if(!H||i0==null||i1==null||!d[i0]||!d[i1])return null;const P=TFMS[H];let n=0;for(let i=i0+1;i<=i1;i++)if(Math.floor(d[i].t/P)!==Math.floor(d[i-1].t/P))n++;return n}
+function brConf(s,k,X){X=X||{};const a=k===tf?last:MTFA[k];if(!a||!a.d)return null;const d=a.d,n=d.length,P=(last&&last.d&&last.d.length?last.d[last.d.length-1].c:d[n-1].c),F=[];
+  const add=(id,nm,w,v,val,txt)=>F.push({id,nm,w,v,val,txt});const dirTxt=v=>v==null?'—':v>0.2?'Өсөх':v<-0.2?'Буурах':'Хажуу';
+  [['1d','1 өдөр',16],['4h','4 цаг',16],['15m','15 минут',12],['1m','1 минут',6]].forEach(([t,l,w])=>{const D=brTfDir(t);add('tf'+t,`${l} чиглэл`,w,D?D.v*s:null,dirTxt(D&&D.v),D?D.txt:'өгөгдөл ачаалж байна')});
+  {const c=d.map(x=>x.c);c[n-1]=P;const e=ema(c,50),pe=e[n-1],slp=pe!=null&&e[n-11]!=null?pe-e[n-11]:0;let v=null,t='EMA50 тооцоход өгөгдөл дутуу';
+    if(pe!=null){v=(brSg(P-pe)*s+brSg(slp)*s)/2;t=`${TFS[k].l} EMA50 ${f2(pe)} · ханш ${P>pe?'дээр':'доор'} · налуу ${slp>=0?'↗':'↘'}`}
+    add('ema','EMA50 трендийн дагуу',12,v,v==null?'—':v>0.5?'Дагуу':v<-0.5?'Эсрэг':'Холимог',t)}
+  {const hk=HTFM[k],H=hk?htfCandles(d,k):[],cur=H[H.length-1];let v=null,t='HTF лаа алга';if(cur){const mv=P-cur.o;v=brSg(mv)*s;t=`${TFS[hk].l} лаа ${mv>=0?'+':''}${mv.toFixed(2)}$ (нээлт ${f2(cur.o)})`}
+    add('big','Том лаа чиглэлтэй',10,v,v==null?'—':v>0?'Тийм':v<0?'Эсрэг':'Doji',t)}
+  {const sp=X.span!=null?X.span:null;add('span','Цаг дамнасан шилжилт',10,sp==null?null:sp>=1?1:-0.5,sp==null?'—':sp>=1?`${sp} заг`:'Үгүй',sp==null?'Шилжүүлэгч илрээгүй':`Шилжүүлэгч ${TFS[HTFM[k]]?TFS[HTFM[k]].l:'HTF'} лааны ${sp} заагийг дамнасан`)}
+  {const sw=[];[k,HTFM[k]].filter(Boolean).forEach(t=>{const b=t===tf?last:MTFA[t];if(b&&b.LQ)b.LQ.sweeps.filter(q=>q.rej&&q.sj>=b.d.length-12).forEach(q=>sw.push({t,q,dir:q.side==='ssl'?1:-1}))});
+    const al=sw.find(x=>x.dir===s),op=sw.find(x=>x.dir===-s),v=al&&!op?1:op&&!al?-1:al&&op?0.25:0;
+    add('liq','Liquidity sweep',12,v,al?'Тийм':op?'Эсрэг':'Байхгүй',al?`${TFS[al.t].l}: ${f2(al.q.p)} ${al.q.side==='ssl'?'SSL (ёроол)':'BSL (оргил)'}-ийг шүүрдээд буцсан`:op?`${TFS[op.t].l}: эсрэг талын liquidity шүүрдэгдсэн`:'Сүүлийн 12 лаанд шүүрдэлт алга')}
+  {let D=null;try{D=dayCalc()}catch(e){}add('day','Өдрийн чиглэл (bias)',6,D?brSg(D.st)*s:null,D?(D.st>0?'BUY':D.st<0?'SELL':'Хажуу'):'—',D?`${(Math.max(D.p,1-D.p)*100).toFixed(0)}% итгэл`:'1өд өгөгдөл ачаалж байна')}
+  let sw=0,sv=0;F.forEach(f=>{if(f.v==null)return;sw+=f.w;sv+=f.w*(f.v+1)/2;f.pt=f.w*(f.v+1)/2});
+  const sc=sw?Math.round(sv/sw*100):null,gr=sc==null?'—':sc>=75?'A+ Хүчтэй':sc>=60?'B Дундаж':sc>=45?'C Сул':'D Эсрэг';
+  return{s,k,sc,gr,F,cov:sw}}
+// Одоогийн дохионы контекст: идэвхтэй OT → шилжүүлэгчийн дохио → зах зээлийн чиглэл
+function brCtx(){let F=null;try{F=ocFind()}catch(e){}
+  if(F){const{k,a,R}=F;return{type:'ot',k,a,s:R.dir,key:`OT|${k}|${a.d[R.j].t}`,nm:`⭐ OT · ${TFS[k].l}`,st:R.trig!=null?'Идэвхтэй (entry хийгдсэн)':'1-ийн цэгт limit хүлээж байна',
+    lv:{entry:R.entry,sl:R.sl,tp1:R.tp1,tp2:R.tp2,tp:R.tp},span:R.span,R}}
+  const ks=[tf,...Object.keys(HTFM).filter(x=>x!==tf)];
+  for(const k of ks){const a=k===tf?last:MTFA[k];if(!a||!a.d||!HTFM[k])continue;let S=null;try{S=shOf(a,k)}catch(e){}if(!S)continue;const G=sigOf(S,a);
+    if(G)return{type:'sig',k,a,s:G.s,key:`SIG|${k}|${a.d[S.C.i].t}`,nm:`📣 OT дохио · ${TFS[k].l}`,st:G.st.replace(/^[^\wА-Яа-яӨөҮү]+/,''),lv:{entry:G.e,sl:G.sl,tp1:G.tp1,tp2:G.tp2,tp:G.tp},span:brSpan(a.d,k,S.C.i,S.hi.i),S}}
+  const k=tf,a=last;if(!a||!a.d)return null;const b=brConf(1,k,{}),r=brConf(-1,k,{});if(!b||!r)return null;const s=b.sc>=r.sc?1:-1;
+  return{type:'bias',k,a,s,key:`BIAS|${k}|${s}|${a.d[a.d.length-1].t}`,nm:`🧭 Зах зээлийн чиглэл · ${TFS[k].l}`,st:'Идэвхтэй OT/дохио алга — ерөнхий чиглэл',lv:null,span:null}}
+function brCalc(){const C=brCtx();if(!C)return null;const Q=brConf(C.s,C.k,{span:C.span});if(!Q)return null;return{...C,Q,G:brGate()}}
+// --- AI тайлбар (Claude API, хэрэглэгчийн өөрийн түлхүүр) ---
+function brAiCache(){try{return JSON.parse(localStorage.getItem('sTraderAiCache')||'{}')}catch(e){return{}}}
+function brAiPut(k,v){const c=brAiCache();c[k]=v;const ks=Object.keys(c).sort((x,y)=>c[y].t-c[x].t).slice(0,30),o={};ks.forEach(x=>o[x]=c[x]);try{localStorage.setItem('sTraderAiCache',JSON.stringify(o))}catch(e){}}
+function brShot(){const cv=$('chart');if(!cv||!cv.width)return null;try{const W=Math.min(1400,cv.width),H=Math.round(cv.height*W/cv.width),o=document.createElement('canvas');o.width=W;o.height=H;const g=o.getContext('2d');g.fillStyle='#131722';g.fillRect(0,0,W,H);g.drawImage(cv,0,0,W,H);
+  return o.toDataURL('image/jpeg',0.82).split(',')[1]}catch(e){return null}}
+function brPrompt(X){const f=v=>v==null?'—':(+v).toFixed(2),d=X.a.d,n=d.length,P=last&&last.d?last.d[last.d.length-1].c:d[n-1].c,c=brCfg();
+  const L=[`Хэрэгсэл: XAU/USD (алт). Одоогийн ханш: ${f(P)}. Огноо/цаг: ${new Date().toISOString()} (NY session: ${X.G.ses}).`,
+    `Дохио: ${X.nm.replace(/^[^A-Za-zА-Яа-я]+/,'')} — ${X.s>0?'BUY':'SELL'}; төлөв: ${X.st}.`,
+    X.lv?`Түвшин: entry ${f(X.lv.entry)}, SL ${f(X.lv.sl)}, TP1 ${f(X.lv.tp1)}, TP2 ${f(X.lv.tp2)}, TP3 ${f(X.lv.tp)}.`:'Түвшин: тодорхой entry байхгүй (ерөнхий чиглэл).',
+    `Confluence оноо: ${X.Q.sc}/100 (${X.Q.gr}). Хүчин зүйлс:`,...X.Q.F.map(x=>`- ${x.nm} [жин ${x.w}]: ${x.val} — ${x.txt}${x.v==null?' (тооцоогүй)':x.v>0?' ✓':x.v<0?' ✗':''}`),
+    `Session/мэдээний шүүлтүүр: ${X.G.block?'ХААЛТТАЙ — '+X.G.why.join('; '):'нээлттэй'}.${X.G.nextNews?` Дараагийн том мэдээ: ${X.G.nextNews.title} ${new Date(X.G.nextNews.t).toISOString()}.`:''}`];
+  if(X.R){const R=X.R;L.push(`OT дэлгэрэнгүй: загвар ${R.mdl||'—'}, шилжүүлэгч/үндсэн харьцаа ${R.main?(R.tr/R.main).toFixed(2):'—'}, pullback ${R.ret!=null?(R.ret*100).toFixed(0)+'%':'—'}, хэмжээ ${R.zs??'—'}/4, цаг ${R.ts??'—'}/5, чанар ${R.qs??'—'}/4, RR 1:${R.rr!=null?R.rr.toFixed(2):'—'}.`)}
+  try{const O=ocCalc();if(O)L.push(`OT нөхцөл самбар ${O.ok}/${O.tot}: `+O.I.map(i=>`${i.n}=${i.v}`).join(', '))}catch(e){}
+  const tail=d.slice(-12).map(b=>`${f(b.o)}/${f(b.h)}/${f(b.l)}/${f(b.c)}`).join('; ');L.push(`Сүүлийн 12 лаа (${TFS[X.k].l}, O/H/L/C): ${tail}`);
+  return L.join('\n')}
+const BR_SYS=`Чи бол алт (XAU/USD)-ны мэргэжлийн техник шинжээч. S Trader аппын "OT (A setup)" загварыг мэднэ: үндсэн хөдөлгөөн → pullback → шилжүүлэгч (үндсэн хөдөлгөөнөөс урт, ижил өнгийн дараалсан лаа, том цагийн лааны заагийг дамнах нь сайн) → pullback, дараа нь 1-ийн цэгээс дараагийн үндсэн хөдөлгөөн рүү орно; SL = шилжүүлэгчийн эхлэл (Ш0), TP3 = үндсэн хэмжээ гүйцэх (Ү2).
+Өгөгдсөн тоо болон графикийн зураг дээр тулгуурлаж, зөвхөн монгол хэлээр, товч бич:
+1) **Яагаад энэ setup вэ** — 2–3 өгүүлбэр (хамгийн хүчтэй нийцлүүд).
+2) **Эрсдэл / эсрэг нөхцөл** — 1–3 богино bullet.
+3) **Юуг ажиглах вэ** — entry-г баталгаажуулах эсвэл хүчингүй болгох 1–2 тодорхой түвшин/үйл явдал.
+4) Төгсгөлд нэг мөрөөр: "Дүгнэлт: Хүчтэй / Дундаж / Сул — ..." .
+Нийт 150 үгээс хэтрүүлэхгүй. Өгөгдөлд байхгүй зүйл зохиохгүй, ашиг амлахгүй. Шүүлтүүр хаалттай бол үүнийг заавал дурд.`;
+async function brAsk(X,force){const c=brCfg();if(!c.key){brAiOut(X.key,{err:'Эхлээд доорх тохиргоонд Anthropic API түлхүүрээ оруулна уу.'});return}
+  if(!force){const h=brAiCache()[X.key];if(h){BR.ai[X.key]=h;brAiOut(X.key,h);return}}
+  if(BR.busy)return;BR.busy=true;BR.akey=X.key;brAiOut(X.key,{busy:1});
+  try{const content=[];if(c.img){const im=brShot();if(im)content.push({type:'image',source:{type:'base64',media_type:'image/jpeg',data:im}})}
+    content.push({type:'text',text:brPrompt(X)+'\n\nДээрх дохиог тайлбарла.'});
+    const body={model:c.model,max_tokens:16000,output_config:{effort:'low'},system:BR_SYS,messages:[{role:'user',content}]},hd={'content-type':'application/json','x-api-key':c.key,'anthropic-version':'2026-10-21','anthropic-dangerous-direct-browser-access':'true'};
+    if(c.model!=='claude-haiku-5-5'){body.fallbacks='default';hd['anthropic-beta']='server-side-fallback-2026-07-01'}
+    const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:hd,body:JSON.stringify(body)});let j=null;try{j=await r.json()}catch(e){}
+    if(!r.ok){const m=j&&j.error&&j.error.message||('HTTP '+r.status);throw new Error(r.status===401?'API түлхүүр буруу байна (401).':r.status===429?'Хэт олон хүсэлт / лимит (429) — түр хүлээгээд дахин оролд.':r.status===529||r.status===503?'Claude API түр ачаалалтай байна — дахин оролд.':m)}
+    if(j.stop_reason==='refusal')throw new Error('Claude энэ хүсэлтэд хариулахаас татгалзлаа.');
+    const txt=(j.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('\n').trim();if(!txt)throw new Error('Хоосон хариу ирлээ.');
+    const v={txt,t:Date.now(),model:j.model||c.model,img:!!content[1],sc:X.Q.sc,u:j.usage?(j.usage.input_tokens||0)+(j.usage.output_tokens||0):null};BR.ai[X.key]=v;brAiPut(X.key,v);brAiOut(X.key,v)}
+  catch(e){brAiOut(X.key,{err:(e&&e.message||String(e))+(e instanceof TypeError?' — интернэт холболтоо шалгана уу.':'')})}
+  finally{BR.busy=false}}
+function brMd(s){const esc=s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');return esc.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/^#{1,4}\s*(.+)$/gm,'<b>$1</b>').replace(/^\s*[-•]\s+/gm,'• ').replace(/\n/g,'<br>')}
+function brAiOut(key,v){BR.aiView={key,v};const el=$('brAiTxt');if(!el)return;const X=BR.last;if(X&&X.key!==key&&!v.busy)return;
+  el.innerHTML=v.busy?'<span class="brSpin"></span> Claude шинжилж байна…':v.err?`<span style="color:#ff9b9b">⚠️ ${v.err}</span>`:`${brMd(v.txt)}<div class="mute" style="font-size:11px;margin-top:6px">🤖 ${v.model} · ${new Date(v.t).toLocaleTimeString('mn-MN')}${v.img?' · график хавсаргасан':''}${v.sc!=null?` · тухайн үеийн оноо ${v.sc}`:''}</div>`}
+// --- UI ---
+function brRing(sc,col){const r=46,C=2*Math.PI*r,f=sc==null?0:sc/100;return `<svg viewBox="0 0 110 110" class="brRing"><circle cx="55" cy="55" r="${r}" stroke="rgba(255,255,255,.1)" stroke-width="9" fill="none"/><circle cx="55" cy="55" r="${r}" stroke="${col}" stroke-width="9" fill="none" stroke-linecap="round" stroke-dasharray="${(C*f).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 55 55)" style="filter:drop-shadow(0 0 6px ${col})"/><text x="55" y="60" text-anchor="middle" font-size="28" font-weight="800" fill="#fff">${sc==null?'—':sc}</text><text x="55" y="78" text-anchor="middle" font-size="10" fill="#a79c80">/ 100</text></svg>`}
+const brCol=sc=>sc==null?'#a79c80':sc>=75?'#2fd3a8':sc>=60?'#ffd970':sc>=45?'#ffb347':'#ff6b7a';
+function brRenderSup(){const el=$('brSup');if(!el)return;el.innerHTML=BR.sup.length?BR.sup.slice(0,8).map(x=>`<div class="rw"><small class="mute">${new Date(x.t).toLocaleTimeString('mn-MN',{hour:'2-digit',minute:'2-digit'})}</small><span>${x.title}<small>${x.why}</small></span></div>`).join(''):'<div class="mute" style="font-size:12px">Энэ сессэд хаагдсан дохио алга.</div>'}
+function brRender(){const box=$('brMain');if(!box)return;const X=brCalc();BR.last=X;const c=brCfg();
+  if(!X){box.innerHTML='<div class="mute">Өгөгдөл ачаалж байна…</div>';return}
+  const{Q,G}=X,col=brCol(Q.sc),dc=X.s>0?'var(--up)':'var(--down)',f=v=>f2(v);
+  const lv=X.lv?`<div class="brLv"><span>Entry <b style="color:#c9a6ff">${f(X.lv.entry)}</b></span><span>SL <b style="color:var(--down)">${f(X.lv.sl)}</b></span><span>TP1 <b>${f(X.lv.tp1)}</b></span><span>TP2 <b>${f(X.lv.tp2)}</b></span><span>TP3 <b style="color:#ffd970">${f(X.lv.tp)}</b></span></div>`:'';
+  const gate=!G.on?'<span class="brGate off">Шүүлтүүр унтраалттай</span>':G.block?`<span class="brGate no">⛔ Дохио хаалттай</span><small>${G.why.join('<br>')}</small>`:`<span class="brGate ok">✅ Арилжаа нээлттэй · ${G.ses}</span>`;
+  const nn=G.nextNews?`<small class="mute">Дараагийн том мэдээ: <b>${G.nextNews.title}</b> · ${fmtT(G.nextNews.t)} (${cd(G.nextNews.t-Date.now())})</small>`:'';
+  box.innerHTML=`<div class="brTop">${brRing(Q.sc,col)}<div><div class="mute" style="font-size:12px">${X.nm}</div><div class="brV"><b style="color:${dc}">${X.s>0?'▲ BUY':'▼ SELL'}</b> <span style="color:${col}">${Q.gr}</span></div><div class="mute" style="font-size:12px">${X.st}</div>${lv}</div></div>
+   <div class="brGateBox">${gate}${nn}</div>`;
+  $('brF').innerHTML=`<table class="jTab brTab"><tr><th>Хүчин зүйл</th><th>Төлөв</th><th>Жин</th><th>Оноо</th></tr>${Q.F.map(x=>{const cc=x.v==null?'var(--mute)':x.v>0.2?'var(--up)':x.v<-0.2?'#ff8a8a':'#ffd970';
+    return `<tr><td>${x.nm}<small>${x.txt}</small></td><td style="color:${cc};font-weight:700">${x.v==null?'·':x.v>0.2?'✓':x.v<-0.2?'✗':'~'} ${x.val}</td><td>${x.w}</td><td><div class="brPt"><i style="width:${x.v==null?0:(x.pt/x.w*100).toFixed(0)}%;background:${cc}"></i></div>${x.v==null?'—':x.pt.toFixed(1)}</td></tr>`}).join('')}</table>
+   <div class="mute" style="font-size:11px;margin-top:4px">Оноо = нийцсэн жингийн нийлбэр ÷ тооцоолсон жин (${Q.cov}/100). Хажуу/холимог = жингийн хагас. A+ ≥75 · B ≥60 · C ≥45.</div>`;
+  const tfs=Object.keys(HTFM).map(k=>{const b=brConf(1,k,{}),r=brConf(-1,k,{});if(!b||!r||b.sc==null)return'';const s=b.sc>=r.sc?1:-1,q=s>0?b:r;return `<span class="brChip" style="border-color:${brCol(q.sc)}"><small>${TFS[k].l}</small><b style="color:${s>0?'var(--up)':'var(--down)'}">${s>0?'▲':'▼'} ${q.sc}</b></span>`}).join('');
+  $('brTfs').innerHTML=tfs?`<span class="mute" style="font-size:12px">TF бүрийн давамгай чиглэл · оноо:</span> ${tfs}`:'';
+  const btn=$('brAsk');if(btn){btn.disabled=BR.busy;btn.textContent=BR.busy?'⏳ Шинжилж байна…':(BR.ai[X.key]||brAiCache()[X.key]?'🔄 Дахин тайлбарлуулах':'🤖 AI тайлбар авах')}
+  const av=BR.aiView;if(!av||av.key!==X.key){const h=BR.ai[X.key]||brAiCache()[X.key];if(h)brAiOut(X.key,h);else if(!(BR.busy&&BR.akey===X.key))$('brAiTxt').innerHTML=`<span class="mute">${c.key?'"🤖 AI тайлбар авах" дарж энэ дохионы тайлбарыг монголоор аваарай.':'Claude API түлхүүрээ доор оруулбал дохио бүрт "яагаад энэ setup вэ" тайлбар гарна.'}</span>`}
+  if(c.auto&&c.key&&X.type!=='bias'&&!G.block&&!BR.busy&&!BR.ai[X.key]&&!brAiCache()[X.key]&&!BR.autoDone?.[X.key]){BR.autoDone=BR.autoDone||{};BR.autoDone[X.key]=1;brAsk(X).then(()=>{const v=BR.ai[X.key];if(v)notify(`🤖 AI тайлбар · ${X.nm.replace(/^\S+\s/,'')} ${X.s>0?'BUY':'SELL'}`,v.txt.replace(/\*\*/g,'').slice(0,160)+'…',false)})}}
+function brInitUI(){const c=brCfg();if(!$('brSec'))return;
+  $('brGateOn').checked=!!c.gate;$('brNb').value=c.nb;$('brNa').value=c.na;$('brImp').value=c.imp;$('brWk').checked=!!c.wk;$('brMode').value=c.mode;
+  document.querySelectorAll('[data-brs]').forEach(el=>el.checked=!!c.ses[el.dataset.brs]);
+  $('brModel').innerHTML=BR_MODELS.map(m=>`<option value="${m[0]}">${m[1]}</option>`).join('');$('brModel').value=c.model;$('brKey').value=c.key?'••••••••'+c.key.slice(-4):'';$('brImg').checked=!!c.img;$('brAuto').checked=!!c.auto;
+  $('brCfg').addEventListener('change',e=>{const c=brCfg();c.gate=$('brGateOn').checked?1:0;c.nb=Math.max(0,+$('brNb').value||0);c.na=Math.max(0,+$('brNa').value||0);c.imp=$('brImp').value;c.wk=$('brWk').checked?1:0;c.mode=$('brMode').value;
+    document.querySelectorAll('[data-brs]').forEach(el=>c.ses[el.dataset.brs]=el.checked?1:0);brSave(c);brRender()});
+  $('brAiCfg').addEventListener('change',e=>{const c=brCfg();if(e.target.id==='brKey'){const v=$('brKey').value.trim();if(v&&!v.startsWith('••'))c.key=v;if(!v)c.key='';$('brKey').value=c.key?'••••••••'+c.key.slice(-4):''}
+    c.model=$('brModel').value;c.img=$('brImg').checked?1:0;c.auto=$('brAuto').checked?1:0;brSave(c);brRender()});
+  $('brKeyDel').onclick=()=>{const c=brCfg();c.key='';brSave(c);$('brKey').value='';brRender()};
+  $('brAsk').onclick=()=>{const X=BR.last;if(X)brAsk(X,!!(BR.ai[X.key]||brAiCache()[X.key])).then(brRender);brRender()};
+  brRenderSup();setTimeout(brRender,1200)}
+brInitUI();setInterval(()=>{if(!document.hidden)try{brRender()}catch(e){console.log('BR',e)}},5000);
+window.brInfo=()=>brCalc();window.brGate=brGate;window.brFilter=brFilter;window.brPrompt=()=>{const X=brCalc();return X&&brPrompt(X)};window.brAsk=f=>brAsk(BR.last,f);
+
 window.btTest=(d,k,o)=>btScan(d,k||'15m',{snap:true,...(o||{})},null);
 window.ocInfo=()=>ocCalc();
 setInterval(()=>{if(!document.hidden)try{ocRender()}catch(e){console.log('OC',e)}},2000);setTimeout(()=>scRun().catch(e=>console.log('SC',e)),3500);
