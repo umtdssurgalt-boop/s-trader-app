@@ -1,0 +1,26 @@
+name: Paper оролтын харьцуулалт
+
+# Нэг оролт (1-ийн цэг) vs 3 хэсэгчилсэн оролт-ыг түүхэн өгөгдөл дээр харьцуулна. Үр дүн: run-ий Summary хэсэгт.
+on:
+  workflow_dispatch:
+    inputs:
+      tfs:
+        description: 'Хүрээ (жишээ 5m,15m,30m)'
+        default: '5m,15m,30m'
+      days:
+        description: 'Хоног'
+        default: '60'
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node bot/paper-bt.js "${{ inputs.tfs || '5m,15m,30m' }}" "${{ inputs.days || '60' }}" paxg

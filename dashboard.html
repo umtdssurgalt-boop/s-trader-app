@@ -364,7 +364,7 @@ function renderOpen(O){
       <div class="prog" style="--e:${dirPos(x.en)}%">
         ${[['SL',x.sl0],['E',x.en],['TP1',x.tp1],['TP2',x.tp2],['TP3',x.tp]].map(([a,v])=>`<div class="m" style="left:${dirPos(v)}%"><span>${a}</span></div>`).join('')}
         ${pp!=null?`<div class="px" style="left:${pp}%" title="Одоогийн үнэ ${n2(px)}"></div>`:''}</div>
-      <div class="kv"><div><small>Entry</small>${n2(x.en)}</div><div><small>SL${slTag}</small>${n2(x.sl)}</div><div><small>TP1 / TP2</small>${n2(x.tp1)} / ${n2(x.tp2)}</div><div><small>TP3</small>${n2(x.tp)}</div>
+      <div class="kv"><div><small>Entry${x.legs?` · ${x.legs.length}/3 дундаж`:''}</small>${n2(x.en)}${x.legs?`<small class="mute" style="display:block">${x.legs.map(l=>({f1:'Эргэлт',f2:'Zone',f3:'1'})[l.k]+' '+n2(l.p)).join(' · ')}</small>`:''}</div><div><small>SL${slTag}</small>${n2(x.sl)}</div><div><small>TP1 / TP2</small>${n2(x.tp1)} / ${n2(x.tp2)}</div><div><small>TP3</small>${n2(x.tp)}</div>
         <div><small>Эрсдэл</small>$${n2(x.risk$)}</div><div><small>Бэлэн болсон</small>${us(x.pnl)}</div><div><small>Хөвөгч</small>${us(f)}</div><div><small>Одоо R</small>${fR(tot/(x.risk$||1))}</div></div></div>`}).join('')+'</div>';
 }
 function logRows(C){
@@ -388,7 +388,7 @@ function renderCfg(){
     ['Мэдээний шүүлтүүр',c.newsMin?`USD High ±${c.newsMin} мин`:'унтраалттай','PAPER_NEWS_MIN'],['Хугацааны хязгаар',`${c.maxBars??400} лаа`,'PAPER_MAX_BARS'],
     ['Эхлэл данс',`$${n2(P.start)}`,'PAPER_BALANCE'],['Өгөгдлийн эх үүсвэр',esc(P.src||'PAXG/USDT'),'BOT_SOURCE']];
   $('cfgBox').innerHTML=`<div class="cfg">${it.map(([a,b,k])=>`<div><small>${a}</small><b>${b}</b><br><code>${k}</code></div>`).join('')}</div>
-   <div class="note">Entry = OT-ийн "1" түвшний limit · SL = Ш0 · lot нь бүх TP хүрвэл $${c.profit??150} ашиг гарахаар тооцогдож, SL-ийн эрсдэл ${c.risk??5}%-аас хэтэрвэл багасгана · амралтын өдөр (Баасан 17:00 – Ням 18:00 NY) нээхгүй · сүүлийн 3 хоногт алгассан setup: <b>${sk}</b>. Хуурамч мөнгө — бодит арилжаа биш.</div>`;
+   <div class="note">${c.entry==='single'?'Entry = OT-ийн "1" түвшний limit':'Entry = 3 хэсэгчилсэн: pullback эргэх лаа · ⭐ Entry Zone-ийн гол · "1" түвшин (оролт бүр ашгийн ⅓, TP1 хүрвэл бөглөгдөөгүйг цуцална; Entry = дундаж)'} · SL = Ш0 · lot нь бүх TP хүрвэл $${c.profit??150} ашиг гарахаар тооцогдож, SL-ийн эрсдэл ${c.risk??5}%-аас хэтэрвэл багасгана · амралтын өдөр (Баасан 17:00 – Ням 18:00 NY) нээхгүй · сүүлийн 3 хоногт алгассан setup: <b>${sk}</b>. Хуурамч мөнгө — бодит арилжаа биш.</div>`;
 }
 function renderRuns(){
   const b=$('runBox');
@@ -533,7 +533,7 @@ function lcOverlay(){if(!LC.cs)return;LC.lines.forEach(l=>{try{LC.cs.removePrice
   M.sort((a,b)=>a.time-b.time);LC.mk.setMarkers(M);
   const T=sel||(P&&(P.open||[]).find(x=>x.tf===LC.tf));
   if(T){const L=(p,c,t,st,w=1)=>{if(p!=null&&isFinite(p))LC.lines.push(LC.cs.createPriceLine({price:p,color:c,lineWidth:w,lineStyle:st,axisLabelVisible:true,title:t}))};
-    L(T.en,'#ffd970','Entry',0,2);L(T.sl0,'#ef4d4d','SL',2,1);if(!T.tx&&T.sl!==T.sl0)L(T.sl,'#ff9f43',T.sl===T.en?'SL→BE':'SL→TP1',0,2);
+    L(T.en,'#ffd970',T.legs?'Entry (дундаж)':'Entry',0,2);if(T.legs&&T.legs.length>1)T.legs.forEach((l,i)=>L(l.p,'#c9a54a',`${i+1}: ${({f1:'Эргэлт',f2:'Zone',f3:'1'})[l.k]}`,1,1));L(T.sl0,'#ef4d4d','SL',2,1);if(!T.tx&&T.sl!==T.sl0)L(T.sl,'#ff9f43',T.sl===T.en?'SL→BE':'SL→TP1',0,2);
     L(T.tp1,'#9be3b0','TP1',2);L(T.tp2,'#5fd38d','TP2',2);L(T.tp,'#2fbf71','TP3',0,2);if(T.tx&&T.xp!=null)L(T.xp,'#c9b98a','Гарсан',1)}}
 function lcFocus(){if(!LC.chart||!LC.bars.length)return;const T=LC.sel,ts=LC.chart.timeScale(),n=LC.bars.length;
   if(!T||!(T.t>=LC.bars[0].t)){ts.setVisibleLogicalRange({from:n-140,to:n+8});return}
