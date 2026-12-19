@@ -91,6 +91,16 @@ Settings → Secrets and variables → Actions → **Variables**. Хоосон �
 | `PAPER_TFS` | ботын бүх хүрээ | Жишээ `15m,30m,1h` |
 | `PAPER_FILTERS` | — | ⏳ PR #13 (нээлттэй, merge хийгдээгүй) нэмнэ: `htf` (1ц+4ц EMA50 чиг), `kz` (killzone), `break`. 2026-12-26 хүртэл paper-ийг ажиглаад шийдэхээр тохиролцсон. Одоогийн `main` дээр байхгүй |
 
+### MT5 (OT Bridge EA — `mt5/README.md`)
+| Variable | Анхдагч | Утга |
+|---|---|---|
+| `MT5_TFS` | `15m,30m,1h` | MT5 EA-д илгээх хүрээ (`price-data/signals.csv`) |
+| `MT5_KILL` | `0` | `1` = EA бүх limit-ийг цуцалж, позицийг хаана (алсын kill-switch) |
+| `MT5_ENABLED` | асаалттай | `0` = signals.csv бичихгүй |
+| `MT5_EXP_MIN` | `20` | Бот шинэчлэхгүй бол EA захиалгыг хэдэн минутын дараа цуцлах |
+
+MT5 талын тохиргоо (EA inputs, WebRequest зөвшөөрөл `https://raw.githubusercontent.com`, DEMO данс, VPS) нь MT5 дотор хадгалагдана — `mt5/README.md`-г үз.
+
 Код дотор бас: `PAPER_WEEKEND` (Баасан 17:00 – Ням 18:00 NY шинэ арилжаагүй), `PAPER_MAX_BARS` (400 лаа) — workflow-д дамжуулдаггүй, анхдагчаар ажиллана.
 
 ---
