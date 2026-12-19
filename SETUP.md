@@ -1,0 +1,207 @@
+# S Trader — бүх тохиргооны нөөц (SETUP)
+
+> Энэ файлыг компьютер дээрээ хадгалж аваарай. Энд **нууц утга (token, key) огт бичигдээгүй** — зөвхөн нэр, хаана байгаа, яаж дахин тохируулах нь бий. Token/key-үүдээ өөрийн нууц үгийн менежер (жишээ нь Bitwarden, 1Password) эсвэл цаасан дээр тусад нь хадгална уу.
+>
+> Шинэчилсэн: 2026-12-19
+
+---
+
+## 1. Холбоосууд
+
+| Юу | Холбоос |
+|---|---|
+| 📈 Апп (S Trader) | https://umtdssurgalt-boop.github.io/s-trader-app/ |
+| 🤖 Bot Dashboard | https://umtdssurgalt-boop.github.io/s-trader-app/dashboard.html (жишээ өгөгдлөөр: `…/dashboard.html?demo`) |
+| 📦 Repo (код) | https://github.com/umtdssurgalt-boop/s-trader-app |
+| ⚙️ Actions (ботын ажиллалт) | https://github.com/umtdssurgalt-boop/s-trader-app/actions/workflows/ot-telegram-bot.yml |
+| 🔑 Secrets | https://github.com/umtdssurgalt-boop/s-trader-app/settings/secrets/actions |
+| 🧩 Variables | https://github.com/umtdssurgalt-boop/s-trader-app/settings/variables/actions |
+| 🌐 GitHub Pages тохиргоо | https://github.com/umtdssurgalt-boop/s-trader-app/settings/pages |
+| 🧪 Paper дансны файл | https://github.com/umtdssurgalt-boop/s-trader-app/blob/paper-data/paper.json |
+| 🕯 Ботын лаа (апп/dashboard уншдаг) | https://github.com/umtdssurgalt-boop/s-trader-app/blob/price-data/bars.json |
+| ⏰ cron-job.org (5 мин тутам ботыг асаана) | https://console.cron-job.org/jobs |
+| 🔐 GitHub token (PAT) | https://github.com/settings/personal-access-tokens |
+| 💬 Telegram BotFather | https://t.me/BotFather |
+| 📊 Twelve Data API key | https://twelvedata.com/account/api-keys |
+
+---
+
+## 2. Бүтэц — юу хаана байдаг вэ
+
+| Хэсэг | Хаана | Тайлбар |
+|---|---|---|
+| Апп | `index.html` (repo-ийн `main` branch) | GitHub Pages-ээр нийтлэгддэг (Settings → Pages → `main` / root) |
+| Dashboard | `dashboard.html` | Апптай ижил домэйн тул browser-ийн тохиргоо хуваалцана |
+| Утасны апп (PWA) | `manifest.webmanifest`, `sw.js`, `icon-*.png`, `apple-touch-icon.png` | Утсан дээр "Add to Home Screen" |
+| Telegram бот + paper trading | `bot/bot.js`, `bot/lib/*.js` | Аппын OT кодыг `index.html`-ээс шууд уншина |
+| Ботын хуваарь | `.github/workflows/ot-telegram-bot.yml` | GitHub Actions, cron `*/5` + гараар/cron-job.org-оор асаана |
+| Ботын төлөв (илгээсэн дохио, 1м кэш) | GitHub Actions **cache** (`ot-bot-state-*`) | Алга болвол бот өөрөө дахин эхэлнэ (хэдэн давхар мессеж ирж магадгүй) |
+| Paper данс | **`paper-data`** branch → `paper.json` | Бот commit хийнэ. Дансыг 0-ээс эхлүүлэх бол энэ branch-ийг устга |
+| Ботын лаа | **`price-data`** branch → `bars.json` | Run бүрт дарж бичигдэнэ (1м–1d) |
+| OT win-rate судалгаа | PR #13-ийн `bot/research/` (merge хийгдээгүй) | Товч үр дүн: project-ийн `research/ot-winrate.md` |
+| Бот тайлбар | `bot/README.md` | Бүх тохиргооны дэлгэрэнгүй |
+
+---
+
+## 3. GitHub Secrets (нууц) — зөвхөн НЭР
+
+Settings → Secrets and variables → Actions → **Secrets**
+
+| Нэр | Заавал уу | Юунд | Хаанаас авах |
+|---|---|---|---|
+| `TELEGRAM_BOT_TOKEN` | ✅ заавал | Telegram руу мессеж илгээх | @BotFather → `/mybots` → бот → **API Token** |
+| `TELEGRAM_CHAT_ID` | үгүй | Аль чат руу илгээх. Хоосон бол бот `/start` бичсэн чатыг өөрөө олно | Бот анх ажиллахад ID-г мессежээр илгээдэг |
+| `TWELVEDATA_KEY` | санал болгоно (одоо ашиглаж байгаа) | Бодит XAU/USD spot үнэ (TradingView-тэй ойр) | twelvedata.com → API Keys (үнэгүй, 800 хүсэлт/өдөр) |
+| `OANDA_TOKEN` | үгүй (одоо байхгүй) | OANDA v20 bid үнэ. ⚠️ OANDA Global **MT5** данс token өгдөггүй | OANDA → Manage API Access |
+
+> Secret-ийн утгыг GitHub дахин харуулдаггүй. Мартвал шинээр үүсгэж (BotFather → **Revoke current token**, Twelve Data → шинэ key) secret-ээ шинэчилнэ.
+
+**cron-job.org-д ашигладаг GitHub token (fine-grained PAT):** зөвхөн `s-trader-app` repo, **Actions: Read and write** эрхтэй. Хугацаа нь дуусвал (github.com/settings/personal-access-tokens) шинэ token үүсгээд cron-job.org дээрх `Authorization` header-ийг солино.
+
+---
+
+## 4. GitHub Variables (нууц биш тохиргоо)
+
+Settings → Secrets and variables → Actions → **Variables**. Хоосон орхивол **анхдагч** утга ажиллана. Доорх "Одоогийн" багана нь бидний ярилцаж тохиролцсон утга — GitHub дээр яг юу байгааг Variables хуудаснаас шалгаж энд бичиж аваарай.
+
+### Бот
+
+| Variable | Анхдагч (код дотор) | Одоогийн / тайлбар |
+|---|---|---|
+| `BOT_TFS` | `1m,5m,15m,30m,1h` | Шалгах хүрээ (2026-12-19 сонгосон) |
+| `BOT_EVENTS` | `start,signal,setup,entry,result` | Илгээх дохионы төрөл |
+| `BOT_PROFIT_USD` | `150` | TP3 хүрэхэд олох ашиг → lot |
+| `BOT_SOURCE` | `auto` | `auto` = Twelve Data → OANDA → Binance PAXG. Бусад: `td`, `oanda`, `xau`, `paxg` |
+| `OANDA_ENV` | автомат | `practice` / `live` |
+
+### Paper trading (хуурамч данс)
+
+| Variable | Анхдагч | Тайлбар |
+|---|---|---|
+| `PAPER_ENABLED` | асаалттай | `0` = унтраах |
+| `PAPER_BALANCE` | `10000` | Эхлэх данс ($), зөвхөн анх үүсгэхэд |
+| `PAPER_RISK_PCT` | `5` | Нэг арилжааны дээд эрсдэл — дансны **5%** |
+| `PAPER_PROFIT_USD` | `150` | TP1+TP2+TP3 бүгд хүрвэл **$150** (lot = 150 ÷ (⅔ × \|TP3−entry\| × 100), 5%-иар хязгаарлана) |
+| `PAPER_DAILY_LOSS_PCT` | `10` | Өдрийн алдагдлын хязгаар **10%** (УБ цагаар) |
+| `PAPER_NEWS_MIN` | `30` | USD High мэдээний **±30 мин** шинэ арилжаа нээхгүй, `0` = унтраах |
+| `PAPER_MAX_OPEN` | `3` | Нэг дор нээлттэй арилжаа |
+| `PAPER_MODE` | `part` | ⅓·⅓·⅓; TP1 → SL entry, TP2 → SL TP1 |
+| `PAPER_COST` | `0.3` | Spread/шимтгэл ($ үнэ) |
+| `PAPER_TFS` | ботын бүх хүрээ | Жишээ `15m,30m,1h` |
+| `PAPER_FILTERS` | — | ⏳ PR #13 (нээлттэй, merge хийгдээгүй) нэмнэ: `htf` (1ц+4ц EMA50 чиг), `kz` (killzone), `break`. 2026-12-26 хүртэл paper-ийг ажиглаад шийдэхээр тохиролцсон. Одоогийн `main` дээр байхгүй |
+
+Код дотор бас: `PAPER_WEEKEND` (Баасан 17:00 – Ням 18:00 NY шинэ арилжаагүй), `PAPER_MAX_BARS` (400 лаа) — workflow-д дамжуулдаггүй, анхдагчаар ажиллана.
+
+---
+
+## 5. Аппын тохиргоо (browser дотор хадгалагддаг)
+
+Аппын бүх товч, сонголт таны **browser-ийн localStorage**-д хадгалагддаг — GitHub дээр биш. Browser цэвэрлэх, өөр компьютер/утас ашиглахад алга болно. Тиймээс:
+
+### 💾 Нөөцлөх (Export)
+1. Аппыг нээ → дээд мөрөнд **💾 Тохиргоо** товч.
+2. **⬇️ Файл татах** → `s-trader-settings-ОН-САР-ӨДӨР.json` татагдана. Энэ файлыг SETUP.md-тэй хамт хадгал.
+3. Анхдагчаар **API key/token орохгүй** (Claude key, OANDA token, ntfy topic). Тэдгээрийг оруулах бол "API key / token-уудыг оруулах"-ыг чагтал — тэр файлыг хэнд ч бүү өг.
+
+### ⬆️ Сэргээх (Import)
+1. Шинэ browser/утсан дээр аппыг нээ → **💾 Тохиргоо** → **⬆️ Файлаас сэргээх** → JSON файлаа сонго → OK.
+2. Хуудас өөрөө дахин ачаалагдана. Key-гүй файл сэргээхэд одоо байгаа key-үүд хэвээр үлдэнэ.
+
+Dashboard (`dashboard.html`) апптай ижил хаягтай тул нэг файл хоёуланг нь хамарна.
+
+### Хадгалагддаг тохиргоонууд
+
+| Түлхүүр | Юу |
+|---|---|
+| `sTraderPip` | Pip → $ / lot тооцоо (горим `tp`, $100; OT $150) |
+| `sTraderRisk`, `sTraderType`, `sTraderChk` | Эрсдэлийн тооцоолуур, трейдерийн төрөл, арилжааны өмнөх checklist |
+| `sTraderBrain` | 🧠 Тархи: session/мэдээний шүүлтүүр (Ази off, Лондон/NY on), Claude model, (Claude key) |
+| `sTraderBT` | Backtest-ийн тохиргоо |
+| `sTraderShift`, `sTraderHtfAl` | ШИЛЖҮҮЛЭГЧ дохио, HTF/SL анхааруулга |
+| `sTraderPhone` | 📱 Утасны мэдэгдэл (горим `start`), (ntfy topic) |
+| `sTraderSrc2` | Үнийн эх үүсвэр (анхдагч `bot` = ботын Twelve Data лаа) |
+| `sTraderJournal`, `sTraderDays` | Арилжааны журнал, өдрийн төлөвлөгөө |
+| `sTraderOtLog`, `sTraderOtWk` | OT суралцах лог, 7 хоногийн тайлан |
+| `sTraderFund` | Fundamental (макро) оноо |
+| `sTraderBg`, `sTraderEnTab`, `sTraderSigMin`, `sTraderOcMini`, `sTraderScMini`, `sTraderCeleSnd`, `sTraderIosTip` | Харагдац (арын зураг, таб, жижигрүүлсэн самбар, дуу) |
+| `goldHL`, `goldNotif`, `goldNews` | H/L эвдрэлийн анхааруулга, мэдэгдэл, өөрийн нэмсэн мэдээ |
+| `sTraderOanda`, `sTraderOandaEnv` | Dashboard-ын OANDA token (нууц) |
+
+---
+
+## 6. Сэргээх — repo устсан эсвэл zip-ээс
+
+**zip/файлаас:** project-ийн `gold-app/s-trader-app.zip` эсвэл GitHub → **Code → Download ZIP**-ээр бүх код татагдана (энэ файлыг ч бас компьютер дээрээ хадгал).
+
+1. github.com → **New repository** → нэр `s-trader-app`, **Public** (GitHub Pages үнэгүй байхын тулд).
+2. **Add file → Upload files** → zip-ийн доторх бүх файлыг (`.github/` хавтас орно!) чирч оруул → Commit. (`.github` харагдахгүй бол компьютер дээр нуугдсан файлуудыг харуулах, эсвэл GitHub Desktop ашигла.)
+3. **Settings → Pages** → Source: *Deploy from a branch* → `main` / `(root)` → Save. 1–2 минутын дараа апп нээгдэнэ.
+4. **Settings → Actions → General** → *Workflow permissions* → **Read and write** (paper дансыг commit хийхэд хэрэгтэй).
+5. Доорх 7-р хэсгийн дагуу secrets, variables, cron-job.org-оо тохируул.
+6. Апп дээр **💾 Тохиргоо → Сэргээх**-ээр browser-ийн тохиргоогоо оруул.
+7. Paper данс: хуучин `paper.json` хадгалсан бол шинэ `paper-data` branch-д оруулж болно; үгүй бол бот $10,000-аас шинээр эхэлнэ.
+
+> Хэрэв repo нэр/эзэмшигч өөр болбол `index.html` ба `dashboard.html` доторх `umtdssurgalt-boop/s-trader-app` хаягийг шинэ хаягаар солих хэрэгтэй (raw.githubusercontent.com-оос paper/лаа уншдаг).
+
+---
+
+## 7. 0-ээс дахин тохируулах
+
+### 7.1 Telegram бот
+1. Telegram → **@BotFather** → `/newbot` → нэр (жишээ `S Trader OT`) → `_bot`-оор төгссөн username.
+2. Өгсөн token-ийг хуулж ав (хэнд ч бүү үзүүл).
+3. Шинэ ботоо нээгээд **`/start`** гэж бич.
+4. GitHub Secrets → `TELEGRAM_BOT_TOKEN` = token.
+
+### 7.2 Twelve Data (XAU/USD үнэ)
+1. twelvedata.com дээр үнэгүй бүртгүүл → **API Keys** → key-г хуул (32 тэмдэгт орчим, зөвхөн key — URL биш).
+2. Шалгах: browser-т `https://api.twelvedata.com/time_series?symbol=XAU/USD&interval=1min&outputsize=3&apikey=KEY` → `"values"` гарах ёстой.
+3. GitHub Secrets → `TWELVEDATA_KEY` = key.
+
+### 7.3 Variables
+4-р хэсгийн хүснэгтээс өөрчлөх хэрэгтэйгээ л нэм (жишээ `BOT_TFS` = `1m,5m,15m,30m,1h`). Бусдыг хоосон орхиход анхдагч ажиллана.
+
+### 7.4 Анх асаах
+Actions → **OT Telegram bot** → **Run workflow** → `main` → Run. Telegram-д "эхэллээ" мессеж ирвэл болсон (chat ID-г ч мөн илгээнэ).
+
+### 7.5 cron-job.org (5 мин тутам найдвартай асаах)
+GitHub-ийн өөрийн cron (`*/5`) ихэвчлэн хоцордог/алгасдаг тул cron-job.org ашиглана.
+1. **GitHub token:** github.com/settings/personal-access-tokens → **Generate new token (fine-grained)** → Repository access: *Only select* → `s-trader-app` → Permissions: **Actions → Read and write** → Generate → хуул.
+2. **cron-job.org** → бүртгүүл → **Create cronjob**:
+   - URL: `https://api.github.com/repos/umtdssurgalt-boop/s-trader-app/actions/workflows/ot-telegram-bot.yml/dispatches`
+   - Schedule: **Every 5 minutes**
+   - Advanced → Request method: **POST**
+   - Headers:
+     - `Authorization`: `Bearer ТАНЫ_TOKEN`
+     - `Accept`: `application/vnd.github+json`
+     - `X-GitHub-Api-Version`: `2022-11-28`
+     - `Content-Type`: `application/json`
+   - Request body: `{"ref":"main"}`
+3. **Test run** → хариу **204** бол зөв. Actions таб дээр шинэ run гарч ирнэ.
+
+### 7.6 Утасны апп
+Утасны browser-ээр аппыг нээ → **📱 App** → (Android) *Install* / (iPhone Safari) Share → **Add to Home Screen** → мэдэгдлийг зөвшөөр.
+
+---
+
+## 8. Хэрэгтэй үед
+
+| Асуудал | Шийдэл |
+|---|---|
+| Telegram мессеж ирэхгүй | Actions таб дээр сүүлийн run улаан эсэх → лог. Token хүчингүй бол BotFather-ээс шинэ token → secret шинэчил |
+| Run огт гарахгүй | cron-job.org job идэвхтэй эсэх, PAT хугацаа дууссан эсэх (401/403) |
+| Үнэ PAXG болчихсон | `TWELVEDATA_KEY` буруу/хязгаар хэтэрсэн (800/өдөр). Run логт "эх үүсвэр" мөрийг хар |
+| Paper дансыг 0-ээс эхлүүлэх | `paper-data` branch-ийг устга (Branches хуудас) |
+| Апп хуучин хувилбар харуулна | Хуудсыг Ctrl+Shift+R (утсан дээр апп хааж нээх) |
+| Тохиргоо алга болсон | 💾 Тохиргоо → Сэргээх (JSON файлаас) |
+
+---
+
+## 9. Хадгалах шалгах жагсаалт ✅
+
+- [ ] Энэ `SETUP.md` файл
+- [ ] Repo-ийн ZIP (GitHub → Code → Download ZIP)
+- [ ] `s-trader-settings-*.json` (апп → 💾 Тохиргоо → Файл татах)
+- [ ] `paper.json` (paper-data branch → Download raw) — paper түүхээ хадгалах бол
+- [ ] Нууц үгийн менежерт: Telegram bot token, Twelve Data key, GitHub PAT (cron-job.org), cron-job.org нэвтрэх, (Claude API key)
+- [ ] GitHub Variables хуудасны дэлгэцийн зураг (одоогийн утгууд)
