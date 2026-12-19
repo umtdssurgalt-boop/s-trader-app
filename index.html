@@ -349,6 +349,11 @@ header{background:linear-gradient(180deg,rgba(10,10,28,.78),rgba(10,10,28,.35));
     <div id="btOut"><div class="mute" style="padding:8px 0">Хүрээ, хугацаагаа сонгоод "▶ Backtest эхлүүлэх" дар. Аппын OT илрүүлэлтийг түүх дээр лаа лаагаар гүйлгэж, setup бүрийг entry = 1, SL = Ш0, TP3 = хэмжээсийн гүйцэтгэлээр арилжсан мэт тооцно.</div></div>
   </section>
 
+  <section class="panel sec" style="margin-top:16px" id="ppSec">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px"><h2>🧪 Paper trading <span class="mute" style="font-size:14px;font-weight:400">· хуурамч мөнгөөр автомат арилжаа — бот OT дохиогоор өөрөө нээж, хаана</span></h2><small class="mute" id="ppUpd">Ачаалж байна…</small></div>
+    <div id="ppOut"><div class="mute" style="padding:8px 0">Paper данс ачаалж байна…</div></div>
+  </section>
+
   <section class="panel sec" style="margin-top:16px" id="journal">
     <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;align-items:baseline">
       <h2>📒 Арилжааны тэмдэглэл <span class="mute" style="font-size:14px;font-weight:400">· өдөр бүрийн journal, энэ браузерт хадгалагдана</span></h2>
@@ -684,6 +689,7 @@ textarea.jIn{resize:vertical;min-height:56px;line-height:1.4}.jIn:focus{outline:
 .btIns{border-left:3px solid #ffd970;background:rgba(255,217,112,.07);padding:8px 12px;border-radius:8px;font-size:13px;margin:10px 0;line-height:1.55}
 .btSec table td,.btSec table th,#btSec table td,#btSec table th{font-size:13px;padding:5px 6px;white-space:nowrap;text-align:right}#btSec table td:first-child,#btSec table th:first-child{text-align:left}#btSec .up{color:var(--up)}#btSec .dn{color:var(--down)}
 #btSec .btNote{font-size:12px;color:var(--mute);margin-top:8px;line-height:1.5}
+#ppSec table td,#ppSec table th{font-size:13px;padding:5px 6px;white-space:nowrap;text-align:right}#ppSec table td:first-child,#ppSec table th:first-child{text-align:left}#ppSec .up{color:var(--up)}#ppSec .dn{color:var(--down)}#ppSec .ppNote{font-size:12px;color:var(--mute);margin-top:8px;line-height:1.5}
 .amdBar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .amdPh{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:rgba(10,10,28,.5);opacity:.7}
 .amdPh.on{opacity:1;border-color:var(--c);box-shadow:0 0 14px color-mix(in srgb,var(--c) 35%,transparent)}
@@ -3428,6 +3434,46 @@ function btRender(){const r=BT.res;if(!r)return;const c=btCfg(),usd=c.usd,T=btFi
   $('btOut').addEventListener('click',e=>{const b=e.target.closest('[data-btsnap]');if(b){const x=BT.res.trades[+b.dataset.btsnap];otSnapOpen(null,{...x,key:'bt'});return}
     if(e.target.id==='btCsv'){const T=btFilter(BT.res.trades),u=btCfg().usd,rows=[['time','tf','dir','model','entry','sl','tp3','rr','result','R','usd','bars','session'].join(',')].concat(T.map(x=>[btD(x.t),x.k,x.dir>0?'BUY':'SELL',x.mdl,x.entry.toFixed(2),x.sl.toFixed(2),x.tp.toFixed(2),x.rr0.toFixed(2),x.res,x.R.toFixed(3),(x.R*u/Math.max(0.05,x.rr0)).toFixed(2),x.bars,x.ses].join(',')));
       const A=document.createElement('a');A.href=URL.createObjectURL(new Blob([rows.join('\n')],{type:'text/csv'}));A.download=`S-Trader_backtest_OT_${BT.res.tf}.csv`;A.click()}})})();
+// ===== 🧪 Paper trading: Telegram ботын виртуал данс (paper-data branch → paper.json) =====
+(()=>{const box=document.getElementById('ppOut'),upd=document.getElementById('ppUpd');if(!box)return;
+  const URL_P='https://raw.githubusercontent.com/umtdssurgalt-boop/s-trader-app/paper-data/paper.json';
+  const TL={'1m':'1м','5m':'5м','15m':'15м','30m':'30м','1h':'1ц','4h':'4ц'},RS={tp:'🏆 TP3',sl:'⛔ SL',be:'↩️ BE',to:'⌛ Хугацаа'},MD={part:'⅓ TP1 · ⅓ TP2 · ⅓ TP3 + BE',be:'TP1 → BE, TP3 хүртэл',full:'TP3 эсвэл SL хүртэл'};
+  const n2=x=>x==null||isNaN(x)?'—':(+x).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const us=x=>`<span class="${x>=0?'up':'dn'}">${x>=0?'+':'−'}$${n2(Math.abs(x))}</span>`;
+  const dt=t=>new Date(t).toLocaleString('mn-MN',{timeZone:'Asia/Ulaanbaatar',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});
+  const isW=x=>x.R>0.1,isL=x=>!isW(x)&&(x.res==='sl'||x.R<-0.1);
+  let P=null,err='';
+  const livePx=()=>{try{return typeof last!=='undefined'&&last&&last.P?last.P:null}catch(e){return null}};
+  function eqSvg(P){const pts=[[P.created||(P.eq[0]||[Date.now()])[0],P.start],...P.eq];if(pts.length<2)return'<div class="mute" style="padding:18px 0;text-align:center">Хаагдсан арилжаа гарахаар данс өсөлтийн график энд харагдана.</div>';
+    const W=900,H=160,ys=pts.map(p=>p[1]),lo=Math.min(...ys),hi=Math.max(...ys),sp=Math.max(1,hi-lo),X=i=>8+i*(W-16)/(pts.length-1),Y=v=>H-10-(v-lo)/sp*(H-20);
+    const d=pts.map((p,i)=>`${i?'L':'M'}${X(i).toFixed(1)},${Y(p[1]).toFixed(1)}`).join(''),up=pts[pts.length-1][1]>=P.start,c=up?'var(--up)':'var(--down)';
+    return `<div class="mute" style="font-size:11px;display:flex;justify-content:space-between"><span>Данс өсөлт · дээд $${n2(hi)} · доод $${n2(lo)}</span><span>тасархай шугам = эхлэл $${n2(P.start)}</span></div><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="width:100%;height:160px;display:block"><line x1="0" x2="${W}" y1="${Y(P.start)}" y2="${Y(P.start)}" stroke="rgba(255,255,255,.18)" stroke-dasharray="4 4"/><path d="${d}L${X(pts.length-1)},${H}L${X(0)},${H}Z" fill="${c}" opacity=".12"/><path d="${d}" fill="none" stroke="${c}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`}
+  function render(){if(!P){box.innerHTML=`<div class="mute" style="padding:8px 0">${err||'Paper данс хараахан үүсээгүй байна.'} Бот (GitHub Actions) анхны OT entry-д арилжаа нээмэгц энд харагдана. <a href="https://github.com/umtdssurgalt-boop/s-trader-app/blob/main/bot/README.md#paper-trading" target="_blank" rel="noopener">Тохиргоо</a></div>`;return}
+    const C=P.closed||[],O=P.open||[],N=C.length,w=C.filter(isW).length,l=C.filter(isL).length,gw=C.filter(x=>x.pnl>0).reduce((s,x)=>s+x.pnl,0),gl=-C.filter(x=>x.pnl<0).reduce((s,x)=>s+x.pnl,0);
+    let pk=P.start,dd=0;(P.eq||[]).forEach(([,b])=>{pk=Math.max(pk,b);dd=Math.max(dd,(pk-b)/pk)});
+    const px=livePx(),fl=x=>px?x.lot*x.rem*(px-x.en)*x.dir*100:0,flo=O.reduce((s,x)=>s+fl(x),0),eq=P.bal+flo;
+    const tk=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Ulaanbaatar'}).format(Date.now()),D=(P.days||{})[tk];
+    const cf=P.cfg||{},tiles=[['Данс (balance)','$'+n2(P.bal),`эхлэл $${n2(P.start)} · ${us(P.bal-P.start)} (${((P.bal/P.start-1)*100).toFixed(2)}%)`],['Equity (нээлттэйг оруулбал)',px?'$'+n2(eq):'—',O.length?`нээлттэй ${O.length} · ${us(flo)}`:'нээлттэй арилжаа алга'],
+      ['Өнөөдөр (УБ)',D?us(D.pnl):'$0.00',D?`нээсэн ${D.n} · ✅${D.w} ⛔${D.l} ↩️${D.be}`:'арилжаа алга'],['Win rate',N?Math.round(w/N*100)+'%':'—',`${N} арилжаа · ✅${w} ⛔${l} ↩️${N-w-l}`],
+      ['Profit factor',N?(gl?(gw/gl).toFixed(2):'∞'):'—',N?`дундаж ${(C.reduce((s,x)=>s+x.R,0)/N).toFixed(2)}R / арилжаа`:''],['Max drawdown',(dd*100).toFixed(1)+'%',`эрсдэл ${cf.risk||1}% · өдрийн хязгаар −${cf.daily||3}%`]];
+    const ev=x=>(x.ev||[]).filter(e=>e.k==='tp1'||e.k==='tp2').map(e=>e.k.toUpperCase()+' ✓').join(' ');
+    const days=Object.keys(P.days||{}).sort().slice(-10).reverse();
+    box.innerHTML=`<div class="jStats">${tiles.map(t=>`<div><small>${t[0]}</small><b>${t[1]}</b><small>${t[2]}</small></div>`).join('')}</div>
+     <div style="margin:8px 0 4px">${eqSvg(P)}</div>
+     <h3 class="ph3">Нээлттэй арилжаа (${O.length}/${cf.maxOpen||3})</h3>
+     ${O.length?`<div style="overflow:auto"><table class="jTab"><tr><th>Нээсэн</th><th>Хүрээ</th><th>Чиглэл</th><th>Загвар</th><th>Entry</th><th>SL</th><th>TP1</th><th>TP2</th><th>TP3</th><th>Lot</th><th>Үлдсэн</th><th>Явц</th><th>Одоо P/L</th></tr>
+       ${O.map(x=>`<tr><td>${dt(x.t)}</td><td>${TL[x.tf]||x.tf}</td><td class="${x.dir>0?'up':'dn'}">${x.dir>0?'▲ BUY':'▼ SELL'}</td><td>${x.mdl||'—'}</td><td>${n2(x.en)}</td><td>${n2(x.sl)}${x.sl===x.en?' (BE)':''}</td><td>${n2(x.tp1)}</td><td>${n2(x.tp2)}</td><td>${n2(x.tp)}</td><td>${x.lot.toFixed(2)}</td><td>${Math.round(x.rem*100)}%</td><td>${ev(x)||'—'}</td><td>${px?us(x.pnl+fl(x)):us(x.pnl)}</td></tr>`).join('')}</table></div>`:'<div class="mute" style="padding:4px 0 8px">Одоогоор нээлттэй арилжаа алга — бот дараагийн OT entry-г хүлээж байна.</div>'}
+     <div class="btGrid"><div><h3 class="ph3">Өдөр тутмын үр дүн</h3>${days.length?`<table class="jTab"><tr><th>Өдөр</th><th>Нээсэн</th><th>✅</th><th>⛔</th><th>↩️</th><th>P/L</th></tr>${days.map(k=>{const d=P.days[k];return`<tr><td>${k}</td><td>${d.n}</td><td>${d.w}</td><td>${d.l}</td><td>${d.be}</td><td>${us(d.pnl)}</td></tr>`}).join('')}</table>`:'<div class="mute">—</div>'}</div>
+     <div><h3 class="ph3">Хүрээ тус бүрээр</h3>${(()=>{const ks=[...new Set(C.map(x=>x.tf))];return ks.length?`<table class="jTab"><tr><th>Хүрээ</th><th>Арилжаа</th><th>Win</th><th>Нийт R</th><th>$</th></tr>${ks.map(k=>{const T=C.filter(x=>x.tf===k);return`<tr><td>${TL[k]||k}</td><td>${T.length}</td><td>${Math.round(T.filter(isW).length/T.length*100)}%</td><td>${T.reduce((s,x)=>s+x.R,0).toFixed(1)}R</td><td>${us(T.reduce((s,x)=>s+x.pnl,0))}</td></tr>`}).join('')}</table>`:'<div class="mute">—</div>'})()}</div></div>
+     <h3 class="ph3">Арилжааны журнал (сүүлийн ${Math.min(40,N)}/${N})</h3>
+     ${N?`<div style="max-height:360px;overflow:auto"><table class="jTab"><tr><th>Нээсэн</th><th>Хаасан</th><th>Хүрээ</th><th>Чиглэл</th><th>Загвар</th><th>Entry</th><th>Гарсан</th><th>Lot</th><th>Явц</th><th>Үр дүн</th><th>R</th><th>$</th></tr>
+       ${C.slice(-40).reverse().map(x=>`<tr><td>${dt(x.t)}</td><td>${dt(x.tx)}</td><td>${TL[x.tf]||x.tf}</td><td class="${x.dir>0?'up':'dn'}">${x.dir>0?'▲ BUY':'▼ SELL'}</td><td>${x.mdl||'—'}</td><td>${n2(x.en)}</td><td>${n2(x.xp)}</td><td>${x.lot.toFixed(2)}</td><td>${ev(x)||'—'}</td><td class="${isW(x)?'up':isL(x)?'dn':''}">${RS[x.res]||x.res}</td><td>${x.R>=0?'+':''}${x.R.toFixed(2)}</td><td>${us(x.pnl)}</td></tr>`).join('')}</table></div>`:'<div class="mute" style="padding:4px 0">Хаагдсан арилжаа хараахан алга.</div>'}
+     <div class="ppNote">Дүрэм: OT entry (1-ийн limit) идэвхжмэгц бот виртуал арилжаа нээнэ · SL = Ш0 · lot = данс × ${cf.risk||1}% ÷ (|entry − SL| × 100) · удирдлага: ${MD[cf.mode]||MD.part} · spread/шимтгэл $${cf.cost??0.3} · нэг дор ≤${cf.maxOpen||3} арилжаа · өдрийн алдагдал −${cf.daily||3}% хүрвэл тэр өдөр зогсоно · амралтын өдөр нээхгүй. Бот ${P.src||'PAXG/USDT'} үнээр ажилладаг тул аппын XAU үнээс бага зэрэг зөрж болно. Хуурамч мөнгө — бодит арилжаа биш.</div>`}
+  async function load(){try{const r=await fetch(URL_P+'?t='+Math.floor(Date.now()/6e4),{cache:'no-store'});if(r.status===404){P=null;err='Paper данс хараахан үүсээгүй байна.'}else if(!r.ok)throw new Error('HTTP '+r.status);else{P=await r.json();err=''}
+      upd.textContent=P?`Бот шинэчилсэн: ${P.hb?dt(P.hb):'—'} · ${(P.open||[]).length} нээлттэй · ${(P.closed||[]).length} хаагдсан`:'Хүлээж байна';}
+    catch(e){err='Paper данс ачаалж чадсангүй ('+e.message+').';upd.textContent='⚠️ '+e.message}render()}
+  load();setInterval(load,6e4);setInterval(()=>{if(P&&(P.open||[]).length)render()},5e3);
+  window.ppInfo=()=>P;window.ppSet=x=>{P=x;render()};})();
 // ===== 🧠 Шинжилгээний тархи: MTF confluence оноо + session/мэдээний шүүлтүүр + AI тайлбар =====
 const BR={sup:[],ai:{},busy:false,last:null,akey:''};
 const BR_SES=[['asia','Ази',19*60,2*60],['lon','Лондон',2*60,7*60],['nyam','NY AM',7*60,12*60],['nypm','NY PM',12*60,17*60]];

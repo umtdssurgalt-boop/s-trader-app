@@ -10,6 +10,7 @@ const fs = require('fs');
 const path = require('path');
 const { loadCore } = require('./lib/core');
 const C = loadCore();
+const PAPER = require('./lib/paper');
 
 const ENV = process.env;
 const TOKEN = (ENV.TELEGRAM_BOT_TOKEN || '').trim().replace(/^['"]|['"]$/g, '').replace(/^bot(?=\d)/i, '').replace(/^.*api\.telegram\.org\/bot/i, '').split('/')[0].trim();
@@ -20,6 +21,8 @@ const USD = +ENV.BOT_PROFIT_USD || 150;            // TP3 хүрэхэд оло�
 const SRC = (ENV.BOT_SOURCE || 'auto').trim();      // auto | xau | paxg
 const APP = ENV.BOT_APP_URL || 'https://umtdssurgalt-boop.github.io/s-trader-app/';
 const STATE_FILE = ENV.STATE_FILE || path.join(__dirname, 'state.json');
+const PCFG = PAPER.cfgFrom(ENV);
+const PAPER_FILE = ENV.PAPER_FILE || path.join(__dirname, 'paper.json');
 const TFL = { '1m': '1м', '5m': '5м', '15m': '15м', '30m': '30м', '1h': '1ц', '4h': '4ц' };
 
 const SOURCES = {
@@ -147,11 +150,14 @@ async function btLine(d, tf) {
 
 async function once(S, first) {
   let sent = 0;
+  const P = PCFG.on ? PAPER.load(PAPER_FILE, PCFG) : null, pmsg = [];
+  let lastPx = null;
   for (const tf of TFS) {
     let d;
     try { d = await klines(tf) } catch (e) { log('⚠️', tf, e.message); continue }
+    if (P) try { pmsg.push(...PAPER.step(C, P, PCFG, d, tf, Date.now())); lastPx = d[d.length - 1].c } catch (e) { log('paper алдаа:', tf, e.message) }
     const ms = C.TFMS[tf], win = Math.max(3 * ms, 40 * 6e4), now = Date.now();
-    const evs = analyse(d, tf).filter(e => EVENTS.has(e.type));
+    const evs = TOKEN ? analyse(d, tf).filter(e => EVENTS.has(e.type)) : [];
     let bt = null;
     for (const e of evs) {
       if (S.sent[e.key]) continue;
@@ -165,13 +171,29 @@ async function once(S, first) {
       try { await send(text); S.sent[e.key] = now; sent++; log('➜', e.key); if (e.type === 'entry') (S.lots = S.lots || {})[e.id] = e.lot } catch (er) { log('Telegram алдаа:', er.message) }
     }
   }
+  if (P) {
+    const now = Date.now(), sum = PAPER.dailySummary(P, now);
+    if (sum) pmsg.push(sum);
+    PAPER.prune(P, now);
+    if (!P.hb || now - P.hb > 36e5) { P.hb = now; P.src = SOURCES[SRC_OK] ? SOURCES[SRC_OK].nm : ''; if (lastPx) P.px = lastPx } // цагт нэг удаа "амьд" тэмдэг
+    for (const m of pmsg) {
+      const text = `${m}\n<i>Хуурамч мөнгө · ${esc(SOURCES[SRC_OK] ? SOURCES[SRC_OK].nm : '')}</i> · <a href="${APP}#ppSec">Paper данс</a>`;
+      if (!TOKEN || !CHAT) { log('[paper]', m.replace(/<[^>]+>/g, '')); continue }
+      try { await send(text); sent++ } catch (er) { log('Telegram алдаа (paper):', er.message) }
+    }
+    try { if (PAPER.save(PAPER_FILE, P)) log('paper.json шинэчлэгдлээ · данс $' + P.bal) } catch (e) { log('paper.json хадгалж чадсангүй:', e.message) }
+  }
   return sent;
 }
 
 async function main() {
   const arg = process.argv[2] || '';
-  if (!TOKEN) { log('TELEGRAM_BOT_TOKEN тохируулаагүй — bot/README.md-г үзнэ үү. (алгаслаа)'); return }
   const S = loadState();
+  if (!TOKEN) {
+    log('TELEGRAM_BOT_TOKEN тохируулаагүй — bot/README.md-г үзнэ үү.');
+    if (PCFG.on && !arg) { await once({ sent: {}, lastRun: 1 }, false); log('Зөвхөн paper trading ажиллалаа (Telegram-гүй).') }
+    return;
+  }
   if (arg === '--chatid') {
     const up = await tg('getUpdates', { limit: 50 });
     const seen = new Map();
@@ -199,4 +221,4 @@ async function main() {
   log(`Дууслаа · ${n} мессеж · эх үүсвэр ${SRC_OK || '—'}`);
 }
 if (require.main === module) main().catch(e => { console.error(e); process.exitCode = 1 });
-module.exports = { analyse, once, btLine };
+module.exports = { analyse, once, btLine, main };

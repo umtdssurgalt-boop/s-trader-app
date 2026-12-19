@@ -12,7 +12,7 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: read
+  contents: write   # paper trading-ийн данс (paper.json)-ыг `paper-data` branch руу commit хийнэ
 
 jobs:
   signal:
@@ -29,7 +29,17 @@ jobs:
           path: bot/state.json
           key: ot-bot-state-${{ github.run_id }}
           restore-keys: ot-bot-state-
-      - name: OT дохио шалгах
+      - name: Paper данс ачаалах (paper-data branch)
+        run: |
+          if git ls-remote --exit-code --heads origin paper-data >/dev/null; then
+            git fetch --depth=1 origin paper-data
+            git worktree add paper-data FETCH_HEAD
+          else
+            git worktree add --detach paper-data
+            git -C paper-data checkout --orphan paper-data
+            git -C paper-data rm -rfq .
+          fi
+      - name: OT дохио шалгах + paper trading
         run: node bot/bot.js
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -38,6 +48,25 @@ jobs:
           BOT_EVENTS: ${{ vars.BOT_EVENTS }}
           BOT_PROFIT_USD: ${{ vars.BOT_PROFIT_USD }}
           BOT_SOURCE: ${{ vars.BOT_SOURCE }}
+          PAPER_FILE: ${{ github.workspace }}/paper-data/paper.json
+          PAPER_ENABLED: ${{ vars.PAPER_ENABLED }}
+          PAPER_BALANCE: ${{ vars.PAPER_BALANCE }}
+          PAPER_RISK_PCT: ${{ vars.PAPER_RISK_PCT }}
+          PAPER_DAILY_LOSS_PCT: ${{ vars.PAPER_DAILY_LOSS_PCT }}
+          PAPER_MAX_OPEN: ${{ vars.PAPER_MAX_OPEN }}
+          PAPER_MODE: ${{ vars.PAPER_MODE }}
+          PAPER_COST: ${{ vars.PAPER_COST }}
+          PAPER_TFS: ${{ vars.PAPER_TFS }}
+      - name: Paper данс хадгалах (commit → paper-data)
+        if: always()
+        run: |
+          cd paper-data
+          [ -f paper.json ] || exit 0
+          git add paper.json
+          git diff --cached --quiet && { echo "Өөрчлөлтгүй"; exit 0; }
+          git -c user.name="S Trader bot" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "paper: $(node -e "const p=require('./paper.json');console.log('данс \$'+p.bal+' · нээлттэй '+p.open.length)")"
+          for i in 1 2 3; do git push -q origin HEAD:paper-data && exit 0; sleep $((i*5)); done
+          exit 1
       - name: Төлөв хадгалах
         if: always() && hashFiles('bot/state.json') != ''
         uses: actions/cache/save@v4
