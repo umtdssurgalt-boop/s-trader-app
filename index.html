@@ -195,8 +195,8 @@ header{background:linear-gradient(180deg,rgba(10,10,28,.78),rgba(10,10,28,.35));
   </section>
 
   <section class="panel sec" id="scSec" style="margin-top:16px">
-    <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px"><h2>⚡ Scalp чиглэлийн таамаг <span class="mute" style="font-size:15px;font-weight:500">· 1м · 5м · 15м · 30м · 1ц · OT нөхцөлд нийцүүлсэн богино хугацааны таамаг</span></h2><small class="mute" id="scUpd">Ачаалж байна…</small></div>
-    <div class="scGrid"><div id="scMain" class="fdMain"><div class="mute">1м–1ц өгөгдөл ачаалж байна…</div></div><div id="scPlan" class="scTf"></div></div><div class="scTfs" id="scTfs"></div>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px"><h2>⚡ Scalp чиглэлийн таамаг <span class="mute" style="font-size:15px;font-weight:500">· 1м · 5м · 15м · 30м · 1ц · 4ц · 1өд · OT нөхцөлд нийцүүлсэн богино хугацааны таамаг</span></h2><small class="mute" id="scUpd">Ачаалж байна…</small></div>
+    <div class="scGrid"><div id="scMain" class="fdMain"><div class="mute">1м–1өдөр өгөгдөл ачаалж байна…</div></div><div id="scPlan" class="scTf"></div></div><div class="scTfs" id="scTfs"></div>
   </section>
   <section class="panel sec" id="daySec" style="margin-top:16px">
     <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px"><h2>📅 Өнөөдрийн чиглэл <span class="mute" style="font-size:15px;font-weight:500">· Daily bias — зөвхөн өнөөдрийн арилжааны өдөр</span></h2><small class="mute" id="dyUpd"></small></div>
@@ -432,8 +432,8 @@ td:last-child,th:last-child{text-align:right}
 .zl .cur{border-color:var(--gold);color:var(--gold2);font-weight:600}
 
 .scGrid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:14px;margin-top:12px;align-items:start}
-.scTfs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-top:14px;align-items:start}
-@media(max-width:1500px){.scTfs{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:900px){.scGrid,.scTfs{grid-template-columns:minmax(0,1fr)}}
+.scTfs{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-top:14px;align-items:start}
+@media(max-width:900px){.scGrid,.scTfs{grid-template-columns:minmax(0,1fr)}}
 .scTfs .scTf{padding:12px}.scTfs .scHz{grid-template-columns:repeat(2,minmax(0,1fr))}
 .scTf{border-radius:14px;padding:14px 16px;background:rgba(20,16,44,.55);border:1px solid rgba(170,160,255,.22);font-size:13px}
 .scTf h3{margin:0 0 8px;font-size:15px;color:#d9c4ff;display:flex;justify-content:space-between;align-items:baseline}
@@ -447,6 +447,10 @@ td:last-child,th:last-child{text-align:right}
 .scTf details summary{cursor:pointer;color:#c9a6ff;margin-top:8px;font-size:12.5px}
 .scLv{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}.scLv div{padding:6px 8px;border-radius:8px;background:rgba(255,255,255,.04)}.scLv small{display:block;color:var(--mute);font-size:11px}
 #scMini{position:fixed;right:12px;bottom:12px;z-index:49;background:rgba(18,16,40,.93);border:1px solid rgba(201,166,255,.45);border-radius:12px;padding:7px 10px;font-size:12px;box-shadow:0 0 18px rgba(140,90,255,.35);cursor:pointer;display:flex;gap:10px;align-items:center;backdrop-filter:blur(6px)}
+#otCtx{position:fixed;right:12px;bottom:60px;z-index:49;width:330px;max-width:calc(100vw - 24px);background:rgba(18,16,40,.94);border:1px solid rgba(255,217,112,.45);border-radius:12px;padding:8px 11px;font-size:12px;box-shadow:0 0 18px rgba(255,200,90,.22);cursor:pointer;backdrop-filter:blur(6px)}
+#otCtx .hd{display:flex;gap:8px;align-items:center}#otCtx .hd>span:first-child{flex:1}#otCtx .sc{font-size:15px}#otCtx .x{opacity:.6;padding-left:4px}#otCtx.min .det{display:none}
+#otCtx .rw{display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:6px;align-items:center;padding:4px 0;border-top:1px solid rgba(255,255,255,.07)}#otCtx .rw:first-child{margin-top:6px}#otCtx .rw i{font-style:normal;font-weight:800}
+#otCtx .rw small{display:block;color:var(--mute);font-size:10.5px}#otCtx .ft{display:flex;justify-content:space-between;gap:6px;margin-top:5px;padding-top:5px;border-top:1px solid rgba(255,255,255,.1)}
 #scMini b{font-size:13px}#scMini .x{opacity:.6;padding-left:4px}#scMini.min .det{display:none}
 .dyGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.15fr);gap:16px;margin-top:12px;align-items:start}
 @media(max-width:1100px){.dyGrid{grid-template-columns:minmax(0,1fr)}}
@@ -3143,7 +3147,7 @@ function scCal(d,S){const st=Math.max(60,S.n-260),X=[];for(let i=st;i<S.n-1;i++)
   return[1,3,5,10].map(h=>{let sxy=0,sxx=0,ok=0,tot=0;for(const[i,x]of X){if(i+h>=S.n)continue;const mv=S.c[i+h]-S.c[i];if(!mv)continue;sxy+=x*(mv>0?0.5:-0.5);sxx+=x*x;if(Math.abs(x)>=0.03){tot++;if(Math.sign(x)===Math.sign(mv))ok++}}
     const kf=sxx?Math.max(0,Math.min(3,sxy/sxx)):1;return{h,k:0.5*kf+0.5,kf,acc:tot?ok/tot:null,n:tot}})}
 function scTF(k,d){if(!d||d.length<80)return null;const S=scSer(d),i=S.n-1,P=S.c[i],atr=S.A[i]||1,F=scF(d,S,i),x=scAgg(F)-0.5,cal=scCal(d,S),C=[],cadd=(n,p,w,t)=>{if(p==null||isNaN(p))return;C.push({n,p:scCl(p),w,t})};
-  ({'1m':[['5m',0.9],['15m',0.6]],'5m':[['15m',0.9],['1h',0.6]],'15m':[['1h',0.9],['4h',0.6]],'30m':[['1h',0.7],['4h',0.8]],'1h':[['4h',0.9],['1d',0.6]]}[k]||[]).forEach(([q,w])=>{const a=q===tf?last:MTFA[q];if(a&&a.score!=null)cadd(`Дээд хүрээ ${TFS[q].l}`,0.5+(sigP(a.score)-0.5)*0.6,w,`оноо ${a.score>0?'+':''}${a.score.toFixed(0)}`)});
+  ({'1m':[['5m',0.9],['15m',0.6]],'5m':[['15m',0.9],['1h',0.6]],'15m':[['1h',0.9],['4h',0.6]],'30m':[['1h',0.7],['4h',0.8]],'1h':[['4h',0.9],['1d',0.6]],'4h':[['1d',0.9]]}[k]||[]).forEach(([q,w])=>{const a=q===tf?last:MTFA[q];if(a&&a.score!=null)cadd(`Дээд хүрээ ${TFS[q].l}`,0.5+(sigP(a.score)-0.5)*0.6,w,`оноо ${a.score>0?'+':''}${a.score.toFixed(0)}`)});
   const a=k===tf?last:MTFA[k];let O=null,ot=null;try{O=a?otOf(a,k):null}catch(e){}
   if(O&&!O.inv&&!O.missed&&!O.res){const s=O.dir,bs=s>0?'BUY':'SELL';
     if(O.trig!=null){const pr=(P-O.entry)/((O.tp-O.entry)||1);if(pr>=0.85){ot={st:'near',dir:s,pr,O,t:`${bs} OT идэвхтэй — TP-д ${(pr*100).toFixed(0)}% хүрсэн, ашиг хамгаал`};cadd('OT нөхцөл',0.5+0.05*s,1.2,ot.t)}
@@ -3154,7 +3158,7 @@ function scTF(k,d){if(!d||d.length<80)return null;const S=scSer(d),i=S.n-1,P=S.c
   const sc={1:0.6,3:1,5:1.1,10:1.25},hz=cal.map(c=>({h:c.h,min:c.h*(SC_MIN[k]||1),p:scCl(scSg(scLg(scCl(0.5+c.k*x))+z*sc[c.h])),acc:c.acc,n:c.n,rg:atr*Math.sqrt(c.h)*0.85}));
   const pv=scPiv(d,i,80),up=pv.H.filter(v=>v>P).sort((a,b)=>a-b)[0]??P+1.5*atr,dn=pv.L.filter(v=>v<P).sort((a,b)=>b-a)[0]??P-1.5*atr;
   return{k,F,C,hz,p:hz[1].p,raw:0.5+x,p3,z,atr,P,ot,O,up,dn,acc:cal[1],t:d[i].t}}
-const SC_K=['1m','5m','15m','30m','1h'],SC_MIN={'1m':1,'5m':5,'15m':15,'30m':30,'1h':60},SC_W={'1m':0.3,'5m':0.3,'15m':0.2,'30m':0.1,'1h':0.1};
+const SC_K=['1m','5m','15m','30m','1h','4h','1d'],SC_MIN={'1m':1,'5m':5,'15m':15,'30m':30,'1h':60,'4h':240,'1d':1440},SC_W={'1m':0.25,'5m':0.25,'15m':0.15,'30m':0.1,'1h':0.1,'4h':0.09,'1d':0.06},SC_L={'1m':'1м','5m':'5м','15m':'15м','30m':'30м','1h':'1ц','4h':'4ц','1d':'1өд'};
 async function scRun(){const ks=SC_K;await Promise.all(ks.map(async k=>{let d=null;try{d=(tf===k&&last&&last.d&&last.d.length>=80)?last.d:(k!=='1m'&&k!=='5m'&&MTFA[k]&&MTFA[k].d&&MTFA[k].d.length>=80)?MTFA[k].d:await load(k,300)}catch(e){d=MTFA[k]?.d||null}try{const R=scTF(k,d);if(R)SC.R[k]=R}catch(e){console.log('SC',k,e)}}));SC.upd=Date.now();scRender()}
 function scAll(){const A=SC.R['1m'],B=SC.R['5m'],RS=SC_K.map(k=>SC.R[k]).filter(Boolean);if(!RS.length)return null;const L=RS.map(r=>[r,SC_W[r.k]]),W=L.reduce((t,x)=>t+x[1],0),p=L.reduce((t,x)=>t+x[0].p*x[1],0)/W,dir=p>=0.5?1:-1,
     nAg=RS.filter(r=>Math.sign(r.p-0.5)===dir).length,agree=nAg>=Math.ceil(RS.length*0.6)&&(!A||!B||Math.sign(A.p-0.5)===Math.sign(B.p-0.5)),ny=nyParts(new Date()),hr=ny.h,kz=(hr>=2&&hr<5)?'London killzone':(hr>=7&&hr<11)?'NY killzone':null,asia=hr>=19||hr<2,
@@ -3167,9 +3171,9 @@ function scPlan(X){const B=X.B||X.A||X.RS[0],P=B.P,atr=B.atr,d=X.dir;if(!X.st)re
   const liq=d>0?B.up:B.dn,tp1=P+d*ds,tp2=(liq-P)*d>ds*1.2?liq:P+d*ds*2;return{src:'Micro бүтэц (5м)',e:P,sl,tp1,tp2,ot:0}}
 function scRender(){if(!document.getElementById('scMain'))return;const X=scAll();if(!X)return;const pc=v=>(v*100).toFixed(0)+'%',cu=v=>v>=0.55?'var(--up)':v<=0.45?'var(--down)':'var(--flat)',ar=v=>Math.abs(v-0.5)<0.02?'◆':v>0.5?'▲':'▼';
   const [vt,vc]=X.st>0?[X.p>=0.64?'▲ Scalp BUY (хүчтэй)':'▲ Scalp BUY','var(--up)']:X.st<0?[X.p<=0.36?'▼ Scalp SELL (хүчтэй)':'▼ Scalp SELL','var(--down)']:['◆ Тодорхойгүй — хүлээ','var(--flat)'],cf=X.conf>=0.6?['өндөр','var(--up)']:X.conf>=0.35?['дунд','#ffd970']:['бага','#ff9b9b'];
-  const pend=X.ots.find(r=>r.ot.st==='pend'),otMsg=X.otAl===true?`<span style="color:var(--up)">✓ Идэвхтэй OT-тэй ижил чиглэл — OT арилжааг дэмжиж байна.</span>`:X.otAl===false?`<span style="color:#ff9b9b">⚠ Идэвхтэй OT-ийн эсрэг чиглэл — шинэ scalp хийхгүй, OT байрлалаа хамгаал (SL / BE).</span>`:pend?`<span style="color:#ffd970">⏳ ${pend.ot.dir>0?'BUY':'SELL'} OT хүлээгдэж байна (${TFS[pend.k].l}) — ${(pend.ot.dir>0)===(X.dir>0)?'чиглэл OT-тэй ижил, гэхдээ эхлээд 1 цэг хүртэл pullback хүлээ.':'одоогийн богино хөдөлгөөн бол 1 цэг рүү очих pullback. 1-д хүрэхэд OT entry.'}</span>`:'<span class="mute">1м–1ц дээр идэвхтэй OT алга — зөвхөн scalp таамаг.</span>';
+  const pend=X.ots.find(r=>r.ot.st==='pend'),otMsg=X.otAl===true?`<span style="color:var(--up)">✓ Идэвхтэй OT-тэй ижил чиглэл — OT арилжааг дэмжиж байна.</span>`:X.otAl===false?`<span style="color:#ff9b9b">⚠ Идэвхтэй OT-ийн эсрэг чиглэл — шинэ scalp хийхгүй, OT байрлалаа хамгаал (SL / BE).</span>`:pend?`<span style="color:#ffd970">⏳ ${pend.ot.dir>0?'BUY':'SELL'} OT хүлээгдэж байна (${TFS[pend.k].l}) — ${(pend.ot.dir>0)===(X.dir>0)?'чиглэл OT-тэй ижил, гэхдээ эхлээд 1 цэг хүртэл pullback хүлээ.':'одоогийн богино хөдөлгөөн бол 1 цэг рүү очих pullback. 1-д хүрэхэд OT entry.'}</span>`:'<span class="mute">1м–1өдөр дээр идэвхтэй OT алга — зөвхөн scalp таамаг.</span>';
   $('scUpd').textContent=`Шинэчилсэн ${new Date(SC.upd).toLocaleTimeString('mn-MN')} · 15 сек тутам`;
-  $('scMain').innerHTML=`<div class="mute" style="font-size:12px;letter-spacing:.06em">НЭГДСЭН ЧИГЛЭЛ (1м 30% · 5м 30% · 15м 20% · 30м 10% · 1ц 10%)</div><div class="big" style="color:${vc}">${vt}</div>
+  $('scMain').innerHTML=`<div class="mute" style="font-size:12px;letter-spacing:.06em">НЭГДСЭН ЧИГЛЭЛ (${SC_K.map(k=>SC_L[k]+' '+Math.round(SC_W[k]*100)+'%').join(' · ')})</div><div class="big" style="color:${vc}">${vt}</div>
     <div class="scBar"><i style="width:${pc(X.p)}"></i><span class="u">▲ Өсөх ${pc(X.p)}</span><span class="d">Буурах ${pc(1-X.p)} ▼</span></div>
     <div style="font-size:13px">Итгэл <b style="color:${cf[1]}">${cf[0]}</b> <span class="mute">(${pc(X.conf)})</span> · <b style="color:${X.agree?'var(--up)':'#ffd970'}">${X.nAg}/${X.RS.length} хүрээ ижил чиглэл</b> · ${X.kz?`<b style="color:#ffd970">${X.kz}</b> — хөдөлгөөн хүчтэй`:X.asia?'Ази сешн — хөдөлгөөн сул, range':'Killzone-оос гадуур'}</div>
     <div class="scOt">${otMsg}</div>
@@ -3177,7 +3181,7 @@ function scRender(){if(!document.getElementById('scMain'))return;const X=scAll()
   const card=R=>{if(!R)return'<div class="mute">Өгөгдөл ачаалж байна…</div>';const rows=L=>L.map(x=>`<div class="fdRow" style="grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) 46px"><div class="nm">${x.n}<small>${x.t}</small></div><div class="fdBar"><i style="left:${x.p>=0.5?50:50-(0.5-x.p)*100}%;width:${Math.abs(x.p-0.5)*100}%;background:${cu(x.p)}"></i></div><b style="color:${cu(x.p)};text-align:right">${ar(x.p)}${pc(x.p>=0.5?x.p:1-x.p)}</b></div>`).join('');
     return`<h3><span>${TFS[R.k].l}</span><b style="color:${cu(R.p)}">${ar(R.p)} ${pc(R.p>=0.5?R.p:1-R.p)}</b></h3>
     <div class="scBar" style="height:20px"><i style="width:${pc(R.p)}"></i><span class="u" style="top:2px;font-size:12px">▲ ${pc(R.p)}</span><span class="d" style="top:2px;font-size:12px">${pc(1-R.p)} ▼</span></div>
-    <div class="scHz">${R.hz.map(h=>`<div><small>${h.h} лаа · ${h.min>=60?(h.min/60)+' цаг':h.min+' мин'}</small><b style="color:${cu(h.p)}">${ar(h.p)}${pc(h.p>=0.5?h.p:1-h.p)}</b><em>±${h.rg.toFixed(2)}$</em></div>`).join('')}</div>
+    <div class="scHz">${R.hz.map(h=>`<div><small>${h.h} лаа · ${h.min>=1440?(h.min/1440)+' өдөр':h.min>=60?(h.min/60)+' цаг':h.min+' мин'}</small><b style="color:${cu(h.p)}">${ar(h.p)}${pc(h.p>=0.5?h.p:1-h.p)}</b><em>±${h.rg.toFixed(2)}$</em></div>`).join('')}</div>
     <div style="font-size:12px">Түүхэн нарийвчлал (3 лаа): <b style="color:${R.acc.acc==null?'var(--mute)':R.acc.acc>=0.55?'var(--up)':R.acc.acc>=0.5?'#ffd970':'#ff9b9b'}">${R.acc.acc==null?'—':pc(R.acc.acc)}</b> <span class="mute">· ${R.acc.n} дохио · калибр ×${R.acc.k.toFixed(2)}</span></div>
     <div class="scLv"><div><small>↑ Ойрын liquidity</small><b style="color:var(--up)">${f2(R.up)}</b></div><div><small>↓ Ойрын liquidity</small><b style="color:var(--down)">${f2(R.dn)}</b></div></div>
     ${R.ot?`<div class="scOt">⭐ ${R.ot.t}</div>`:''}
@@ -3197,7 +3201,37 @@ function scRender(){if(!document.getElementById('scMain'))return;const X=scAll()
   m.innerHTML=`<span>⚡ <b style="color:${vc}">${X.st>0?'BUY':X.st<0?'SELL':'—'} ${pc(X.dir>0?X.p:1-X.p)}</b></span><span class="det">${SC_K.map(k=>mm(SC.R[k])).join(' ')}${X.otAl===true?' · ⭐OT ✓':X.otAl===false?' · ⭐OT ✗':''}</span><span class="x" title="${SC.min?'Дэлгэх':'Хураах'}">${SC.min?'⤢':'–'}</span>`;
   const strong=X.st&&Math.abs(X.p-0.5)>=0.14&&X.agree&&X.otAl!==false,key=X.st>0?'B':'S';
   if(strong){if(SC.al.k!==key||Date.now()-SC.al.t>15*6e4){SC.al={k:key,t:Date.now()};notify(`⚡ Scalp ${X.dir>0?'BUY':'SELL'} ${pc(X.dir>0?X.p:1-X.p)}`,`${X.RS.map(r=>`${r.k} ${ar(r.p)}${pc(r.p>=0.5?r.p:1-r.p)}`).join(' · ')}${X.otAl?' · OT-тэй нийцсэн':''} · итгэл ${pc(X.conf)}`,!!X.otAl)}}else if(!X.st)SC.al.k=''}
-setInterval(()=>{if(!document.hidden)scRun().catch(e=>console.log('SC',e))},15000);setTimeout(()=>scRun().catch(e=>console.log('SC',e)),3500);
+setInterval(()=>{if(!document.hidden)scRun().catch(e=>console.log('SC',e))},15000);
+// ===== OT нөхцөл бүрдсэн үед live контекст самбар (баруун доод, Scalp-ийн дээр) =====
+const OC={min:localStorage.getItem('sTraderOcMini')==='1',key:''};
+function ocFind(){const ks=[tf,...Object.keys(TFS).filter(k=>k!==tf)],L=[];for(const k of ks){const a=k===tf?last:MTFA[k];if(!a||!a.d)continue;let R=null;try{R=otOf(a,k)}catch(e){}if(R&&!R.inv&&!R.missed&&!R.res)L.push({k,a,R})}
+  return L.find(x=>x.k===tf)||L.find(x=>x.R.trig!=null)||L[0]||null}
+function ocCalc(){const F=ocFind();if(!F)return null;const{k,a,R}=F,s=R.dir,d=a.d,n=d.length,ld=last&&last.d&&last.d.length?last.d:d,P=ld[ld.length-1].c,hk=HTFM[k],sg=v=>v>0?1:v<0?-1:0,I=[];
+  // 1. Өдрийн чиглэл
+  let D=null;try{D=dayCalc()}catch(e){}
+  I.push({n:'Өдрийн чиглэл',ok:D?D.st===s:null,v:D?(D.st>0?'BUY':D.st<0?'SELL':'Хажуу'):'—',t:D?`${(Math.max(D.p,1-D.p)*100).toFixed(0)}% · өдрийн нээлтээс ${D.td&&P>=D.td.o?'дээр':'доор'}`:'1өд өгөгдөл ачаалж байна'});
+  // 2. HTF тренд чиглэл
+  const m=hk?(hk===tf?last:MTFA[hk]):null;let hv=null,ht='';if(m&&m.d&&m.d.length>=60){const c=m.d.map(x=>x.c),e=ema(c,50),q=m.d.length-1,pe=e[q],slp=e[q]-e[Math.max(0,q-5)],v=(m.score>0?1:m.score<0?-1:0)+sg(P-pe)+sg(slp);hv=sg(v);ht=`${TFS[hk].l}: оноо ${m.score>0?'+':''}${(m.score||0).toFixed(0)} · EMA50 ${P>pe?'дээр':'доор'} ${slp>=0?'↗':'↘'}`}
+  I.push({n:'HTF тренд чиглэл',ok:hv==null?null:hv===s,v:hv==null?'—':hv>0?'Өсөх':hv<0?'Буурах':'Хажуу',t:hk?(ht||`${TFS[hk].l} өгөгдөл ачаалагдаагүй`):'1 өдрөөс дээш HTF алга'});
+  // 3. Том (HTF) лаа чиглэлтэй — live
+  const H=htfCandles(d,k),cur=H[H.length-1];let cv=null,ct='HTF лаа алга';if(cur){const mv=P-cur.o,left=Math.max(0,cur.t+TFMS[hk]-Date.now()),mn=Math.floor(left/6e4);cv=sg(mv);ct=`${TFS[hk].l} лаа ${mv>=0?'+':''}${mv.toFixed(2)}$ · хаахад ${mn>=60?Math.floor(mn/60)+'ц '+(mn%60)+'м':mn+'м '+Math.floor(left/1e3%60)+'с'}`}
+  I.push({n:'Том лаа чиглэлтэй',ok:cv==null?null:cv===s,v:cv==null?'—':cv>0?'Ногоон':cv<0?'Улаан':'Doji',t:ct});
+  // 4. Цаг дамнаж шилжсэн
+  I.push({n:'Цаг дамнаж шилжсэн',ok:hk?R.span>=1:null,v:hk?(R.span>=1?'Тийм':'Үгүй'):'—',t:hk?`Шилжүүлэгч ${TFS[hk].l} лааны ${Math.max(0,R.span||0)} заагийг дамнасан`:'HTF лаа алга'});
+  // 5. Трендийн дагуу (EMA50) — live
+  const cc=d.map(x=>x.c);cc[n-1]=k===tf?cc[n-1]:P;const e5=ema(cc,50),pe=e5[n-1],slp=pe!=null&&e5[n-11]!=null?pe-e5[n-11]:0,tv=pe==null?null:(sg(P-pe)===s&&sg(slp)===s?s:sg(P-pe)===-s&&sg(slp)===-s?-s:0);
+  I.push({n:'Трендийн дагуу (EMA50)',ok:tv==null?null:tv===s,v:tv==null?'—':tv===s?'Дагуу':tv===0?'Холимог':'Эсрэг',t:pe==null?'EMA50 тооцоолоход өгөгдөл дутуу':`${TFS[k].l} EMA50 ${f2(pe)} · ханш ${P>pe?'дээр':'доор'} ${Math.abs(P-pe).toFixed(2)}$ · налуу ${slp>=0?'↗':'↘'}`});
+  const ok=I.filter(x=>x.ok===true).length,tot=I.filter(x=>x.ok!=null).length;return{k,R,s,P,I,ok,tot}}
+function ocRender(){let b=$('otCtx');const X=ocCalc();if(!X){if(b)b.style.display='none';return}
+  if(!b){b=document.createElement('div');b.id='otCtx';document.body.appendChild(b);b.addEventListener('click',e=>{if(e.target.closest('.x')){OC.min=!OC.min;localStorage.setItem('sTraderOcMini',OC.min?'1':'0');ocRender();return}const s=$('enSec');if(s)s.scrollIntoView({behavior:'smooth'})})}
+  const{R,s,I,ok,tot}=X,bs=s>0?'BUY':'SELL',dc=s>0?'var(--up)':'var(--down)',st=R.trig!=null?'идэвхтэй':'1 цэгт limit хүлээж',r=tot?ok/tot:0,vc=r>=0.8?'var(--up)':r>=0.6?'#ffd970':'#ff9b9b',
+    vt=r>=0.8?'Нөхцөлүүд нийцсэн — OT хүчтэй':r>=0.6?'Ихэнх нь нийцсэн — дундаж':'Сул — болгоомжтой, lot хагасла';
+  b.style.display='';b.className=OC.min?'min':'';const mini=$('scMini');b.style.bottom=(mini&&mini.getBoundingClientRect().height>0?Math.round(innerHeight-mini.getBoundingClientRect().top+8):12)+'px';
+  b.innerHTML=`<div class="hd"><span>⭐ OT нөхцөл · ${TFS[X.k].l} <b style="color:${dc}">${bs}</b> <small class="mute">${st}</small></span><b class="sc" style="color:${vc}">${ok}/${tot}</b><span class="x" title="${OC.min?'Дэлгэх':'Хураах'}">${OC.min?'⤢':'–'}</span></div>
+   <div class="det">${I.map(x=>`<div class="rw"><i style="color:${x.ok===true?'var(--up)':x.ok===false?'#ff6b7a':'var(--mute)'}">${x.ok===true?'✓':x.ok===false?'✗':'·'}</i><span>${x.n}<small>${x.t}</small></span><b style="color:${x.ok===true?'var(--up)':x.ok===false?'#ff9b9b':'var(--mute)'}">${x.v}</b></div>`).join('')}
+   <div class="ft"><b style="color:${vc}">${vt}</b><small class="mute">● LIVE ${new Date().toLocaleTimeString('mn-MN')}</small></div></div>`;}
+window.ocInfo=()=>ocCalc();
+setInterval(()=>{if(!document.hidden)try{ocRender()}catch(e){console.log('OC',e)}},2000);setTimeout(()=>scRun().catch(e=>console.log('SC',e)),3500);
 setInterval(run,30000);setInterval(mtf,60000);
 }
 </script>
