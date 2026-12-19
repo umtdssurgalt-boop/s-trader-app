@@ -38,7 +38,19 @@
 | `BOT_TFS` | `1m,5m,15m,30m,1h` | Шалгах хүрээ (`1m,5m,15m,30m,1h,4h`) |
 | `BOT_EVENTS` | `start,signal,setup,entry,result` | Илгээх дохио. Жишээ нь зөвхөн арилжаа: `setup,entry,result` |
 | `BOT_PROFIT_USD` | `150` | TP3 хүрэхэд олох ашиг ($) — lot үүгээр тооцогдоно (аппын OT дүрэм) |
-| `BOT_SOURCE` | `auto` | `xau` = Binance XAU/USDT futures, `paxg` = PAXG/USDT |
+| `BOT_SOURCE` | `auto` | `auto` = `OANDA_TOKEN` байвал OANDA, үгүй бол Binance · `oanda` · `xau` = Binance XAU/USDT futures · `paxg` = PAXG/USDT |
+| `OANDA_ENV` | (автомат) | `practice` (demo данс) эсвэл `live`. Хоосон бол token-оор нь өөрөө танина |
+
+## Үнийг TradingView-тэй яг ижил болгох (OANDA)
+
+TradingView дээрх **OANDA:XAUUSD** chart нь OANDA-ийн **bid** үнээр зурагддаг. `OANDA_TOKEN` secret нэмбэл бот, paper trading, backtest бүгд OANDA-аас XAU/USD bid лаа (price=B) татдаг болж, Telegram дохионы Entry/SL/TP, "одоо" үнэ TradingView OANDA:XAUUSD-тэй яг таарна. Token байхгүй бол өмнөх шигээ Binance PAXG/USDT-ээр ажиллана (PAXG нь спот алтнаас хэдэн доллар зөрдөг).
+
+1. OANDA дээр үнэгүй **demo (practice)** данс нээ (бодит данс байвал түүгээр ч болно).
+2. Нэвтрээд **Manage API Access** (Tools → API) хэсгээс **Generate** дарж API token ав.
+3. GitHub → Settings → Secrets and variables → Actions → **New repository secret** → Name: `OANDA_TOKEN`, Secret: token.
+4. Actions → OT Telegram bot → Run workflow. Telegram мессежийн доор `OANDA XAU/USD` гэж гарвал болсон.
+
+Dashboard-ын live chart дээр **🔑 OANDA үнэ** товчоор ижил token оруулбал chart ч мөн OANDA bid үнээр харагдана (token зөвхөн тухайн browser-т хадгалагдана). Эх үүсвэр PAXG → OANDA солигдоход нээлттэй paper арилжааг entry үнээр хаана (хуучин түвшинг шинэ үнээр дахин тооцож худал үр дүн гаргахгүйн тулд).
 
 ## Paper trading (хуурамч мөнгөөр автомат арилжаа)
 
@@ -63,7 +75,7 @@
 
 **🤖 Bot Dashboard:** `dashboard.html` (https://umtdssurgalt-boop.github.io/s-trader-app/dashboard.html, эсвэл Paper trading хэсгийн "🤖 Bot Dashboard нээх" товч) — ботын бүрэн хяналтын самбар: ботын төлөв / сүүлийн ажиллалт (GitHub Actions), live PAXG үнэ, данс/equity, цэвэр P/L, win rate, PF, expectancy, max/одоогийн drawdown, streak, дундаж хугацаа, equity + drawdown график, өдөр тутмын P/L, үр дүнгийн хуваарилалт, TP1/TP2/TP3 хүрэлт, нээлттэй арилжааны явц (SL→TP3 шугам дээр), хүрээ/загвар/сешн/чиглэл/гараг/цагаар задаргаа, хайлт+шүүлттэй журнал, CSV татах, тохиргоо. Хугацаа (өнөөдөр/7/30/бүх), хүрээ, чиглэл, загвар, сешнээр шүүнэ. `?demo` нэмбэл жишээ өгөгдлөөр харагдана.
 
-**📺 Live chart + арилжааны шинжилгээ** (dashboard дээр): TradingView Lightweight Charts дээр ботын арилжаалдаг PAXG/USDT лаа (Binance, websocket live, бүтэлгүйтвэл 5 сек polling), ботын арилжааны entry ▲▼ / TP ● / гарсан ■ тэмдэг. Арилжаа сонговол (журналын мөр, нээлттэй арилжааны карт, эсвэл хажуугийн жагсаалтаас) Entry / SL / одоогийн SL / TP1–3 шугам зурагдаж, түвшин бүрийн зай, хүрсэн цаг, MFE/MAE, автомат дүгнэлт, явцын түүх гарна. "TradingView XAUUSD" горим нь TradingView-ийн албан ёсны chart widget (бодит алт, ботын түвшингүй).
+**📺 Live chart + арилжааны шинжилгээ** (dashboard дээр): TradingView Lightweight Charts дээр ботын арилжаалдаг үнийн лаа (OANDA token оруулсан бол OANDA XAU/USD bid, 2 сек тутам; үгүй бол Binance PAXG/USDT websocket), ботын арилжааны entry ▲▼ / TP ● / гарсан ■ тэмдэг. Арилжаа сонговол (журналын мөр, нээлттэй арилжааны карт, эсвэл хажуугийн жагсаалтаас) Entry / SL / одоогийн SL / TP1–3 шугам зурагдаж, түвшин бүрийн зай, хүрсэн цаг, MFE/MAE, автомат дүгнэлт, явцын түүх гарна. "TradingView XAUUSD" горим нь TradingView-ийн албан ёсны chart widget (бодит алт, ботын түвшингүй).
 
 **Хадгалалт:** данс `paper-data` branch-ийн `paper.json` файлд commit хийгдэнэ (cache биш тул алга болохгүй). Зөвхөн арилжааны үйл явдал болоход (болон цагт нэг удаа) commit гарна. Данс шинээр эхлүүлэх бол `paper-data` branch-ийг устгахад л хангалттай.
 > ⚠️ Repo нээлттэй (public) тул `paper.json` (виртуал арилжааны түүх) хэн ч харж болно. Token, chat ID тэнд хадгалагдахгүй.
@@ -86,7 +98,7 @@
 VPS / компьютер дээр `node bot/bot.js --loop` ажиллуулбал данс `bot/paper.json`-д хадгалагдана (`PAPER_FILE`-ээр өөрчилнө).
 
 ## Анхаарах зүйл
-- **GitHub-ийн сервер АНУ-д байдаг** тул Binance futures (XAU/USDT) хаагддаг → бот автоматаар **PAXG/USDT** (data-api.binance.vision) ашиглана. Үнэ XAUUSD-ээс бага зэрэг зөрж болно.
+- **GitHub-ийн сервер АНУ-д байдаг** тул Binance futures (XAU/USDT) хаагддаг → `OANDA_TOKEN` байхгүй бол бот **PAXG/USDT** (data-api.binance.vision) ашиглана, үнэ XAUUSD-ээс хэдэн доллар зөрнө. TradingView-тэй яг таарахын тулд дээрх OANDA тохиргоог хий.
 - GitHub-ийн cron 5 минутаас олон болж хоцрох тохиолдол бий → 5м-ээс том хүрээ (15м, 1ц) илүү найдвартай.
 - **Илүү хурдан / XAU/USDT үнээр** ажиллуулах бол Ази/Европт байрлах VPS эсвэл асаалттай компьютер дээр:
   ```bash

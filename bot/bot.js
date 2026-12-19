@@ -18,17 +18,16 @@ let CHAT = (ENV.TELEGRAM_CHAT_ID || '').trim();
 const TFS = (ENV.BOT_TFS || '1m,5m,15m,30m,1h').split(',').map(s => s.trim()).filter(Boolean);
 const EVENTS = new Set((ENV.BOT_EVENTS || 'start,signal,setup,entry,result').split(',').map(s => s.trim()));
 const USD = +ENV.BOT_PROFIT_USD || 150;            // TP3 хүрэхэд олох ашиг ($) — аппын OT lot дүрэм
-const SRC = (ENV.BOT_SOURCE || 'auto').trim();      // auto | xau | paxg
+const SRC = (ENV.BOT_SOURCE || 'auto').trim();      // auto | oanda | xau | paxg
+const DATA = require('./lib/data');
+const OANDA = { token: ENV.OANDA_TOKEN || '', env: ENV.OANDA_ENV || '' };
 const APP = ENV.BOT_APP_URL || 'https://umtdssurgalt-boop.github.io/s-trader-app/';
 const STATE_FILE = ENV.STATE_FILE || path.join(__dirname, 'state.json');
 const PCFG = PAPER.cfgFrom(ENV);
 const PAPER_FILE = ENV.PAPER_FILE || path.join(__dirname, 'paper.json');
 const TFL = { '1m': '1м', '5m': '5м', '15m': '15м', '30m': '30м', '1h': '1ц', '4h': '4ц' };
 
-const SOURCES = {
-  xau: { nm: 'XAU/USDT', urls: ['https://fapi.binance.com/fapi/v1/klines?symbol=XAUUSDT'] },
-  paxg: { nm: 'PAXG/USDT', urls: ['https://api.binance.com/api/v3/klines?symbol=PAXGUSDT', 'https://data-api.binance.vision/api/v3/klines?symbol=PAXGUSDT'] },
-};
+const SOURCES = Object.fromEntries(Object.entries(DATA.NAMES).map(([k, nm]) => [k, { nm }]));
 
 const f2 = x => x == null || isNaN(x) ? '—' : x.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -74,21 +73,10 @@ async function findChat(S) {
 // ---------- өгөгдөл ----------
 let SRC_OK = null;
 async function klines(tf, limit = 1000) {
-  const order = SRC === 'auto' ? (SRC_OK ? [SRC_OK, ...['xau', 'paxg'].filter(x => x !== SRC_OK)] : ['xau', 'paxg']) : [SRC];
-  let err;
-  for (const key of order) for (const u of SOURCES[key].urls) {
-    try {
-      const r = await fetch(`${u}&interval=${tf}&limit=${limit}`, { signal: AbortSignal.timeout(15000) });
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      const a = await r.json();
-      if (!Array.isArray(a) || a.length < 300) throw new Error('өгөгдөл хангалтгүй');
-      let d = a.map(k => ({ t: k[0], o: +k[1], h: +k[2], l: +k[3], c: +k[4], v: +k[5] }));
-      if (d[d.length - 1].t + C.TFMS[tf] > Date.now()) d = d.slice(0, -1); // зөвхөн хаагдсан лаа
-      SRC_OK = key;
-      return d;
-    } catch (e) { err = new Error(`${SOURCES[key].nm} ${u.split('/')[2]}: ${e.message}`) }
-  }
-  throw err;
+  const r = await DATA.load(tf, limit, { source: SRC, ok: SRC_OK, ...OANDA });
+  if (SRC_OK && SRC_OK !== r.src) log('⚠️ эх үүсвэр солигдлоо:', SRC_OK, '→', r.src);
+  SRC_OK = r.src;
+  return r.d;
 }
 
 // ---------- мэдээ (ForexFactory + аппын суурилуулсан FOMC/CPI/NFP хуваарь) ----------
@@ -177,7 +165,12 @@ async function once(S, first) {
   for (const tf of TFS) {
     let d;
     try { d = await klines(tf) } catch (e) { log('⚠️', tf, e.message); continue }
-    if (P) try { pmsg.push(...PAPER.step(C, P, PCFG, d, tf, Date.now(), { news: NEWS })); lastPx = d[d.length - 1].c } catch (e) { log('paper алдаа:', tf, e.message) }
+    // OANDA түр унаад Binance руу шилжсэн бол paper-ийг энэ удаа алгасна (нээлттэй арилжааг худал үнээр хаахгүй).
+    // Эх үүсвэрийг OANDA руу (эсвэл BOT_SOURCE-оор тодорхой) сольсон үед л хуучин арилжааг хааж шилжинэ.
+    const pk = P && PAPER.srcKey(P.src), hold = P && pk === 'oanda' && SRC_OK !== 'oanda' && SRC === 'auto';
+    if (hold) log('⚠️ OANDA татаж чадсангүй — paper энэ удаа алгасав');
+    if (P && !hold && !P._sw) { P._sw = 1; pmsg.push(...PAPER.switchSource(P, SOURCES[SRC_OK].nm, Date.now())) }
+    if (P && !hold) try { pmsg.push(...PAPER.step(C, P, PCFG, d, tf, Date.now(), { news: NEWS })); lastPx = d[d.length - 1].c } catch (e) { log('paper алдаа:', tf, e.message) }
     const ms = C.TFMS[tf], win = Math.max(3 * ms, 40 * 6e4), now = Date.now();
     const evs = TOKEN ? analyse(d, tf).filter(e => EVENTS.has(e.type)) : [];
     let bt = null;
@@ -197,8 +190,8 @@ async function once(S, first) {
   if (P) {
     const now = Date.now(), sum = PAPER.dailySummary(P, now);
     if (sum) pmsg.push(sum);
-    PAPER.prune(P, now);
-    if (!P.hb || now - P.hb > 36e5) { P.hb = now; P.src = SOURCES[SRC_OK] ? SOURCES[SRC_OK].nm : ''; if (lastPx) P.px = lastPx } // цагт нэг удаа "амьд" тэмдэг
+    PAPER.prune(P, now); delete P._sw;
+    if (!P.hb || now - P.hb > 36e5) { P.hb = now; if (lastPx) P.px = lastPx } // цагт нэг удаа "амьд" тэмдэг
     for (const m of pmsg) {
       const text = `${m}\n<i>Хуурамч мөнгө · ${esc(SOURCES[SRC_OK] ? SOURCES[SRC_OK].nm : '')}</i> · <a href="${APP}#ppSec">Paper данс</a>`;
       if (!TOKEN || !CHAT) { log('[paper]', m.replace(/<[^>]+>/g, '')); continue }

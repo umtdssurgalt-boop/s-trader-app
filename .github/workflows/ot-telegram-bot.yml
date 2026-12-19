@@ -1,7 +1,7 @@
 name: OT Telegram bot
 
 # 5 минут тутам аппын OT дохиог шалгаж Telegram руу илгээнэ (GitHub-ийн үнэгүй сервер дээр, компьютер асаалттай байх шаардлагагүй).
-# Тохиргоо: Settings → Secrets and variables → Actions → TELEGRAM_BOT_TOKEN (заавал), TELEGRAM_CHAT_ID (заавал биш).
+# Тохиргоо: Settings → Secrets and variables → Actions → TELEGRAM_BOT_TOKEN (заавал), TELEGRAM_CHAT_ID, OANDA_TOKEN (заавал биш).
 on:
   schedule:
     - cron: '*/5 * * * *'
@@ -48,6 +48,8 @@ jobs:
           BOT_EVENTS: ${{ vars.BOT_EVENTS }}
           BOT_PROFIT_USD: ${{ vars.BOT_PROFIT_USD }}
           BOT_SOURCE: ${{ vars.BOT_SOURCE }}
+          OANDA_TOKEN: ${{ secrets.OANDA_TOKEN }}   # байвал үнэ TradingView-ийн OANDA:XAUUSD-тэй яг ижил
+          OANDA_ENV: ${{ vars.OANDA_ENV }}
           PAPER_FILE: ${{ github.workspace }}/paper-data/paper.json
           PAPER_ENABLED: ${{ vars.PAPER_ENABLED }}
           PAPER_BALANCE: ${{ vars.PAPER_BALANCE }}
