@@ -115,7 +115,7 @@ async function tdSync(cache, tfs, key, now = Date.now(), log = () => { }) {
     const lastT = c.length ? c[c.length - 1][0] : 0;
     // 4ц+ эсвэл кэш тасарсан (1м кэшээс өмнө дууссан) бол шууд татна
     if (ms > 36e5 || !c.length || lastT + ms < first) {
-      if (ms > 36e5 && c.length && now - lastT < ms + 6e5) { /* шинэ 4ц лаа хаагдаагүй — хүсэлт хэмнэнэ */ }
+      if (ms > 36e5 && c.length && (now - lastT < ms + 6e5 || goldClosed(now))) { /* шинэ 4ц/1ө лаа хаагдаагүй эсвэл зах хаалттай — хүсэлт хэмнэнэ */ }
       else { c = mergeBars(c, await tdFetch(key, tf, 1100)); calls++ }
     }
     if (ms <= 36e5) {
