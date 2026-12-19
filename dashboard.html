@@ -90,20 +90,22 @@ tr:hover td{background:rgba(255,255,255,.025)}
 .cfg small{display:block;color:var(--mute);font-size:11px}.cfg b{font-size:15px}.cfg code{font-size:11px;color:var(--violet)}
 .demo{background:repeating-linear-gradient(45deg,rgba(232,185,49,.16) 0 12px,rgba(232,185,49,.08) 12px 24px);border:1px solid rgba(232,185,49,.5);border-radius:12px;padding:10px 14px;margin-bottom:12px;display:none;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
 .note{font-size:12px;color:var(--mute);margin-top:8px;line-height:1.55}
-.lcg{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:12px}@media(max-width:1000px){.lcg{grid-template-columns:1fr}}
-#lcBox,#tvBox{height:540px;border-radius:12px;overflow:hidden;background:rgba(5,6,15,.55);border:1px solid rgba(170,160,255,.1)}@media(max-width:600px){#lcBox,#tvBox{height:400px}}
+.lcg{display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:14px}@media(max-width:1100px){.lcg{grid-template-columns:1fr}}
+#lcSec .ph h2{font-size:21px}#lcSec{padding:18px}
+#lcBox,#tvBox{height:max(680px,calc(100vh - 170px));border-radius:12px;overflow:hidden;background:rgba(5,6,15,.55);border:1px solid rgba(170,160,255,.1)}@media(max-width:600px){#lcBox,#tvBox{height:min(560px,72vh)}}
+#lcSec:fullscreen{overflow:auto;border-radius:0;background:#05060f}#lcSec:fullscreen #lcBox,#lcSec:fullscreen #tvBox{height:calc(100vh - 110px)}#lcSec:fullscreen #lcSide{max-height:calc(100vh - 110px)}
 .lcbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .oaBtn{border:1px solid var(--line);border-radius:10px;background:transparent;color:inherit;padding:5px 10px;cursor:pointer;font:inherit;font-size:12px}.oaBtn.on{border-color:#2fbf71;color:#2fbf71}
 .oaBox{margin:10px 0;padding:10px 12px;border:1px solid var(--line);border-radius:12px;font-size:12.5px;line-height:1.5}.oaBox input{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:8px;color:inherit;padding:6px 8px;font:inherit}.oaBox button{border:1px solid var(--line);border-radius:8px;background:transparent;color:inherit;padding:6px 10px;cursor:pointer;font:inherit}
-#lcSide{max-height:540px;overflow:auto;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px}
-#lcSide h3{font-size:15px}.sl-h{font:600 13px "Space Grotesk",sans-serif;color:var(--gold2);margin:12px 0 6px}
-.ti{display:flex;gap:6px;align-items:center;width:100%;min-height:34px;margin:3px 0;font-size:12.5px;text-align:left}.ti.on{border-color:var(--gold)}
+#lcSide{max-height:max(680px,calc(100vh - 170px));font-size:14px;overflow:auto;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px}
+#lcSide h3{font-size:17px}.sl-h{font:600 14px "Space Grotesk",sans-serif;color:var(--gold2);margin:12px 0 6px}
+.ti{display:flex;gap:6px;align-items:center;width:100%;min-height:38px;margin:3px 0;font-size:13.5px;text-align:left}.ti.on{border-color:var(--gold)}
 .sd-h{display:flex;gap:6px;align-items:center}.sd-h button{min-height:32px;padding:0 10px}
-.sd-pl{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0}.sd-pl div{background:rgba(255,255,255,.03);border-radius:8px;padding:6px 8px}.sd-pl small,.sd-kv small{display:block;color:var(--mute);font-size:10.5px}.sd-pl b{font:700 16px "Space Grotesk",sans-serif}
+.sd-pl{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0}.sd-pl div{background:rgba(255,255,255,.03);border-radius:8px;padding:6px 8px}.sd-pl small,.sd-kv small{display:block;color:var(--mute);font-size:11.5px}.sd-pl b{font:700 20px "Space Grotesk",sans-serif}
 .sd-pr{position:relative;height:8px;border-radius:5px;margin:6px 4px 22px;background:linear-gradient(90deg,rgba(239,77,77,.6),rgba(239,77,77,.2) 33.3%,rgba(47,191,113,.2) 33.3%,rgba(47,191,113,.6))}
 .sd-pr span{position:absolute;top:11px;transform:translateX(-50%);font-size:10px;color:var(--mute)}.sd-pr i{position:absolute;top:-4px;width:6px;height:16px;margin-left:-3px;border-radius:3px;background:var(--gold2);box-shadow:0 0 8px var(--gold)}
-.sd-t th,.sd-t td{padding:4px 6px;font-size:12.5px}.sd-kv{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;font-size:12.5px;margin-top:8px}
-.sd-say{margin:0;padding-left:18px;font-size:13px;line-height:1.55}.sd-say li{margin:3px 0}.sd-ev{font-size:12.5px;line-height:1.7}
+.sd-t th,.sd-t td{padding:5px 7px;font-size:13.5px}.sd-kv{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;font-size:13.5px;margin-top:8px}
+.sd-say{margin:0;padding-left:18px;font-size:14px;line-height:1.55}.sd-say li{margin:3px 0}.sd-ev{font-size:13.5px;line-height:1.7}
 [data-id]{cursor:pointer}tr.sel td{background:rgba(232,185,49,.12)!important}.oc.sel{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
 .pager{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:8px;font-size:13px}
 </style>
@@ -144,7 +146,7 @@ tr:hover td{background:rgba(255,255,255,.025)}
 
   <section class="panel" id="lcSec" style="margin-bottom:12px"><div class="ph"><h2>📺 Live chart · арилжааны шинжилгээ</h2>
       <div class="lcbar"><div class="seg" id="lcMode"><button data-v="lw" class="on">S Trader chart · ботын арилжаа</button><button data-v="tv">TradingView XAUUSD</button></div>
-      <div class="seg" id="lcTf"><button data-v="1m">1м</button><button data-v="5m">5м</button><button data-v="15m" class="on">15м</button><button data-v="30m">30м</button><button data-v="1h">1ц</button><button data-v="4h">4ц</button></div><button class="oaBtn" id="oaBtn" title="TradingView-ийн OANDA:XAUUSD-тэй яг ижил үнэ">🔑 OANDA үнэ</button><small id="lcState" class="mute"></small></div></div>
+      <div class="seg" id="lcTf"><button data-v="1m">1м</button><button data-v="5m">5м</button><button data-v="15m" class="on">15м</button><button data-v="30m">30м</button><button data-v="1h">1ц</button><button data-v="4h">4ц</button></div><button class="oaBtn" id="lcFs" title="Дэлгэц дүүрэн">⛶ Томруулах</button><button class="oaBtn" id="oaBtn" title="TradingView-ийн OANDA:XAUUSD-тэй яг ижил үнэ">🔑 OANDA үнэ</button><small id="lcState" class="mute"></small></div></div>
     <div id="oaBox" class="oaBox" style="display:none"><b>OANDA XAU/USD — TradingView-ийн OANDA:XAUUSD-тэй яг ижил үнэ</b><br>
       OANDA-ийн (demo эсвэл бодит) дансны API token-оо оруулбал chart, үнэ нь ботын Telegram дохиотой ижил OANDA bid үнээр харагдана. Token зөвхөн энэ browser-т (localStorage) хадгалагдана, өөр хаашаа ч илгээгдэхгүй (зөвхөн api-fx*.oanda.com руу).
       <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><input id="oaTok" type="password" autocomplete="off" placeholder="OANDA API token (жишээ: 1a2b3c…-…)" style="flex:1;min-width:240px"><button id="oaSave">Хадгалах</button><button id="oaDel">Устгах</button></div>
@@ -479,11 +481,14 @@ const useOA=()=>!!OA.tok&&OA.ok!==false;
 const URL_BARS='https://raw.githubusercontent.com/umtdssurgalt-boop/s-trader-app/price-data/bars.json';
 let BB=null,BBt=0;
 async function botBars(force){if(!force&&BB&&Date.now()-BBt<3e4)return BB;try{const r=await fetch(URL_BARS+'?t='+Math.floor(Date.now()/3e4),{cache:'no-store'});if(r.ok){BB=await r.json();BBt=Date.now()}}catch(e){}return BB}
+// Алтны зах хаалттай үе (Баасан 17:00 – Ням 18:00 NY, өдөр бүр 17–18 NY) — ботын лаанаас хасна
+function goldShut(t){const {wd,h}=nyParts(t);return wd==='Sat'||(wd==='Fri'&&h>=17)||(wd==='Sun'&&h<18)||h===17}
 const bbOk=b=>b&&b.key&&b.key!=='paxg'&&b.key!=='xau'&&Date.now()-b.at<36e5;
 async function getBars(tf,limit,end){
   if(useOA()){try{return{src:'oanda',bars:await oaGet(tf,Math.min(5000,limit),end)}}catch(e){}}
   const b=await botBars();
-  if(bbOk(b)&&b.bars[tf]&&b.bars[tf].length&&(!end||b.bars[tf][0][0]<=end-150*TFMS[tf]))return{src:'bot',nm:b.src,bars:b.bars[tf].filter(x=>!end||x[0]<=end).map(x=>({t:x[0],o:x[1],h:x[2],l:x[3],c:x[4],v:0}))};
+  if(bbOk(b)&&b.bars[tf]&&b.bars[tf].length&&(!end||b.bars[tf][0][0]<=end-150*TFMS[tf])){const a=b.bars[tf].filter(x=>(!end||x[0]<=end)&&(TFMS[tf]>36e5||!goldShut(x[0])));
+    if(a.length>=30)return{src:'bot',nm:b.src,bars:a.map(x=>({t:x[0],o:x[1],h:x[2],l:x[3],c:x[4],v:0}))}}
   const r=await fetch(`https://data-api.binance.vision/api/v3/klines?symbol=PAXGUSDT&interval=${tf}&limit=${Math.min(1000,limit)}${end?'&endTime='+end:''}`,{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);
   return{src:'paxg',bars:(await r.json()).map(kb)}}
 const botOanda=()=>!!(P&&/oanda|twelve/i.test(P.src||''));
@@ -497,7 +502,7 @@ async function lcLoad(){
   lcInit();const tf=LC.tf,ms=TFMS[tf],T=LC.sel,end=T&&T.tx&&Date.now()-T.tx>700*ms?T.tx+200*ms:null,key=tf+'|'+(end||'live');
   if(key!==LC.key||!LC.bars.length){const tok=++LC.tok;$('lcState').innerHTML='Ачаалж байна…';
     try{const g=await getBars(tf,1000,end);if(tok!==LC.tok)return;LC.bars=g.bars;LC.src=g.src;LC.bt=BB&&BB.at;oaUi()}catch(e){if(tok===LC.tok)$('lcState').textContent='⚠️ Лаа ачаалж чадсангүй ('+e.message+')';return}
-    LC.key=key;LC.live=!end;LC.cs.setData(LC.bars.map(cbar));LC.vs.setData(LC.bars.map(vbar));lcWs()}
+    LC.key=key;LC.live=!end;LC.cs.setData(LC.bars.map(cbar));const hv=LC.bars.some(b=>b.v>0);LC.vs.applyOptions({visible:hv});LC.vs.setData(hv?LC.bars.map(vbar):[]);lcWs()}
   lcOverlay();lcFocus();lcState();lcSide();}
 function lcWs(){if(LC.ws){LC.ws.onclose=null;try{LC.ws.close()}catch(e){}LC.ws=null}clearInterval(LC.poll);LC.poll=null;if(!LC.live)return;
   if(LC.src==='oanda'||LC.src==='bot'){lcPoll();return}
@@ -507,11 +512,11 @@ function lcWs(){if(LC.ws){LC.ws.onclose=null;try{LC.ws.close()}catch(e){}LC.ws=n
   setTimeout(()=>{if(LC.live&&!LC.lastTick&&!LC.poll)lcPoll()},8e3)}
 function lcPoll(){clearInterval(LC.poll);const tf=LC.tf,oa=LC.src==='oanda';
   if(LC.src==='bot'){LC.poll=setInterval(async()=>{if(!LC.live||tf!==LC.tf)return;const b=await botBars(true);if(!bbOk(b)||!b.bars[tf]||b.at===LC.bt)return;LC.bt=b.at;
-    b.bars[tf].map(x=>({t:x[0],o:x[1],h:x[2],l:x[3],c:x[4],v:0})).filter(x=>x.t>=(LC.bars[LC.bars.length-1]||{t:0}).t).forEach(lcPush)},6e4);lcState();return}
+    b.bars[tf].filter(x=>TFMS[tf]>36e5||!goldShut(x[0])).map(x=>({t:x[0],o:x[1],h:x[2],l:x[3],c:x[4],v:0})).filter(x=>x.t>=(LC.bars[LC.bars.length-1]||{t:0}).t).forEach(lcPush)},6e4);lcState();return}
   LC.poll=setInterval(async()=>{if(!LC.live||tf!==LC.tf)return;
   try{if(oa)(await oaGet(tf,2)).forEach(lcPush);else{const r=await fetch(`https://data-api.binance.vision/api/v3/klines?symbol=PAXGUSDT&interval=${tf}&limit=2`,{cache:'no-store'});(await r.json()).map(kb).forEach(lcPush)}}catch(e){}},oa?2e3:5e3);lcState()}
 function lcPush(b){const L=LC.bars[LC.bars.length-1];if(!L||b.t<L.t)return;if(b.t===L.t)LC.bars[LC.bars.length-1]=b;else LC.bars.push(b);
-  LC.cs.update(cbar(b));LC.vs.update(vbar(b));LC.lastTick=Date.now();if(!demo&&(LC.src==='oanda'||!botOanda())){PX=b.c;PXt=Date.now()}
+  LC.cs.update(cbar(b));if(b.v>0)LC.vs.update(vbar(b));LC.lastTick=Date.now();if(!demo&&(LC.src==='oanda'||!botOanda())){PX=b.c;PXt=Date.now()}
   if(Date.now()-LC.lastSide>1500){LC.lastSide=Date.now();lcState();if(LC.sel&&!LC.sel.tx||!LC.sel)lcSide()}}
 function lcState(){const e=$('lcState');if(!e)return;if(LC.mode==='tv'){e.innerHTML='<span class="dot on"></span>TradingView · OANDA:XAUUSD';return}
   const L=LC.bars[LC.bars.length-1];e.innerHTML=LC.live?`<span class="dot ${LC.src==='bot'?(BB&&Date.now()-BB.at<6e5?'on':'warn'):LC.lastTick&&Date.now()-LC.lastTick<3e4?'on':'warn'}"></span>${LC.src==='bot'?'БОТ':'LIVE'} · ${LC.src==='oanda'?'OANDA XAU/USD':LC.src==='bot'?(BB&&BB.src||'бот'):'PAXG'} ${L?'$'+n2(L.c):''} · ${LC.src==='bot'?'бот '+(BB?Math.round((Date.now()-BB.at)/6e4)+' мин өмнө':''):LC.ws?'websocket':LC.poll?(LC.src==='oanda'?'2':'5')+' сек тутам':'…'}`:`📜 Түүх горим · ${dt(LC.bars[0]?.t)} – ${dt(L?.t)}`}
@@ -583,6 +588,8 @@ function lcSync(){if(!P)return;if(LC.sel){const all=[...(P.open||[]),...(P.close
   document.querySelectorAll('[data-id]').forEach(e=>e.classList.toggle('sel',!!LC.sel&&e.dataset.id===LC.sel.id))}
 $('lcTf').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;LC.tf=b.dataset.v;if(LC.sel&&LC.sel.tf!==LC.tf)LC.sel=null;lcTfBtns();LC.lastTick=0;if(LC.mode==='tv')lcMode('tv');else lcLoad()});
 $('lcMode').addEventListener('click',e=>{const b=e.target.closest('button');if(b)lcMode(b.dataset.v)});
+$('lcFs').onclick=()=>{const e=$('lcSec');if(document.fullscreenElement)document.exitFullscreen();else if(e.requestFullscreen)e.requestFullscreen().catch(()=>{})};
+document.addEventListener('fullscreenchange',()=>{$('lcFs').textContent=document.fullscreenElement?'✕ Жижигрүүлэх':'⛶ Томруулах'});
 $('oaBtn').onclick=()=>{const x=$('oaBox');x.style.display=x.style.display==='none'?'block':'none';$('oaTok').value=OA.tok;oaUi()};
 $('oaSave').onclick=async()=>{OA.tok=$('oaTok').value.trim().replace(/^Bearer\s+/i,'');OA.env='';OA.ok=null;localStorage.setItem('sTraderOanda',OA.tok);localStorage.removeItem('sTraderOandaEnv');oaUi();
   try{await oaGet('1m',1)}catch(e){}oaUi();LC.key='';LC.lastTick=0;loadPx();if(LC.mode==='lw')lcLoad()};
