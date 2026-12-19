@@ -72,13 +72,21 @@ async function binanceKlines(key, tf, limit, endTime) {
 // ---------- Twelve Data (XAU/USD spot, үнэгүй key: 8 хүсэлт/мин, 800/өдөр) ----------
 // Хүсэлт хэмнэхийн тулд 1м лааг кэшлэж (state), 5м/15м/30м/1ц-ийг 1м-ээс нийлүүлж бүтээнэ → нэг run = ихэвчлэн 1 хүсэлт.
 // Хүрээний кэш анх хоосон эсвэл тасарсан үед л тухайн хүрээг шууд татна (нэг удаа).
+// Twelve Data амралтын өдөр ч XAU/USD "үнэ" өгдөг — TradingView/брокерт тэр үед лаа байхгүй тул хасна.
+// Алтны зах: Баасан 17:00 NY → Ням 18:00 NY хаалттай, мөн өдөр бүр 17:00–18:00 NY завсарлага.
+const NYF = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: '2-digit', hourCycle: 'h23' });
+function goldClosed(t) {
+  const p = {}; NYF.formatToParts(t).forEach(x => p[x.type] = x.value);
+  const h = +p.hour; return p.weekday === 'Sat' || (p.weekday === 'Fri' && h >= 17) || (p.weekday === 'Sun' && h < 18) || h === 17;
+}
+const openBars = a => a.filter(b => !goldClosed(b[0]));
 const TDI = { '1m': '1min', '5m': '5min', '15m': '15min', '30m': '30min', '1h': '1h', '4h': '4h', '1d': '1day' };
 async function tdFetch(key, tf, n) {
   const u = `https://api.twelvedata.com/time_series?symbol=XAU/USD&interval=${TDI[tf]}&outputsize=${Math.min(5000, Math.max(2, n))}&timezone=UTC&order=ASC&apikey=${encodeURIComponent(key)}`;
   const r = await fetch(u, { signal: AbortSignal.timeout(20000) });
   const j = await r.json().catch(() => ({}));
   if (!r.ok || j.status === 'error') throw new Error(`Twelve Data ${j.code || r.status}: ${j.message || 'алдаа'}`);
-  return (j.values || []).map(v => [Date.parse(v.datetime.replace(' ', 'T') + 'Z'), +v.open, +v.high, +v.low, +v.close]).filter(b => b[0] && b[4]);
+  return openBars((j.values || []).map(v => [Date.parse(v.datetime.replace(' ', 'T') + 'Z'), +v.open, +v.high, +v.low, +v.close]).filter(b => b[0] && b[4]));
 }
 const mergeBars = (a, b) => { const m = new Map(a.map(x => [x[0], x])); for (const x of b) m.set(x[0], x); return [...m.values()].sort((x, y) => x[0] - y[0]) };
 // 1м лаанаас том хүрээний лааг бүтээнэ (UTC-ээр зэрэгцсэн — TradingView-ийн ≤1ц лаатай ижил).
@@ -93,7 +101,8 @@ function aggregate(m1, ms, from) {
 }
 // Нэг run-д нэг удаа дуудна. cache = state.td (bot state.json-д хадгалагдана).
 async function tdSync(cache, tfs, key, now = Date.now(), log = () => { }) {
-  cache.m1 = cache.m1 || []; cache.tf = cache.tf || {};
+  cache.m1 = openBars(cache.m1 || []); cache.tf = cache.tf || {};
+  for (const k in cache.tf) if (TFMS[k] <= 36e5) cache.tf[k] = openBars(cache.tf[k]);
   let calls = 0;
   const last = cache.m1.length ? cache.m1[cache.m1.length - 1][0] : 0;
   const need = last && now - last < 3 * 864e5 ? Math.ceil((now - last) / 6e4) + 3 : 1500;
@@ -153,4 +162,4 @@ async function load(tf, limit, o = {}) {
   throw err;
 }
 
-module.exports = { tdSync, tdFetch, aggregate, load, oandaKlines, binanceKlines, NAMES, GRAN, order, cleanTok };
+module.exports = { goldClosed, tdSync, tdFetch, aggregate, load, oandaKlines, binanceKlines, NAMES, GRAN, order, cleanTok };
