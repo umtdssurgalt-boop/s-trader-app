@@ -21,7 +21,9 @@ const USD = +ENV.BOT_PROFIT_USD || 150;            // TP3 хүрэхэд оло�
 const SRC = (ENV.BOT_SOURCE || 'auto').trim();      // auto | oanda | xau | paxg
 const DATA = require('./lib/data');
 const OANDA = { token: ENV.OANDA_TOKEN || '', env: ENV.OANDA_ENV || '' };
-const TDKEY = (ENV.TWELVEDATA_KEY || '').trim().replace(/^['"]|['"]$/g, '');
+// Хүмүүс ихэвчлэн бүтэн URL эсвэл "apikey=..." хуулдаг тул зөвхөн key-г нь салгаж авна.
+const TDKEY = (() => { let k = String(ENV.TWELVEDATA_KEY || '').trim(); const m = k.match(/apikey=([^&\s'"]+)/i); if (m) k = m[1]; return k.replace(/['"\s]/g, '') })();
+const tdShape = k => `key ${k.length} тэмдэгт${/^[0-9a-f]{32}$/i.test(k) ? ', хэлбэр зөв (32 hex)' : ', 32 hex тэмдэгт байх ёстой'}`;
 let TDC = null;   // Twelve Data лааны кэш (state.td) — энэ run-д амжилттай шинэчлэгдсэн бол л ашиглана
 async function syncTd(S) {
   TDC = null;
@@ -29,7 +31,7 @@ async function syncTd(S) {
   S.td = S.td || {};
   if (S.td.at && Date.now() - S.td.at < 110e3) { TDC = S.td; return }   // --loop горимд хүсэлт хэмнэнэ (≤ 1 хүсэлт / 2 мин)
   try { await DATA.tdSync(S.td, [...new Set([...TFS, ...(PCFG.tfs || [])])], TDKEY, Date.now(), log); TDC = S.td }
-  catch (e) { log('⚠️ Twelve Data:', e.message); if (S.td.at && Date.now() - S.td.at < 15 * 6e4) TDC = S.td }
+  catch (e) { log('⚠️ Twelve Data:', e.message + (/401|apikey/i.test(e.message) ? ` [${tdShape(TDKEY)}]` : '')); if (S.td.at && Date.now() - S.td.at < 15 * 6e4) TDC = S.td }
 }
 const APP = ENV.BOT_APP_URL || 'https://umtdssurgalt-boop.github.io/s-trader-app/';
 const STATE_FILE = ENV.STATE_FILE || path.join(__dirname, 'state.json');
