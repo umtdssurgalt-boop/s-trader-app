@@ -302,7 +302,7 @@ header{background:linear-gradient(180deg,rgba(10,10,28,.78),rgba(10,10,28,.35));
       <div class="chg" id="chg">&nbsp;</div>
       <div id="liveB" class="mute" style="font-size:13px;margin-top:4px">○ LIVE холбогдож байна…</div>
       <select id="srcSel" title="Ханшийн эх үүсвэр" style="margin-top:4px;background:#0f1422;color:inherit;border:1px solid #2a3350;border-radius:6px;padding:2px 6px;font-size:12px">
-        <option value="xau">XAU/USDT (Binance futures)</option><option value="paxg">PAXG/USDT (spot)</option></select>
+        <option value="bot">XAU/USD spot (бот · Twelve Data)</option><option value="xau">XAU/USDT (Binance futures, live)</option><option value="paxg">PAXG/USDT (spot)</option></select>
       </div><div>
       <div class="mute" style="font-size:14px">Нэгдсэн дүгнэлт</div>
       <div class="verdict" id="verdict">—</div>
@@ -833,7 +833,7 @@ textarea.jIn{resize:vertical;min-height:56px;line-height:1.4}.jIn:focus{outline:
   </section>
 
   <p class="mute" style="font-size:13px;margin:22px 0 40px">
-    Тооцооллын өгөгдөл: Binance XAU/USDT perpetual (алтны spot ханшийг дагадаг, TradingView-ийн XAUUSD-тэй ойрхон), холбогдохгүй бол PAXG/USDT руу автоматаар шилжинэ. Лаа websocket-оор тик бүрээр шинэчлэгдэж, бүрэн шинжилгээ лаа хаагдах бүрт болон 30 секунд тутам хийгдэнэ.
+    Тооцооллын өгөгдөл (анхдагч): Telegram бот / paper trading-ийн яг ашигладаг XAU/USD spot лаа (Twelve Data, бот 5 мин тутам нийтэлнэ). Олдохгүй бол Binance XAU/USDT perpetual → PAXG/USDT руу автоматаар шилжинэ. Ханшийн доорх цэснээс "XAU/USDT (live)" сонговол лаа websocket-оор тик бүрээр шинэчлэгдэж, бүрэн шинжилгээ лаа хаагдах бүрт болон 30 секунд тутам хийгдэнэ.
     Энэ нь индикатор дээр суурилсан статистик загвар бөгөөд санхүүгийн зөвлөгөө биш; ирээдүйн ханшийг баталгаатай таамаглах боломжгүй. Арилжааны шийдвэрээ өөрөө гаргаж, эрсдэлээ удирдаарай.
   </p>
 </main>
@@ -872,15 +872,25 @@ const f2=x=>x==null||isNaN(x)?'—':x.toLocaleString('en-US',{minimumFractionDig
 // ---------- Өгөгдөл ----------
 // ---------- Өгөгдлийн эх үүсвэр: XAU/USDT (Binance futures, TradingView-ийн XAUUSD-тэй ойр) → PAXG/USDT нөөц ----------
 const SRCS={xau:{nm:'XAU/USDT',sym:'XAUUSDT',rest:['https://fapi.binance.com/fapi/v1/klines'],ws:'wss://fstream.binance.com/ws/xauusdt@kline_'},
-  paxg:{nm:'PAXG/USDT',sym:'PAXGUSDT',rest:HOSTS.map(h=>h+'/api/v3/klines'),ws:'wss://stream.binance.com:9443/ws/paxgusdt@kline_'}};
-let SRC=localStorage.getItem('sTraderSrc')||'xau',SRC_OK=null;
-async function loadFrom(key,interval,limit=500){const S=SRCS[key];let err;for(const u of S.rest){try{const r=await fetch(`${u}?symbol=${S.sym}&interval=${interval}&limit=${limit}`);if(!r.ok)throw new Error(r.status);
+  paxg:{nm:'PAXG/USDT',sym:'PAXGUSDT',rest:HOSTS.map(h=>h+'/api/v3/klines'),ws:'wss://stream.binance.com:9443/ws/paxgusdt@kline_'},
+  bot:{nm:'XAU/USD (бот)'}};
+// "bot" = Telegram бот / paper trading-ийн яг ашигладаг XAU/USD лаа (Twelve Data). Бот 5 мин тутам price-data branch-д нийтэлдэг,
+// апп үүнийг уншдаг тул Twelve Data-д нэмэлт хүсэлт гарахгүй. Олдохгүй/хуучирсан бол XAU/USDT → PAXG руу шилжинэ.
+let SRC=localStorage.getItem('sTraderSrc2')||'bot',SRC_OK=null;
+const BOT_BARS_URL='https://raw.githubusercontent.com/umtdssurgalt-boop/s-trader-app/price-data/bars.json';
+let BOTB=null,BOTBt=0,BOTBp=null;
+async function botBarsGet(){if(BOTB&&Date.now()-BOTBt<25e3)return BOTB;if(BOTBp)return BOTBp;
+  BOTBp=fetch(BOT_BARS_URL+'?t='+Math.floor(Date.now()/3e4),{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(j=>{BOTB=j;BOTBt=Date.now();SRCS.bot.nm='XAU/USD · '+(j.src||'бот');return j}).finally(()=>{BOTBp=null});return BOTBp}
+async function loadFrom(key,interval,limit=500){
+  if(key==='bot'){const j=await botBarsGet();if(!j||!j.key||j.key==='paxg'||j.key==='xau'||Date.now()-j.at>36e5)throw new Error('бот хуучин/PAXG');
+    const a=(j.bars||{})[interval];if(!a||a.length<Math.min(limit,200))throw new Error('лаа алга');return a.slice(-limit).map(x=>({t:x[0],o:x[1],h:x[2],l:x[3],c:x[4],v:1}))}
+  const S=SRCS[key];let err;for(const u of S.rest){try{const r=await fetch(`${u}?symbol=${S.sym}&interval=${interval}&limit=${limit}`);if(!r.ok)throw new Error(r.status);
       const d=await r.json();if(!Array.isArray(d)||!d.length)throw new Error('empty');return d.map(k=>({t:k[0],o:+k[1],h:+k[2],l:+k[3],c:+k[4],v:+k[5]}))}catch(e){err=e}}throw err}
-async function load(interval,limit=500){const order=SRC==='xau'?['xau','paxg']:['paxg'];let err;
+async function load(interval,limit=500){const order=SRC==='bot'?['bot','xau','paxg']:SRC==='xau'?['xau','paxg']:['paxg'];let err;
   for(const k of order){try{const d=await loadFrom(k,interval,limit);SRC_OK=k;return d}catch(e){err=e}}throw err}
 // ---------- Live websocket: лаа тик бүрээр хөдөлнө (TradingView шиг) ----------
 const LIVE={ws:null,key:'',raf:0,last:0,retry:0,ticks:0};
-function liveStart(){const key=`${SRC_OK||SRC}|${tf}`;if(LIVE.ws&&LIVE.key===key&&LIVE.ws.readyState<2)return;liveStop();LIVE.key=key;
+function liveStart(){if((SRC_OK||SRC)==='bot'){liveStop();liveBadge(true);return}const key=`${SRC_OK||SRC}|${tf}`;if(LIVE.ws&&LIVE.key===key&&LIVE.ws.readyState<2)return;liveStop();LIVE.key=key;
   let ws;try{ws=new WebSocket(SRCS[SRC_OK||SRC].ws+tf)}catch(e){return}LIVE.ws=ws;
   ws.onopen=()=>{LIVE.retry=0;liveBadge(true)};
   ws.onmessage=ev=>{try{const m=JSON.parse(ev.data),k=m.k;if(!k||!last||LIVE.key!==key)return;const d=last.d,b={t:k.t,o:+k.o,h:+k.h,l:+k.l,c:+k.c,v:+k.v};
@@ -892,8 +902,8 @@ function liveStart(){const key=`${SRC_OK||SRC}|${tf}`;if(LIVE.ws&&LIVE.key===key
 function liveStop(){const w=LIVE.ws;LIVE.ws=null;if(w)try{w.close()}catch(e){}}
 let liveThr=0;function liveDraw(){const now=performance.now();if(now-liveThr<120){if(!LIVE.raf)LIVE.raf=requestAnimationFrame(()=>{LIVE.raf=0;liveDraw()});return}liveThr=now;
   try{draw()}catch(e){}const pe=$('price');if(pe){const prev=+pe.dataset.v||last.P;pe.textContent='$'+f2(last.P);pe.dataset.v=last.P;pe.style.color=last.P>prev?'var(--up)':last.P<prev?'var(--down)':'';clearTimeout(pe._t);pe._t=setTimeout(()=>pe.style.color='',400)}}
-(()=>{const el=document.getElementById('srcSel');if(!el)return;el.value=SRC;el.onchange=()=>{SRC=el.value;localStorage.setItem('sTraderSrc',SRC);SRC_OK=null;liveStop();liveBadge(false);run()}})();
-function liveBadge(on){const el=$('liveB');if(el){el.textContent=on?`● LIVE · ${SRCS[SRC_OK||SRC].nm}`:'○ LIVE холбогдож байна…';el.style.color=on?'var(--up)':'var(--mute)'}}
+(()=>{const el=document.getElementById('srcSel');if(!el)return;el.value=SRC;el.onchange=()=>{SRC=el.value;localStorage.setItem('sTraderSrc2',SRC);SRC_OK=null;liveStop();liveBadge(false);run()}})();
+function liveBadge(on){const el=$('liveB');if(el){const k=SRC_OK||SRC;el.textContent=on?(k==='bot'?`● ${SRCS.bot.nm} · ${BOTB?Math.round((Date.now()-BOTB.at)/6e4)+' мин өмнө':''} (5 мин тутам)`:`● LIVE · ${SRCS[k].nm}`):'○ LIVE холбогдож байна…';el.style.color=on?'var(--up)':'var(--mute)'}}
 
 // ---------- Индикаторууд ----------
 const sma=(a,p)=>a.map((_,i)=>i<p-1?null:a.slice(i-p+1,i+1).reduce((s,x)=>s+x,0)/p);
@@ -3377,7 +3387,7 @@ function btCfg(){const D={tf:'15m',days:90,mode:'full',cost:0.3,usd:(()=>{try{re
 function btSave(c){localStorage.setItem('sTraderBT',JSON.stringify(c))}
 function btDaysOpts(tf,sel){const el=$('btDays');el.innerHTML=BT_DAYS[tf].map(v=>`<option value="${v}">${v>=365?(v/365)+' жил':v+' хоног'} (~${Math.round(v*864e5/TFMS[tf]).toLocaleString('en-US')} лаа)</option>`).join('');el.value=BT_DAYS[tf].includes(+sel)?sel:BT_DAYS[tf][Math.min(1,BT_DAYS[tf].length-1)]}
 async function btPage(key,iv,end){const S=SRCS[key];let err;for(const u of S.rest){try{const r=await fetch(`${u}?symbol=${S.sym}&interval=${iv}&limit=1000&endTime=${end}`);if(!r.ok)throw new Error('HTTP '+r.status);const d=await r.json();if(!Array.isArray(d))throw new Error('format');return d.map(k=>({t:k[0],o:+k[1],h:+k[2],l:+k[3],c:+k[4],v:+k[5]}))}catch(e){err=e}}throw err}
-async function btLoad(tf,days,prog){const ck=`${SRC}|${tf}|${days}`,c=BT.cache[ck];if(c&&Date.now()-c.at<10*6e4)return c;const need=Math.min(80000,Math.ceil(days*864e5/TFMS[tf]))+300,order=SRC==='xau'?['xau','paxg']:['paxg'];let err;
+async function btLoad(tf,days,prog){const ck=`${SRC}|${tf}|${days}`,c=BT.cache[ck];if(c&&Date.now()-c.at<10*6e4)return c;const need=Math.min(80000,Math.ceil(days*864e5/TFMS[tf]))+300,order=SRC==='paxg'?['paxg']:['xau','paxg']; // урт түүх ботын лаанд байхгүй тул Binancelet err;
   for(const key of order){try{let end=Date.now(),out=[];while(out.length<need){const pg=await btPage(key,tf,end);if(!pg.length)break;out=pg.concat(out);end=pg[0].t-1;prog&&prog(Math.min(1,out.length/need));if(pg.length<1000)break}
       if(out.length<400)throw new Error('өгөгдөл хангалтгүй');const now=Date.now();if(out[out.length-1].t+TFMS[tf]>now)out.pop();const seen=new Set(),d=out.filter(b=>!seen.has(b.t)&&seen.add(b.t));
       return BT.cache[ck]={d,src:key,at:Date.now()}}catch(e){err=e}}throw err}

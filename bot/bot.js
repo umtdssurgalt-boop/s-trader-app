@@ -30,7 +30,7 @@ async function syncTd(S) {
   if (!TDKEY || !['auto', 'td'].includes(SRC.toLowerCase())) return;
   S.td = S.td || {};
   if (S.td.at && Date.now() - S.td.at < 110e3) { TDC = S.td; return }   // --loop горимд хүсэлт хэмнэнэ (≤ 1 хүсэлт / 2 мин)
-  try { await DATA.tdSync(S.td, [...new Set([...TFS, ...(PCFG.tfs || [])])], TDKEY, Date.now(), log); TDC = S.td }
+  try { await DATA.tdSync(S.td, [...new Set([...TFS, ...(PCFG.tfs || []), ...APP_TFS])], TDKEY, Date.now(), log); TDC = S.td }
   catch (e) { log('⚠️ Twelve Data:', e.message + (/401|apikey/i.test(e.message) ? ` [${tdShape(TDKEY)}]` : '')); if (S.td.at && Date.now() - S.td.at < 15 * 6e4) TDC = S.td }
 }
 const APP = ENV.BOT_APP_URL || 'https://umtdssurgalt-boop.github.io/s-trader-app/';
@@ -172,6 +172,8 @@ async function btLine(d, tf) {
 
 // Dashboard-ын chart ботын яг ижил лааг харуулахын тулд (BARS_FILE → workflow `price-data` branch руу түлхэнэ)
 let BARS = {};
+// Аппын бүх хүрээ (апп нь bars.json-оос уншина) — ботын шинжилгээнд ороогүй хүрээг зөвхөн нийтэлнэ
+const APP_TFS = ENV.BARS_FILE ? ['1m', '5m', '15m', '30m', '1h', '4h', '1d'] : [];
 function saveBars() {
   if (!ENV.BARS_FILE || !Object.keys(BARS).length) return;
   try { fs.writeFileSync(ENV.BARS_FILE, JSON.stringify({ at: Date.now(), src: SOURCES[SRC_OK] ? SOURCES[SRC_OK].nm : '', key: SRC_OK, bars: BARS })) } catch (e) { log('bars.json:', e.message) }
@@ -208,6 +210,7 @@ async function once(S, first) {
       try { await send(text); S.sent[e.key] = now; sent++; log('➜', e.key); if (e.type === 'entry') (S.lots = S.lots || {})[e.id] = e.lot } catch (er) { log('Telegram алдаа:', er.message) }
     }
   }
+  if (TDC) for (const tf of APP_TFS) if (!BARS[tf]) try { BARS[tf] = (await klines(tf, 500)).map(b => [b.t, b.o, b.h, b.l, b.c]) } catch (e) { }
   saveBars();
   if (P) {
     const now = Date.now(), sum = PAPER.dailySummary(P, now);
