@@ -14,7 +14,7 @@ const C = loadCore();
 const ENV = process.env;
 const TOKEN = (ENV.TELEGRAM_BOT_TOKEN || '').trim().replace(/^['"]|['"]$/g, '').replace(/^bot(?=\d)/i, '').replace(/^.*api\.telegram\.org\/bot/i, '').split('/')[0].trim();
 let CHAT = (ENV.TELEGRAM_CHAT_ID || '').trim();
-const TFS = (ENV.BOT_TFS || '5m,15m,1h').split(',').map(s => s.trim()).filter(Boolean);
+const TFS = (ENV.BOT_TFS || '1m,5m,15m,30m,1h').split(',').map(s => s.trim()).filter(Boolean);
 const EVENTS = new Set((ENV.BOT_EVENTS || 'start,signal,setup,entry,result').split(',').map(s => s.trim()));
 const USD = +ENV.BOT_PROFIT_USD || 150;            // TP3 хүрэхэд олох ашиг ($) — аппын OT lot дүрэм
 const SRC = (ENV.BOT_SOURCE || 'auto').trim();      // auto | xau | paxg

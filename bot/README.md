@@ -35,7 +35,7 @@
 
 | Variable | Анхдагч | Тайлбар |
 |---|---|---|
-| `BOT_TFS` | `5m,15m,1h` | Шалгах хүрээ (`1m,5m,15m,30m,1h,4h`) |
+| `BOT_TFS` | `1m,5m,15m,30m,1h` | Шалгах хүрээ (`1m,5m,15m,30m,1h,4h`) |
 | `BOT_EVENTS` | `start,signal,setup,entry,result` | Илгээх дохио. Жишээ нь зөвхөн арилжаа: `setup,entry,result` |
 | `BOT_PROFIT_USD` | `150` | TP3 хүрэхэд олох ашиг ($) — lot үүгээр тооцогдоно (аппын OT дүрэм) |
 | `BOT_SOURCE` | `auto` | `xau` = Binance XAU/USDT futures, `paxg` = PAXG/USDT |
