@@ -18,7 +18,7 @@ function phSave(){localStorage.setItem('sTraderPhone',JSON.stringify(PH))}
 function phIsOT(t){return /(^|[^A-Za-z])OT(?![A-Za-z])|ШИЛЖҮҮЛЭГЧ|Шилжүүлэгч/.test(t||'')}
 function phWant(title,strong){if(!PH.on||PH.mode==='start')return false;return phIsOT(title)||(PH.mode==='all'&&strong)}
 // 'start' (default): only when an OT move starts = ШИЛЖҮҮЛЭГЧ stage 1
-function phWantH(o){if(!PH.on)return false;return PH.mode!=='start'||(o.cls==='sh'&&/^Шилжүүлэгч эхэлж/.test(o.sub||''))}
+function phWantH(o){if(!PH.on)return false;return PH.mode!=='start'||o.cls==='sig'||(o.cls==='sh'&&/^Шилжүүлэгч эхэлж/.test(o.sub||''))}
 if(PH.v!==2){PH.mode='start';PH.v=2;phSave()}
 function phTxt(h){const d=document.createElement('div');d.innerHTML=String(h||'');return(d.textContent||'').replace(/[ \t]+/g,' ').trim()}
 var phSent={};
@@ -510,7 +510,10 @@ td:last-child,th:last-child{text-align:right}
 @keyframes celeIn{from{opacity:0;transform:scale(.6) translateY(-20px)}to{opacity:1;transform:none}}
 @keyframes celeB{to{transform:scale(1.15) rotate(-6deg)}}
 @keyframes celeF{0%{opacity:1;transform:translateY(0) rotate(0)}100%{opacity:.2;transform:translateY(260px) rotate(540deg)}}
-#toast>div.htfT.sh{--hc:#00e5ff}#toast>div.htfT.ok{--hc:#2fbf71}#toast>div.htfT.ag{--hc:#ff6b6b}#toast>div.htfT.pre{--hc:#ffd970}
+#toast>div.htfT.sh{--hc:#00e5ff}#toast>div.htfT.ok{--hc:#2fbf71}#toast>div.htfT.ag{--hc:#ff6b6b}#toast>div.htfT.pre{--hc:#ffd970}#toast>div.htfT.sig{--hc:#ffb347;width:340px;max-width:340px}
+.htfT .sg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:8px 12px 0}.htfT .sg div{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:8px;padding:4px 7px}.htfT .sg small{display:block;color:#b9b2d6;font-size:10px}.htfT .sg b{font:700 13px "Space Grotesk",sans-serif;color:#fff}
+.sigB{margin:6px 0 10px;padding:10px 12px;border:1.5px solid #ffb347;border-radius:12px;background:linear-gradient(135deg,rgba(255,179,71,.10),rgba(201,166,255,.07));box-shadow:0 0 14px rgba(255,179,71,.2)}.sigB table{width:100%;border-collapse:collapse;font-size:12.5px}.sigB th{color:var(--mute);font-weight:600;text-align:left;padding:3px 6px;font-size:11px}.sigB td{padding:4px 6px;border-top:1px solid rgba(255,255,255,.07);white-space:nowrap}
+.sigB .sg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:6px 0;max-width:560px}.sigB .sg div{background:rgba(10,10,28,.5);border:1px solid var(--line);border-radius:9px;padding:5px 9px}.sigB .sg small{display:block;color:var(--mute);font-size:11px}.sigB .sg b{font:700 15px "Space Grotesk",sans-serif}
 @keyframes htfP{50%{box-shadow:0 0 0 2px var(--hc),0 10px 34px rgba(0,0,0,.55),0 0 40px color-mix(in srgb,var(--hc) 70%,transparent)}}
 .htfT .hb{height:4px;background:linear-gradient(90deg,#c9a6ff,#ffd970,var(--hc))}
 .htfT .hh{display:flex;gap:10px;align-items:center;padding:10px 12px 6px}
@@ -1466,7 +1469,7 @@ function draw(){
     g.font='700 11px Inter,sans-serif';g.fillStyle=up?'#2fd3a8':'#ff6b7a';g.fillText(`⭐ OT ${up?'Buy':'Sell'} Entry Zone${R.q.zoneT?' ✓':''} · 1 = ${R.T1.toFixed(2)}`,zx+4,up?zy+zh-4:zy+12);g.restore()}}}
   if(shGet().on){let S=null;try{S=shOf(a,tf)}catch(e){}if(S&&S.C.i>=off){g.save();const up=S.dir>0,xc=x(S.C.i-off),xh=x(S.hi.i-off),xe=x(N-1)+cw*3,cy=y(S.C.p),hy=y(S.hi.p);
     g.strokeStyle='rgba(0,229,255,.55)';g.setLineDash([4,4]);g.lineWidth=1;[[S.B.p,Math.max(S.B.i,off),'Үндсэн хөдөлгөөний '+(up?'оргил':'ёроол')+(S.stage>=2?' ✓ эвдэрсэн':''),up?-4:12],[S.C.p,S.C.i,'Ш0',up?12:-4]].forEach(([v,i,t,dy])=>{if(v<lo||v>hi)return;g.beginPath();g.moveTo(x(i-off),y(v));g.lineTo(xe,y(v));g.stroke();g.font='600 10px Inter,sans-serif';g.fillStyle='#7fefff';g.fillText(`${t} ${v.toFixed(2)}`,xe-g.measureText(`${t} ${v.toFixed(2)}`).width,y(v)+dy)});g.setLineDash([]);
-    g.shadowColor='#00e5ff';g.shadowBlur=10;g.strokeStyle='#00e5ff';g.lineWidth=3;g.beginPath();g.moveTo(xc,cy);g.lineTo(xh,hy);g.stroke();g.shadowBlur=0;if(S.stage===4){g.fillStyle='#00e5ff';g.beginPath();g.arc(xh,hy,5,0,7);g.fill();if(S.T1>=lo&&S.T1<=hi){g.strokeStyle='#c9a6ff';g.setLineDash([5,4]);g.beginPath();g.moveTo(xc,y(S.T1));g.lineTo(xe,y(S.T1));g.stroke();g.setLineDash([]);g.fillStyle='#c9a6ff';g.font='600 10px Inter,sans-serif';g.fillText(`1 · ${up?'Buy':'Sell'} limit ${S.T1.toFixed(2)}`,xe-150,y(S.T1)-4)}}
+    g.shadowColor='#00e5ff';g.shadowBlur=10;g.strokeStyle='#00e5ff';g.lineWidth=3;g.beginPath();g.moveTo(xc,cy);g.lineTo(xh,hy);g.stroke();g.shadowBlur=0;if(S.stage>=2){if(S.stage===4){g.fillStyle='#00e5ff';g.beginPath();g.arc(xh,hy,5,0,7);g.fill()}if(S.T1>=lo&&S.T1<=hi){g.strokeStyle='#c9a6ff';g.setLineDash([5,4]);g.beginPath();g.moveTo(xc,y(S.T1));g.lineTo(xe,y(S.T1));g.stroke();g.setLineDash([]);g.fillStyle='#c9a6ff';g.font='600 10px Inter,sans-serif';g.fillText(`1 · ${up?'Buy':'Sell'} limit ${S.T1.toFixed(2)}`,xe-150,y(S.T1)-4)}}
     const t=`${S.stage===4?'🏁':'🔀'} ШИЛЖҮҮЛЭГЧ${S.stage===4?' ДУУССАН':S.stage>=3?' ✓':S.stage===2?' ⚡':''}`,s2=`${['','эхэлж байна','батлагдсан','хэмжээ ✓','Ш2 '+S.hi.p.toFixed(2)+' · pullback хүлээ'][S.stage]} · ${S.gr} ${S.pc}%`;g.font='800 12px Inter,sans-serif';const w=Math.max(g.measureText(t).width,(g.font='600 10px Inter,sans-serif',g.measureText(s2).width))+20,h=34;
     const X=Math.max(4,Math.min(pw-w-4,xc-w-12)),Y=Math.max(4,Math.min(Hh-h-24,cy-h/2));g.fillStyle='rgba(8,24,40,.92)';g.beginPath();g.roundRect?g.roundRect(X,Y,w,h,9):g.rect(X,Y,w,h);g.fill();g.strokeStyle='#00e5ff';g.lineWidth=1.2;g.stroke();
     g.fillStyle='#00e5ff';g.font='800 12px Inter,sans-serif';g.fillText(t,X+10,Y+15);g.fillStyle='#bfefff';g.font='600 10px Inter,sans-serif';g.fillText(s2,X+10,Y+28);g.restore()}}
@@ -2428,7 +2431,7 @@ function otOf(a,k){if(!a||!a.d)return null;a._ot=a._ot||{};if(a._ot[k]!==undefin
     if(R.res==='tp'&&R.tpi!=null&&Math.abs(R.tp-R.tS)>0.05*atr){for(let j=R.tpi;j<n;j++){if(s*(s>0?d[j].l:d[j].h)<=s*R.entry)break;if(s*(s>0?d[j].h:d[j].l)>=s*R.tS){R.extHit=j;break}}}}
   a._ot[k]=R;return R}
 // ===== ШИЛЖҮҮЛЭГЧ (shift move) дохио: үндсэн хөдөлгөөн дуусч шилжүүлэгч эхлэх үед =====
-function shGet(){const D={on:true,all:true,lvl:1,snd:true};try{return{...D,...JSON.parse(localStorage.getItem('sTraderShift')||'{}')}}catch(e){return D}}
+function shGet(){const D={on:true,all:true,lvl:1,snd:true,sig:true};try{return{...D,...JSON.parse(localStorage.getItem('sTraderShift')||'{}')}}catch(e){return D}}
 function shCore0(d,atr,zm){const n=d.length,Z=zzIdx(d,atr,zm);
   for(let k=Z.length-1;k>=2&&k>=Z.length-2;k--){const C=Z[k];if(C.t!=='L')continue;const B=Z[k-1],A=Z[k-2];if(!B||!A||B.t!=='H'||A.t!=='L')return null;
     const main=B.p-A.p,pbl=B.p-C.p;if(main<1*atr||pbl<0.2*main||C.p<=A.p)return null;
@@ -2475,12 +2478,13 @@ function shUI(){const o=shGet();return`<div class="htfAl" style="margin:8px 0;pa
   <label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" data-shal="on" ${o.on?'checked':''}> 🔀 <b>ШИЛЖҮҮЛЭГЧ</b> автомат дохио</label>
   <label style="display:flex;gap:6px;align-items:center">үе шат <select data-shal="lvl" style="min-height:30px;font-size:12px;padding:0 6px">${[[1,'эхлэхэд'],[2,'батлагдахад'],[3,'хэмжээ хангахад'],[4,'дуусахад л']].map(([v,t])=>`<option value="${v}" ${v===o.lvl?'selected':''}>${t}</option>`).join('')}</select></label>
   <label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" data-shal="all" ${o.all?'checked':''}> бүх хугацаа</label>
-  <label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" data-shal="snd" ${o.snd?'checked':''}> 🔊 дуу</label></div>`}
+  <label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" data-shal="snd" ${o.snd?'checked':''}> 🔊 дуу</label>
+  <label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" data-shal="sig" ${o.sig?'checked':''}> 📣 <b>Үндсэн хөдөлгөөн эвдэрвэл арилжааны дохио</b></label></div>`}
 document.addEventListener('change',e=>{const k=e.target&&e.target.dataset&&e.target.dataset.shal;if(!k)return;const o=shGet();o[k]=e.target.type==='checkbox'?e.target.checked:+e.target.value;localStorage.setItem('sTraderShift',JSON.stringify(o));try{draw()}catch(x){}});
 function shHTML(a,k){const o=shGet();let S=null;try{S=o.on?shOf(a,k):null}catch(e){}
-  if(!S)return shUI()+(o.on?'<div class="mute" style="font-size:12px;margin:-2px 0 8px">🔀 Одоогоор шилжүүлэгч эхлээгүй (үндсэн хөдөлгөөн → pullback → шинэ импульс хүлээж байна).</div>':'');
+  if(!S)return shUI()+sigBoard(k)+(o.on?'<div class="mute" style="font-size:12px;margin:-2px 0 8px">🔀 Одоогоор шилжүүлэгч эхлээгүй (үндсэн хөдөлгөөн → pullback → шинэ импульс хүлээж байна).</div>':'');
   const up=S.dir>0,c=up?'var(--up)':'var(--down)',gc=S.gr==='Хүчтэй'?'var(--up)':S.gr==='Дундаж'?'#ffd970':'var(--mute)';
-  return shUI()+`<div style="margin:6px 0 10px;padding:10px 12px;border:1.5px solid #00e5ff;border-radius:12px;background:linear-gradient(135deg,rgba(0,229,255,.09),rgba(201,166,255,.08));box-shadow:0 0 14px rgba(0,229,255,.18)">
+  return shUI()+sigBoard(k)+`<div style="margin:6px 0 10px;padding:10px 12px;border:1.5px solid #00e5ff;border-radius:12px;background:linear-gradient(135deg,rgba(0,229,255,.09),rgba(201,166,255,.08));box-shadow:0 0 14px rgba(0,229,255,.18)">
   <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px"><b style="font-size:15px;color:#00e5ff">🔀 ШИЛЖҮҮЛЭГЧ ${up?'▲ BUY':'▼ SELL'} · ${TFS[k].l}</b><span class="tag">${SHST[S.stage]} · ${S.age} лааны өмнө</span></div>
   <div style="margin:4px 0;font-size:13px">Техник шинжилгээ: <b style="color:${gc}">${S.gr} ${S.sc}/${S.ck.length} (${S.pc}%)</b></div>
   <div class="ntStats" style="grid-template-columns:repeat(4,minmax(0,1fr));margin:6px 0">
@@ -2493,7 +2497,34 @@ function shAdv(S){const up=S.dir>0;return S.stage===4?`Шилжүүлэгч ${f2
   :`Шилжүүлэгч үндсэн хөдөлгөөнөөс урт боллоо (OT хэмжээ ✓). Шилжүүлэгч дуусахыг хүлээж, 2-р pullback 1 (≈${f2(S.T1)})-д хүрэхэд OT entry. Зорилт Ү2 ≈ ${f2(S.tS)}.`}
 function shSnd(){try{const c=new (window.AudioContext||window.webkitAudioContext)(),t=c.currentTime;[660,880,660,1175].forEach((f,i)=>{const o=c.createOscillator(),g=c.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(0,t+i*.13);g.gain.linearRampToValueAtTime(.09,t+i*.13+.02);g.gain.exponentialRampToValueAtTime(.001,t+i*.13+.22);o.connect(g);g.connect(c.destination);o.start(t+i*.13);o.stop(t+i*.13+.25)})}catch(e){}}
 const shSeen=new Set();
-function shTick(){const o=shGet();if(!o.on)return;const ks=o.all?Object.keys(HTFM):[tf];
+// ===== 📣 OT арилжааны дохио: үндсэн хөдөлгөөн (B) хаалтаар эвдэрмэгц =====
+function sigOf(S,a){if(!S||S.stage<2||S.s2i==null)return null;const s=S.dir,e=S.T1,sl=S.sl,tp=S.tS,d3=(tp-e)/3,n=a.d.length,P=a.d[n-1].c,L=otLot(e,sl,tp,1),rr=Math.abs(tp-e)/Math.max(1e-9,Math.abs(e-sl));
+  const hit=a.d.slice(S.s2i+1).some(b=>s>0?b.l<=e:b.h>=e);
+  const st=hit?'⚡ 1-д хүрсэн — entry':S.stage===4?'⏳ Pullback — limit хүлээж байна':'🔀 Шилжүүлэгч явж байна — limit бэлд';
+  return{s,e,sl,tp,tp1:e+d3,tp2:e+2*d3,L,rr,hit,st,P,bk:S.B.p,age:n-1-S.s2i,gr:S.gr,sc:S.sc,nc:S.ck.length,pc:S.pc}}
+function sigGrid(G){const c=G.s>0?'#5fe3a1':'#ff8a8a',f=v=>v.toFixed(2);
+  return`<div class="sg"><div><small>${G.s>0?'Buy':'Sell'} limit · 1</small><b style="color:#c9a6ff">${f(G.e)}</b></div><div><small>SL · Ш0</small><b style="color:#ff8a8a">${f(G.sl)}</b></div><div><small>TP3 · Ү2</small><b style="color:#ffd970">${f(G.tp)}</b></div>
+  <div><small>TP1 ⅓</small><b style="color:${c}">${f(G.tp1)}</b></div><div><small>TP2 ⅔</small><b style="color:${c}">${f(G.tp2)}</b></div><div><small>RR</small><b>1:${G.rr.toFixed(2)}</b></div>
+  ${G.L?`<div><small>LOT</small><b>${G.L.lot.toFixed(2)}</b></div><div><small>Ашиг (TP3)</small><b style="color:#5fe3a1">+$${G.L.profit.toFixed(0)}</b></div><div><small>Эрсдэл (SL)</small><b style="color:#ff8a8a">−$${G.L.risk.toFixed(0)}</b></div>`:''}</div>`}
+function sigAdv(G){const up=G.s>0;return`Үндсэн хөдөлгөөний ${up?'оргил':'ёроол'} ${G.bk.toFixed(2)} ${up?'дээш':'доош'} хаагдаж эвдэрлээ → ${up?'BUY':'SELL'}. Хөөж орохгүй: шилжүүлэгч дуусаад pullback 1 (${G.e.toFixed(2)})-д хүрэхэд ${up?'Buy':'Sell'} limit. Шилжүүлэгч сунавал 1 ба TP шинэчлэгдэнэ. Ш0 ${G.sl.toFixed(2)} ${up?'доош':'дээш'} хаагдвал хүчингүй.`}
+function sigBoard(k){const o=shGet();if(!o.sig)return'';const rows=[];
+  Object.keys(HTFM).forEach(t=>{const a=t===tf?last:MTFA[t];if(!a||!a.d)return;let S=null;try{S=shOf(a,t)}catch(e){}const G=sigOf(S,a);if(G)rows.push([t,G])});
+  if(!rows.length)return`<div class="sigB" style="box-shadow:none;border-style:dashed;opacity:.85"><b style="color:#ffb347">📣 OT арилжааны дохио</b> <span class="mute" style="font-size:12px">— одоогоор аль ч хугацаанд үндсэн хөдөлгөөн эвдрээгүй. Эвдэрмэгц энд болон мэдэгдлээр дохио ирнэ.</span></div>`;
+  rows.sort((x,y)=>(x[0]===k?0:1)-(y[0]===k?0:1)||x[1].age-y[1].age);const cur=rows.find(r=>r[0]===k),f=v=>v.toFixed(2);
+  return`<div class="sigB"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:6px"><b style="font-size:15px;color:#ffb347">📣 OT арилжааны дохио — үндсэн хөдөлгөөн эвдэрсэн</b><span class="tag">${rows.length} хугацаа</span></div>
+  ${cur?`<div style="font-size:13px"><b style="color:${cur[1].s>0?'var(--up)':'var(--down)'}">${cur[1].s>0?'▲ BUY':'▼ SELL'} · ${TFS[k].l}</b> · ${cur[1].st} · шинжилгээ ${cur[1].gr} ${cur[1].sc}/${cur[1].nc}</div>${sigGrid(cur[1])}<div class="mute" style="font-size:12px;margin:4px 0 8px">${sigAdv(cur[1])}</div>`:''}
+  <div style="overflow-x:auto"><table><tr><th>TF</th><th>Чиглэл</th><th>Төлөв</th><th>Entry (1)</th><th>SL</th><th>TP3 (Ү2)</th><th>RR</th><th>Lot</th><th>Шинжилгээ</th><th>Эвдэрсэн</th></tr>
+  ${rows.map(([t,G])=>`<tr${t===k?' style="background:rgba(255,179,71,.08)"':''}><td><b>${TFS[t].l}</b></td><td style="color:${G.s>0?'var(--up)':'var(--down)'};font-weight:700">${G.s>0?'▲ BUY':'▼ SELL'}</td><td>${G.st}</td><td style="color:#c9a6ff">${f(G.e)}</td><td style="color:var(--down)">${f(G.sl)}</td><td style="color:#ffd970">${f(G.tp)}</td><td>1:${G.rr.toFixed(2)}</td><td>${G.L?G.L.lot.toFixed(2):'—'}</td><td>${G.gr} ${G.pc}%</td><td>${G.age} лааны өмнө</td></tr>`).join('')}</table></div></div>`}
+function sigToast(S,a,k){const G=sigOf(S,a);if(!G)return;const up=G.s>0;
+  htfToast({cls:'sig',icon:'📣',ttl:180000,title:`OT АРИЛЖААНЫ ДОХИО ${up?'▲ BUY':'▼ SELL'} · ${TFS[k].l}`,sub:`Үндсэн хөдөлгөөн эвдэрлээ · шинжилгээ ${G.gr} ${G.sc}/${G.nc}`,pc:null,tp:'',
+    chips:[],grid:sigGrid(G),adv:sigAdv(G)})}
+const sigSeen=new Set();
+function sigTick(){const o=shGet();if(!o.sig)return;let any=0;
+  Object.keys(HTFM).forEach(k=>{const a=k===tf?last:MTFA[k];if(!a||!a.d)return;let S=null;try{if(a._sh)delete a._sh[k];S=shOf(a,k)}catch(e){}if(!S||S.stage<2||S.s2i==null)return;
+    const n=a.d.length,id=`${k}|${S.dir}|${a.d[S.C.i].t}`;if(sigSeen.has(id))return;sigSeen.add(id);if(n-1-S.s2i>3)return;sigToast(S,a,k);any=1});
+  if(any&&o.snd)shSnd()}
+window.sigTest=k=>{k=k||tf;const a=k===tf?last:MTFA[k];if(a&&a._sh)delete a._sh[k];const S=shOf(a,k);if(S&&S.stage>=2)sigToast(S,a,k);return S&&sigOf(S,a)};
+function shTick(){const o=shGet();try{sigTick()}catch(e){console.log('SIG',e)}if(!o.on)return;const ks=o.all?Object.keys(HTFM):[tf];
   ks.forEach(k=>{const a=k===tf?last:MTFA[k];if(!a||!a.d)return;let S=null;try{if(a._sh)delete a._sh[k];S=shOf(a,k)}catch(e){console.log('SH',e)}if(!S||S.stage<o.lvl)return;
     const n=a.d.length,id=`${k}|${S.dir}|${a.d[S.C.i].t}|${S.stage}${S.stage===4?'|'+a.d[S.hi.i].t:''}`;if(shSeen.has(id))return;shSeen.add(id);if(S.age>3)return;
     const up=S.dir>0,f=v=>v.toFixed(2);
@@ -3020,10 +3051,10 @@ document.addEventListener('change',e=>{const k=e.target&&e.target.dataset&&e.tar
 const htfSeen=new Set();
 function htfToast(o){const el=document.createElement('div');el.className='htfT '+o.cls;el.setAttribute('role','alert');
   el.innerHTML=`<div class="hb"></div><div class="hh"><span class="ic">${o.icon}</span><div><b>${o.title}</b><small>${o.sub}</small></div><button type="button" class="x" aria-label="Хаах">×</button></div>
-  <div class="rw">${o.chips.map(c=>`<span class="ch ${c[1]}">${c[0]}</span>`).join('')}</div>
+  <div class="rw">${o.chips.map(c=>`<span class="ch ${c[1]}">${c[0]}</span>`).join('')}</div>${o.grid||''}
   ${o.pc==null?'':`<div class="pg"><i style="width:${Math.min(100,Math.max(0,o.pc))}%"></i></div><div class="pl"><span>0→1 хэмжээ <b style="color:#ffd970">${o.pc}%</b> явсан</span><span>TP3 ${o.tp}</span></div>`}
   <div class="adv">${o.adv}</div>`;
-  el.querySelector('.x').onclick=()=>el.remove();$('toast').appendChild(el);setTimeout(()=>el.remove(),60000);
+  el.querySelector('.x').onclick=()=>el.remove();$('toast').appendChild(el);setTimeout(()=>el.remove(),o.ttl||60000);
   if(phWantH(o)){phonePush(o.icon+' '+o.title,[o.sub,o.chips.map(c=>c[0]).join(' · '),o.adv].filter(Boolean).join('\n'),'htf'+o.title);if(NOTIF)beep();return}
   if(NOTIF){beep();if('Notification'in window&&Notification.permission==='granted'){try{new Notification(o.title,{body:o.adv,tag:o.title})}catch(e){}}}}
 const OTACT={};
