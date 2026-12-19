@@ -63,6 +63,8 @@
 
 **🤖 Bot Dashboard:** `dashboard.html` (https://umtdssurgalt-boop.github.io/s-trader-app/dashboard.html, эсвэл Paper trading хэсгийн "🤖 Bot Dashboard нээх" товч) — ботын бүрэн хяналтын самбар: ботын төлөв / сүүлийн ажиллалт (GitHub Actions), live PAXG үнэ, данс/equity, цэвэр P/L, win rate, PF, expectancy, max/одоогийн drawdown, streak, дундаж хугацаа, equity + drawdown график, өдөр тутмын P/L, үр дүнгийн хуваарилалт, TP1/TP2/TP3 хүрэлт, нээлттэй арилжааны явц (SL→TP3 шугам дээр), хүрээ/загвар/сешн/чиглэл/гараг/цагаар задаргаа, хайлт+шүүлттэй журнал, CSV татах, тохиргоо. Хугацаа (өнөөдөр/7/30/бүх), хүрээ, чиглэл, загвар, сешнээр шүүнэ. `?demo` нэмбэл жишээ өгөгдлөөр харагдана.
 
+**📺 Live chart + арилжааны шинжилгээ** (dashboard дээр): TradingView Lightweight Charts дээр ботын арилжаалдаг PAXG/USDT лаа (Binance, websocket live, бүтэлгүйтвэл 5 сек polling), ботын арилжааны entry ▲▼ / TP ● / гарсан ■ тэмдэг. Арилжаа сонговол (журналын мөр, нээлттэй арилжааны карт, эсвэл хажуугийн жагсаалтаас) Entry / SL / одоогийн SL / TP1–3 шугам зурагдаж, түвшин бүрийн зай, хүрсэн цаг, MFE/MAE, автомат дүгнэлт, явцын түүх гарна. "TradingView XAUUSD" горим нь TradingView-ийн албан ёсны chart widget (бодит алт, ботын түвшингүй).
+
 **Хадгалалт:** данс `paper-data` branch-ийн `paper.json` файлд commit хийгдэнэ (cache биш тул алга болохгүй). Зөвхөн арилжааны үйл явдал болоход (болон цагт нэг удаа) commit гарна. Данс шинээр эхлүүлэх бол `paper-data` branch-ийг устгахад л хангалттай.
 > ⚠️ Repo нээлттэй (public) тул `paper.json` (виртуал арилжааны түүх) хэн ч харж болно. Token, chat ID тэнд хадгалагдахгүй.
 
