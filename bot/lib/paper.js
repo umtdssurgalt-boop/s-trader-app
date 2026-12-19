@@ -26,6 +26,9 @@ function cfgFrom(env) {
     maxBars: +env.PAPER_MAX_BARS || 400,        // ийм олон лааны дараа хаагдаагүй бол зах зээлийн үнээр хаана
     tfs: (env.PAPER_TFS || '').split(',').map(s => s.trim()).filter(Boolean), // хоосон = ботын бүх хүрээ
     weekend: !/^(1|on|true|yes)$/i.test(env.PAPER_WEEKEND || ''),            // true = амралтын өдөр нээхгүй
+    // Нэмэлт шүүлтүүр (заавал биш, backtest судалгаагаар win rate өсгөсөн): htf = 1ц ба 4ц EMA50-ийн налуу арилжааны чиглэлтэй,
+    // kz = killzone (Лондон 02–05, NY 07–11 NY цагаар), break = өдөр тутмын завсарлага (17–18 NY) үед нээхгүй
+    filters: (env.PAPER_FILTERS || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean),
   };
 }
 
@@ -33,6 +36,20 @@ const dayOf = (t, tz = UBTZ) => new Intl.DateTimeFormat('en-CA', { timeZone: tz,
 function nyClosed(t) { // Алтны зах: Баасан 17:00 NY → Ням 18:00 NY хаалттай
   const p = {}; new Intl.DateTimeFormat('en-US', { timeZone: NYTZ, weekday: 'short', hour: '2-digit', hourCycle: 'h23' }).formatToParts(t).forEach(x => p[x.type] = x.value);
   const h = +p.hour; return p.weekday === 'Sat' || (p.weekday === 'Fri' && h >= 17) || (p.weekday === 'Sun' && h < 18);
+}
+function nyHour(t) { return +new Intl.DateTimeFormat('en-US', { timeZone: NYTZ, hour: '2-digit', hourCycle: 'h23' }).format(t) }
+const inKz = t => { const h = nyHour(t); return (h >= 2 && h < 5) || (h >= 7 && h < 11) };
+// 1ц, 4ц лааны EMA50 налуу (сүүлийн 5 хаагдсан лаа) чиглэлтэй эсэх. Өгөгдөлгүй бол null (шүүхгүй).
+function htfOk(C, htf, t, dir) {
+  if (!htf) return null;
+  for (const [tf, a] of Object.entries(htf)) {
+    if (!a || !a.length) return null;
+    const ms = C.TFMS[tf]; let i = -1; for (let j = a.length - 1; j >= 0; j--) if (a[j].t + ms <= t) { i = j; break }
+    if (i < 55) return null;
+    const e = C.ema(a.slice(0, i + 1).map(x => x.c), 50), sl = e[i] - e[i - 5];
+    if (!(dir * sl > 0)) return false;
+  }
+  return true;
 }
 const isW = x => x.R > 0.1, isL = x => !isW(x) && (x.res === 'sl' || x.R < -0.1); // backtest-тэй ижил тодорхойлолт
 const r2 = x => Math.round(x * 100) / 100;
@@ -42,7 +59,7 @@ const usd = x => (x >= 0 ? '+$' : '−$') + Math.abs(x).toLocaleString('en-US', 
 function load(file, cfg) {
   let P = null; try { P = JSON.parse(fs.readFileSync(file, 'utf8')) } catch (e) { }
   if (!P || !P.v) P = { v: 1, start: cfg.start, bal: cfg.start, open: [], closed: [], days: {}, eq: [], created: Date.now() };
-  P.cfg = { risk: cfg.risk, profit: cfg.profit, newsMin: cfg.newsMin, daily: cfg.daily, maxOpen: cfg.maxOpen, mode: cfg.mode, cost: cfg.cost, maxBars: cfg.maxBars };
+  P.cfg = { filters: cfg.filters, risk: cfg.risk, profit: cfg.profit, newsMin: cfg.newsMin, daily: cfg.daily, maxOpen: cfg.maxOpen, mode: cfg.mode, cost: cfg.cost, maxBars: cfg.maxBars };
   return P;
 }
 function save(file, P) {
@@ -132,6 +149,9 @@ function step(C, P, cfg, d, tf, now, opt = {}) {
     const en = R.T1, sl = R.sl, dist = en - sl;
     if (!(dist > 0)) { skip(); continue }
     if (cfg.weekend && nyClosed(tT)) { skip(); continue }
+    if (cfg.filters.includes('break') && nyHour(tT) === 17) { skip(); continue }
+    if (cfg.filters.includes('kz') && !inKz(tT)) { skip(); continue }
+    if (cfg.filters.includes('htf') && htfOk(C, opt.htf, tT, s) === false) { skip(); continue }
     const nw = cfg.newsMin > 0 && (opt.news || []).find(x => Math.abs(x.t - tT) <= cfg.newsMin * 6e4);
     if (nw) { skip(`📰 Paper: ${TFL[tf]} OT ${s > 0 ? 'BUY' : 'SELL'} entry алгаслаа — мэдээний шүүлтүүр: <b>${nw.title}</b> (${new Date(nw.t).toLocaleTimeString('mn-MN', { timeZone: UBTZ, hour: '2-digit', minute: '2-digit', hour12: false })} УБ, ±${cfg.newsMin} мин).`); continue }
     const D = day(P, tT);
@@ -209,4 +229,4 @@ function tfLines(P, wkFrom) {
 
 function prune(P, now) { if (P.skip) for (const k in P.skip) if (P.skip[k] < now - 3 * 864e5) delete P.skip[k] }
 
-module.exports = { byTf, tfLines, cfgFrom, load, save, step, simulate, dailySummary, stats, maxDD, prune, dayOf, nyClosed };
+module.exports = { htfOk, inKz, byTf, tfLines, cfgFrom, load, save, step, simulate, dailySummary, stats, maxDD, prune, dayOf, nyClosed };

@@ -78,6 +78,7 @@
 | `PAPER_MODE` | `part` | `part` = ⅓·⅓·⅓, SL: TP1→entry, TP2→TP1 · `be` = SL мөн адил зөөнө, хэсэгчлэхгүй · `full` = TP3 эсвэл SL |
 | `PAPER_COST` | `0.3` | Spread/шимтгэл ($ үнэ) |
 | `PAPER_TFS` | ботын бүх хүрээ | Зөвхөн эдгээр хүрээнд арилжаа нээх, жишээ `15m,30m,1h` |
+| `PAPER_FILTERS` | хоосон (унтраалттай) | Нэмэлт шүүлтүүр, таслалаар: `htf` = 1ц ба 4ц EMA50 налуу арилжааны чиглэлтэй үед л · `kz` = зөвхөн killzone (Лондон 02–05, NY 07–11 NY цагаар) · `break` = 17–18 NY завсарлагад нээхгүй. Санал: `htf,break` (backtest-ийн дүн: `bot/research/README.md`) |
 
 VPS / компьютер дээр `node bot/bot.js --loop` ажиллуулбал данс `bot/paper.json`-д хадгалагдана (`PAPER_FILE`-ээр өөрчилнө).
 
