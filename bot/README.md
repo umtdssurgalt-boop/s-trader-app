@@ -38,12 +38,22 @@
 | `BOT_TFS` | `1m,5m,15m,30m,1h` | Шалгах хүрээ (`1m,5m,15m,30m,1h,4h`) |
 | `BOT_EVENTS` | `start,signal,setup,entry,result` | Илгээх дохио. Жишээ нь зөвхөн арилжаа: `setup,entry,result` |
 | `BOT_PROFIT_USD` | `150` | TP3 хүрэхэд олох ашиг ($) — lot үүгээр тооцогдоно (аппын OT дүрэм) |
-| `BOT_SOURCE` | `auto` | `auto` = `OANDA_TOKEN` байвал OANDA, үгүй бол Binance · `oanda` · `xau` = Binance XAU/USDT futures · `paxg` = PAXG/USDT |
+| `BOT_SOURCE` | `auto` | `auto` = `TWELVEDATA_KEY` → `OANDA_TOKEN` → Binance дарааллаар · `td` · `oanda` · `xau` = Binance XAU/USDT futures · `paxg` = PAXG/USDT |
 | `OANDA_ENV` | (автомат) | `practice` (demo данс) эсвэл `live`. Хоосон бол token-оор нь өөрөө танина |
 
-## Үнийг TradingView-тэй яг ижил болгох (OANDA)
+## Бодит XAU/USD spot үнэ (Twelve Data) — санал болгох
 
-TradingView дээрх **OANDA:XAUUSD** chart нь OANDA-ийн **bid** үнээр зурагддаг. `OANDA_TOKEN` secret нэмбэл бот, paper trading, backtest бүгд OANDA-аас XAU/USD bid лаа (price=B) татдаг болж, Telegram дохионы Entry/SL/TP, "одоо" үнэ TradingView OANDA:XAUUSD-тэй яг таарна. Token байхгүй бол өмнөх шигээ Binance PAXG/USDT-ээр ажиллана (PAXG нь спот алтнаас хэдэн доллар зөрдөг).
+PAXG/USDT нь спот алтнаас хэдэн доллар зөрдөг. Үнэгүй **Twelve Data** key нэмбэл бот, paper trading, dashboard бүгд XAU/USD spot лаагаар ажиллана (TradingView OANDA:XAUUSD-ээс ихэвчлэн ~$0.2–0.5 зөрүүтэй — брокер бүрийн үнэ бага зэрэг өөр байдаг тул тэгээс зөрүүгүй болох боломжгүй).
+
+1. twelvedata.com дээр үнэгүй бүртгүүлж **API Keys**-ээс key ав.
+2. Browser-т `https://api.twelvedata.com/time_series?symbol=XAU/USD&interval=1min&outputsize=3&timezone=UTC&apikey=KEY` нээж `"values"` гарч байгааг шалга.
+3. GitHub → Settings → Secrets and variables → Actions → **New repository secret** → `TWELVEDATA_KEY`.
+
+Үнэгүй багц 8 хүсэлт/мин, 800/өдөр тул бот 1м лааг кэшлэж (state), 5м/15м/30м/1ц-ийг 1м-ээс нийлүүлж бүтээнэ → 5 мин тутмын run бүр ихэвчлэн **1 хүсэлт** (≈288/өдөр). Ботын лаа `price-data` branch-ийн `bars.json`-д (нэг commit-оор дарж бичигдэнэ) нийтлэгдэж, dashboard-ын chart яг тэр лааг харуулна (5 мин тутам).
+
+## OANDA v20 token (зөвхөн "OANDA Trade" данстай бол)
+
+TradingView дээрх **OANDA:XAUUSD** chart нь OANDA-ийн **bid** үнээр зурагддаг. ⚠️ OANDA Global Markets-ийн **MT5** данс v20 API token өгдөггүй (MT5-ийн "MCP API Key" нь token биш). `OANDA_TOKEN` secret нэмбэл бот, paper trading, backtest бүгд OANDA-аас XAU/USD bid лаа (price=B) татдаг болж, Telegram дохионы Entry/SL/TP, "одоо" үнэ TradingView OANDA:XAUUSD-тэй яг таарна. Token байхгүй бол өмнөх шигээ Binance PAXG/USDT-ээр ажиллана (PAXG нь спот алтнаас хэдэн доллар зөрдөг).
 
 1. OANDA дээр үнэгүй **demo (practice)** данс нээ (бодит данс байвал түүгээр ч болно).
 2. Нэвтрээд **Manage API Access** (Tools → API) хэсгээс **Generate** дарж API token ав.

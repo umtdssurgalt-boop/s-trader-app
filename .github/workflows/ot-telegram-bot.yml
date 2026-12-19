@@ -1,7 +1,7 @@
 name: OT Telegram bot
 
 # 5 минут тутам аппын OT дохиог шалгаж Telegram руу илгээнэ (GitHub-ийн үнэгүй сервер дээр, компьютер асаалттай байх шаардлагагүй).
-# Тохиргоо: Settings → Secrets and variables → Actions → TELEGRAM_BOT_TOKEN (заавал), TELEGRAM_CHAT_ID, OANDA_TOKEN (заавал биш).
+# Тохиргоо: Settings → Secrets and variables → Actions → TELEGRAM_BOT_TOKEN (заавал), TELEGRAM_CHAT_ID, TWELVEDATA_KEY, OANDA_TOKEN (заавал биш).
 on:
   schedule:
     - cron: '*/5 * * * *'
@@ -50,6 +50,8 @@ jobs:
           BOT_SOURCE: ${{ vars.BOT_SOURCE }}
           OANDA_TOKEN: ${{ secrets.OANDA_TOKEN }}   # байвал үнэ TradingView-ийн OANDA:XAUUSD-тэй яг ижил
           OANDA_ENV: ${{ vars.OANDA_ENV }}
+          TWELVEDATA_KEY: ${{ secrets.TWELVEDATA_KEY }}   # байвал XAU/USD spot (Twelve Data), PAXG-ийн оронд
+          BARS_FILE: ${{ github.workspace }}/bars.json
           PAPER_FILE: ${{ github.workspace }}/paper-data/paper.json
           PAPER_ENABLED: ${{ vars.PAPER_ENABLED }}
           PAPER_BALANCE: ${{ vars.PAPER_BALANCE }}
@@ -70,6 +72,15 @@ jobs:
           git diff --cached --quiet && { echo "Өөрчлөлтгүй"; exit 0; }
           git -c user.name="S Trader bot" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "paper: $(node -e "const p=require('./paper.json');console.log('данс \$'+p.bal+' · нээлттэй '+p.open.length)")"
           for i in 1 2 3; do git push -q origin HEAD:paper-data && exit 0; sleep $((i*5)); done
+          exit 1
+      - name: Ботын лааг dashboard-д нийтлэх (price-data branch, нэг commit-оор дарж бичнэ)
+        if: always() && hashFiles('bars.json') != ''
+        run: |
+          mkdir -p /tmp/pd && cp bars.json /tmp/pd/ && cd /tmp/pd
+          git init -q -b price-data && git add bars.json
+          git -c user.name="S Trader bot" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "bars $(date -u +%FT%TZ)"
+          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+          for i in 1 2 3; do git push -q -f origin price-data && exit 0; sleep $((i*3)); done
           exit 1
       - name: Төлөв хадгалах
         if: always() && hashFiles('bot/state.json') != ''

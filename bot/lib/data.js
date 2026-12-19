@@ -69,22 +69,80 @@ async function binanceKlines(key, tf, limit, endTime) {
   throw err;
 }
 
-const NAMES = { oanda: 'OANDA XAU/USD', xau: BIN.xau.nm, paxg: BIN.paxg.nm };
+// ---------- Twelve Data (XAU/USD spot, үнэгүй key: 8 хүсэлт/мин, 800/өдөр) ----------
+// Хүсэлт хэмнэхийн тулд 1м лааг кэшлэж (state), 5м/15м/30м/1ц-ийг 1м-ээс нийлүүлж бүтээнэ → нэг run = ихэвчлэн 1 хүсэлт.
+// Хүрээний кэш анх хоосон эсвэл тасарсан үед л тухайн хүрээг шууд татна (нэг удаа).
+const TDI = { '1m': '1min', '5m': '5min', '15m': '15min', '30m': '30min', '1h': '1h', '4h': '4h', '1d': '1day' };
+async function tdFetch(key, tf, n) {
+  const u = `https://api.twelvedata.com/time_series?symbol=XAU/USD&interval=${TDI[tf]}&outputsize=${Math.min(5000, Math.max(2, n))}&timezone=UTC&order=ASC&apikey=${encodeURIComponent(key)}`;
+  const r = await fetch(u, { signal: AbortSignal.timeout(20000) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || j.status === 'error') throw new Error(`Twelve Data ${j.code || r.status}: ${j.message || 'алдаа'}`);
+  return (j.values || []).map(v => [Date.parse(v.datetime.replace(' ', 'T') + 'Z'), +v.open, +v.high, +v.low, +v.close]).filter(b => b[0] && b[4]);
+}
+const mergeBars = (a, b) => { const m = new Map(a.map(x => [x[0], x])); for (const x of b) m.set(x[0], x); return [...m.values()].sort((x, y) => x[0] - y[0]) };
+// 1м лаанаас том хүрээний лааг бүтээнэ (UTC-ээр зэрэгцсэн — TradingView-ийн ≤1ц лаатай ижил).
+function aggregate(m1, ms, from) {
+  const out = new Map();
+  for (const b of m1) {
+    const k = Math.floor(b[0] / ms) * ms; if (k < from) continue;
+    const o = out.get(k);
+    if (!o) out.set(k, [k, b[1], b[2], b[3], b[4]]); else { o[2] = Math.max(o[2], b[2]); o[3] = Math.min(o[3], b[3]); o[4] = b[4] }
+  }
+  return [...out.values()];
+}
+// Нэг run-д нэг удаа дуудна. cache = state.td (bot state.json-д хадгалагдана).
+async function tdSync(cache, tfs, key, now = Date.now(), log = () => { }) {
+  cache.m1 = cache.m1 || []; cache.tf = cache.tf || {};
+  let calls = 0;
+  const last = cache.m1.length ? cache.m1[cache.m1.length - 1][0] : 0;
+  const need = last && now - last < 3 * 864e5 ? Math.ceil((now - last) / 6e4) + 3 : 1500;
+  const a = await tdFetch(key, '1m', need); calls++;
+  cache.m1 = mergeBars(cache.m1, a).slice(-1500);
+  const first = cache.m1.length ? cache.m1[0][0] : Infinity;
+  for (const tf of tfs) {
+    if (tf === '1m') continue;
+    const ms = TFMS[tf]; let c = cache.tf[tf] || [];
+    const lastT = c.length ? c[c.length - 1][0] : 0;
+    // 4ц+ эсвэл кэш тасарсан (1м кэшээс өмнө дууссан) бол шууд татна
+    if (ms > 36e5 || !c.length || lastT + ms < first) {
+      if (ms > 36e5 && c.length && now - lastT < ms + 6e5) { /* шинэ 4ц лаа хаагдаагүй — хүсэлт хэмнэнэ */ }
+      else { c = mergeBars(c, await tdFetch(key, tf, 1100)); calls++ }
+    }
+    if (ms <= 36e5) {
+      // 1м кэшээр бүрэн хамрагдсан лаанууд + сүүлийн 2 лааг (нөхөгдөөгүй минут байж болох) дахин бүтээнэ
+      const from = Math.ceil(first / ms) * ms, lt = c.length ? c[c.length - 1][0] : 0, start = Math.max(from, lt - 2 * ms);
+      c = mergeBars(c.filter(b => b[0] < start), aggregate(cache.m1, ms, start));
+    }
+    cache.tf[tf] = c.slice(-1100);
+  }
+  cache.at = now; cache.calls = (cache.day === new Date(now).toISOString().slice(0, 10) ? cache.calls || 0 : 0) + calls; cache.day = new Date(now).toISOString().slice(0, 10);
+  log(`Twelve Data: ${calls} хүсэлт (өнөөдөр ${cache.calls}/800)`);
+  return calls;
+}
+function tdBars(cache, tf) {
+  const a = tf === '1m' ? cache.m1 : (cache.tf || {})[tf];
+  if (!a || !a.length) throw new Error('кэш хоосон');
+  return a.map(b => ({ t: b[0], o: b[1], h: b[2], l: b[3], c: b[4], v: 0, x: true }));
+}
+
+const NAMES = { td: 'Twelve Data XAU/USD', oanda: 'OANDA XAU/USD', xau: BIN.xau.nm, paxg: BIN.paxg.nm };
 
 // Эх үүсвэрийн дараалал: OANDA_TOKEN байвал OANDA (TradingView-тэй ижил), үгүй бол Binance.
-function order(src, hasTok, ok) {
+function order(src, hasTok, ok, hasTd) {
   src = (src || 'auto').trim().toLowerCase();
   if (src !== 'auto') return [src];
-  const base = hasTok ? ['oanda', 'xau', 'paxg'] : ['xau', 'paxg'];
+  const base = [...(hasTd ? ['td'] : []), ...(hasTok ? ['oanda'] : []), 'xau', 'paxg'];
   return ok ? [ok, ...base.filter(x => x !== ok)] : base;
 }
 
 // limit лаа (хамгийн сүүлийн хаагдсан лаа хүртэл) буцаана. { d, src }
 async function load(tf, limit, o = {}) {
   let err; const fails = [];
-  for (const key of order(o.source, !!cleanTok(o.token), o.ok)) {
+  for (const key of order(o.source, !!cleanTok(o.token), o.ok, !!o.td)) {
     try {
-      let d = key === 'oanda' ? await oandaKlines(tf, limit + 1, o) : await binanceKlines(key, tf, limit + 1, o.endTime);
+      if (key === 'td' && !o.td) throw new Error('TWELVEDATA_KEY алга');
+      let d = key === 'td' ? tdBars(o.td, tf) : key === 'oanda' ? await oandaKlines(tf, limit + 1, o) : await binanceKlines(key, tf, limit + 1, o.endTime);
       if (o.closedOnly !== false) d = d.filter(b => b.x && b.t + TFMS[tf] <= Date.now());
       const seen = new Set(); d = d.filter(b => !seen.has(b.t) && seen.add(b.t)).sort((a, b) => a.t - b.t);
       d = d.slice(-limit).map(({ x, ...b }) => b);
@@ -95,4 +153,4 @@ async function load(tf, limit, o = {}) {
   throw err;
 }
 
-module.exports = { load, oandaKlines, binanceKlines, NAMES, GRAN, order, cleanTok };
+module.exports = { tdSync, tdFetch, aggregate, load, oandaKlines, binanceKlines, NAMES, GRAN, order, cleanTok };
