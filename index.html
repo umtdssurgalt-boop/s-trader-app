@@ -512,10 +512,10 @@ td:last-child,th:last-child{text-align:right}
 .scTf details summary{cursor:pointer;color:#c9a6ff;margin-top:8px;font-size:12.5px}
 .scLv{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}.scLv div{padding:6px 8px;border-radius:8px;background:rgba(255,255,255,.04)}.scLv small{display:block;color:var(--mute);font-size:11px}
 #scMini{position:fixed;right:12px;bottom:12px;z-index:49;background:rgba(18,16,40,.93);border:1px solid rgba(201,166,255,.45);border-radius:12px;padding:7px 10px;font-size:12px;box-shadow:0 0 18px rgba(140,90,255,.35);cursor:pointer;display:flex;gap:10px;align-items:center;backdrop-filter:blur(6px)}
-#otCtx{position:fixed;left:12px;top:12px;max-height:calc(100vh - 24px);overflow:auto;z-index:49;width:330px;max-width:calc(100vw - 24px);background:rgba(18,16,40,.94);border:1px solid rgba(255,217,112,.45);border-radius:12px;padding:8px 11px;font-size:12px;box-shadow:0 0 18px rgba(255,200,90,.22);cursor:pointer;backdrop-filter:blur(6px)}
-#otCtx .hd{display:flex;gap:8px;align-items:center}#otCtx .hd>span:first-child{flex:1}#otCtx .sc{font-size:15px}#otCtx .x{opacity:.6;padding-left:4px}#otCtx.min .det{display:none}
-#otCtx .rw{display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:6px;align-items:center;padding:4px 0;border-top:1px solid rgba(255,255,255,.07)}#otCtx .rw:first-child{margin-top:6px}#otCtx .rw i{font-style:normal;font-weight:800}
-#otCtx .rw small{display:block;color:var(--mute);font-size:10.5px}#otCtx .ft{display:flex;justify-content:space-between;gap:6px;margin-top:5px;padding-top:5px;border-top:1px solid rgba(255,255,255,.1)}
+#otCtx{position:fixed;left:10px;bottom:10px;top:auto;max-height:min(46vh,340px);overflow:auto;z-index:49;width:250px;max-width:calc(100vw - 20px);background:rgba(18,16,40,.94);border:1px solid rgba(255,217,112,.45);border-radius:10px;padding:5px 8px;font-size:11px;line-height:1.3;box-shadow:0 0 14px rgba(255,200,90,.2);cursor:pointer;backdrop-filter:blur(6px)}
+#otCtx .hd{display:flex;gap:6px;align-items:center}#otCtx .hd>span:first-child{flex:1;min-width:0}#otCtx .hd>b{white-space:nowrap}#otCtx .hd small{font-size:10px}#otCtx .sc{font-size:13px}#otCtx .x{opacity:.6;padding-left:2px}#otCtx.min .det{display:none}
+#otCtx .rw{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:5px;align-items:center;padding:2px 0;border-top:1px solid rgba(255,255,255,.07)}#otCtx .rw:first-child{margin-top:4px}#otCtx .rw i{font-style:normal;font-weight:800}
+#otCtx .rw small{display:block;color:var(--mute);font-size:9.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#otCtx .ft{display:flex;justify-content:space-between;gap:6px;margin-top:3px;padding-top:3px;border-top:1px solid rgba(255,255,255,.1);font-size:10.5px}
 #scMini b{font-size:13px}#scMini .x{opacity:.6;padding-left:4px}#scMini.min .det{display:none}
 .dyGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.15fr);gap:16px;margin-top:12px;align-items:start}
 @media(max-width:1100px){.dyGrid{grid-template-columns:minmax(0,1fr)}}
@@ -3356,7 +3356,7 @@ function scRender(){if(!document.getElementById('scMain'))return;const X=scAll()
   const strong=X.st&&Math.abs(X.p-0.5)>=0.14&&X.agree&&X.otAl!==false,key=X.st>0?'B':'S';
   if(strong){if(SC.al.k!==key||Date.now()-SC.al.t>15*6e4){SC.al={k:key,t:Date.now()};notify(`⚡ Scalp ${X.dir>0?'BUY':'SELL'} ${pc(X.dir>0?X.p:1-X.p)}`,`${X.RS.map(r=>`${r.k} ${ar(r.p)}${pc(r.p>=0.5?r.p:1-r.p)}`).join(' · ')}${X.otAl?' · OT-тэй нийцсэн':''} · итгэл ${pc(X.conf)}`,!!X.otAl)}}else if(!X.st)SC.al.k=''}
 setInterval(()=>{if(!document.hidden)scRun().catch(e=>console.log('SC',e))},15000);
-// ===== OT нөхцөл бүрдсэн үед live контекст самбар (баруун доод, Scalp-ийн дээр) =====
+// ===== OT нөхцөл бүрдсэн үед live контекст самбар (зүүн доод, жижиг; toast-ууд дээр нь гарна) =====
 const OC={min:localStorage.getItem('sTraderOcMini')==='1',key:''};
 function ocFind(){const ks=[tf,...Object.keys(TFS).filter(k=>k!==tf)],L=[];for(const k of ks){const a=k===tf?last:MTFA[k];if(!a||!a.d)continue;let R=null;try{R=otOf(a,k)}catch(e){}if(R&&!R.inv&&!R.missed&&!R.res)L.push({k,a,R})}
   return L.find(x=>x.k===tf)||L.find(x=>x.R.trig!=null)||L[0]||null}
@@ -3376,14 +3376,19 @@ function ocCalc(){const F=ocFind();if(!F)return null;const{k,a,R}=F,s=R.dir,d=a.
   const cc=d.map(x=>x.c);cc[n-1]=k===tf?cc[n-1]:P;const e5=ema(cc,50),pe=e5[n-1],slp=pe!=null&&e5[n-11]!=null?pe-e5[n-11]:0,tv=pe==null?null:(sg(P-pe)===s&&sg(slp)===s?s:sg(P-pe)===-s&&sg(slp)===-s?-s:0);
   I.push({n:'Трендийн дагуу (EMA50)',ok:tv==null?null:tv===s,v:tv==null?'—':tv===s?'Дагуу':tv===0?'Холимог':'Эсрэг',t:pe==null?'EMA50 тооцоолоход өгөгдөл дутуу':`${TFS[k].l} EMA50 ${f2(pe)} · ханш ${P>pe?'дээр':'доор'} ${Math.abs(P-pe).toFixed(2)}$ · налуу ${slp>=0?'↗':'↘'}`});
   const ok=I.filter(x=>x.ok===true).length,tot=I.filter(x=>x.ok!=null).length;return{k,R,s,P,I,ok,tot}}
-function ocRender(){let b=$('otCtx');const X=ocCalc();if(!X){if(b)b.style.display='none';return}
+function ocRender(){let b=$('otCtx');const X=ocCalc();if(!X){if(b)b.style.display='none';ocLayout();return}
   if(!b){b=document.createElement('div');b.id='otCtx';document.body.appendChild(b);b.addEventListener('click',e=>{if(e.target.closest('.x')){OC.min=!OC.min;localStorage.setItem('sTraderOcMini',OC.min?'1':'0');ocRender();return}const s=$('enSec');if(s)s.scrollIntoView({behavior:'smooth'})})}
   const{R,s,I,ok,tot}=X,bs=s>0?'BUY':'SELL',dc=s>0?'var(--up)':'var(--down)',st=R.trig!=null?'идэвхтэй':'1 цэгт limit хүлээж',r=tot?ok/tot:0,vc=r>=0.8?'var(--up)':r>=0.6?'#ffd970':'#ff9b9b',
     vt=r>=0.8?'Нөхцөлүүд нийцсэн — OT хүчтэй':r>=0.6?'Ихэнх нь нийцсэн — дундаж':'Сул — болгоомжтой, lot хагасла';
-  b.style.display='';b.className=OC.min?'min':'';const mini=$('scMini');b.style.bottom=(mini&&mini.getBoundingClientRect().height>0?Math.round(innerHeight-mini.getBoundingClientRect().top+8):12)+'px';
+  b.style.display='';b.className=OC.min?'min':'';
   b.innerHTML=`<div class="hd"><span>⭐ OT нөхцөл · ${TFS[X.k].l} <b style="color:${dc}">${bs}</b> <small class="mute">${st}</small></span>${(q=>q&&q.sc!=null?`<b title="MTF confluence оноо" style="color:${brCol(q.sc)}">🧠${q.sc}</b>`:'')((()=>{try{return brConf(s,X.k,{span:R.span})}catch(e){return null}})())}<b class="sc" style="color:${vc}">${ok}/${tot}</b><span class="x" title="${OC.min?'Дэлгэх':'Хураах'}">${OC.min?'⤢':'–'}</span></div>
    <div class="det">${I.map(x=>`<div class="rw"><i style="color:${x.ok===true?'var(--up)':x.ok===false?'#ff6b7a':'var(--mute)'}">${x.ok===true?'✓':x.ok===false?'✗':'·'}</i><span>${x.n}<small>${x.t}</small></span><b style="color:${x.ok===true?'var(--up)':x.ok===false?'#ff9b9b':'var(--mute)'}">${x.v}</b></div>`).join('')}
-   <div class="ft"><b style="color:${vc}">${vt}</b><small class="mute">● LIVE ${new Date().toLocaleTimeString('mn-MN')}</small></div></div>`;}
+   <div class="ft"><b style="color:${vc}">${vt}</b><small class="mute">● LIVE ${new Date().toLocaleTimeString('mn-MN')}</small></div></div>`;ocLayout()}
+// Зүүн доод байрлал: Scalp (баруун доод)-тай хөндлөн давхцвал дээр нь гаргана; toast-уудыг самбарын дээр түлхэнэ
+function ocLayout(){const b=$('otCtx'),t=$('toast');const vis=b&&b.style.display!=='none';if(!vis){if(t)t.style.bottom='';return}
+  let bot=10;const mini=$('scMini');if(mini){const m=mini.getBoundingClientRect();if(m.height>0&&10+b.offsetWidth+8>m.left)bot=Math.round(innerHeight-m.top+8)}
+  b.style.bottom=bot+'px';if(t)t.style.bottom=(bot+b.offsetHeight+8)+'px'}
+addEventListener('resize',()=>{try{ocLayout()}catch(e){}});
 // ===== 📊 Backtest UI =====
 const BT={cache:{},res:null,busy:false},BT_DAYS={'1m':[1,3,7],'5m':[7,30,60],'15m':[30,90,180,365],'30m':[60,180,365],'1h':[90,365,730],'4h':[365,730,1460]};
 function btCfg(){const D={tf:'15m',days:90,mode:'full',cost:0.3,usd:(()=>{try{return ppGet().ot||150}catch(e){return 150}})(),dir:0,f:{}};try{return{...D,...JSON.parse(localStorage.getItem('sTraderBT')||'{}')}}catch(e){return D}}
