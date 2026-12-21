@@ -3,6 +3,7 @@
 //                      давж хаагдана → тэр лааны close-оор
 //   f2 · Entry Zone  — pullback "⭐ OT Entry Zone"-ийн (шилжүүлэгчийн өмнөх pullback-уудын оргилын бүс) голд хүрэхэд (limit)
 //   f3 · 1-ийн цэг    — pullback 1-ийн цэгийг шалгахад (limit, хуучин нэг оролтын цэг)
+// PAPER_LEGS-ээр аль оролтыг ашиглахыг сонгоно (T.lg), сонгосон оролт бүр нийт ашгийн 1/n-ийг.
 // Оролт бүр нийт ашгийн ⅓-ийг (жишээ нь $150 → $50) TP1/TP2/TP3 дундаж хүртэл олохоор lot-оо тооцно.
 // Нийт эрсдэл ≤ данс × risk% (оролт бүр ≤ ⅓). TP1 хүрмэгц бөглөгдөөгүй оролтыг цуцална.
 // Бүх үнэ "BUY" хэлбэрээр (SELL бол negD хийсэн лаа).
@@ -32,9 +33,10 @@ function simScale(f, T, o) {
   const th = () => { tp = Math.min(E, t1) + (t1 - A); tp1 = t1 + (tp - t1) / 3; tp2 = t1 + 2 * (tp - t1) / 3 };
   const avg = () => { const q = legs.reduce((s, x) => s + x.lot, 0); return q ? legs.reduce((s, x) => s + x.lot * x.p, 0) / q : null };
   const lv = () => ({ tp, tp1, tp2, stop, avg: avg() });
-  const per = o.profit / 3, capR = (T.bal0 || 10000) * o.risk / 100 / 3;
+  const on = T.lg && T.lg.length ? T.lg : Object.keys(LEGS);    // идэвхтэй оролтууд (PAPER_LEGS)
+  const per = o.profit / on.length, capR = (T.bal0 || 10000) * o.risk / 100 / on.length;
   const fill = (k, p, j) => {
-    if (legs.some(x => x.k === k)) return;
+    if (!on.includes(k) || legs.some(x => x.k === k)) return;
     const aTP = mode === 'part' ? (tp1 + tp2 + tp) / 3 : tp, gain = aTP - p, risk = p - s0;
     if (!(gain > 0) || !(risk > 0) || p >= tp1) return;          // ашиггүй / SL-ээс доор / TP1-ээс дээш бол оролт хийхгүй
     let lot = Math.round(per / (gain * 100) * 100) / 100, cap = false;

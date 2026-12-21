@@ -58,12 +58,16 @@ jobs:
           PAPER_RISK_PCT: ${{ vars.PAPER_RISK_PCT }}
           PAPER_PROFIT_USD: ${{ vars.PAPER_PROFIT_USD }}
           PAPER_ENTRY: ${{ vars.PAPER_ENTRY }}
+          PAPER_LEGS: ${{ vars.PAPER_LEGS }}
           PAPER_NEWS_MIN: ${{ vars.PAPER_NEWS_MIN }}
           PAPER_DAILY_LOSS_PCT: ${{ vars.PAPER_DAILY_LOSS_PCT }}
           PAPER_MAX_OPEN: ${{ vars.PAPER_MAX_OPEN }}
           PAPER_MODE: ${{ vars.PAPER_MODE }}
           PAPER_COST: ${{ vars.PAPER_COST }}
           PAPER_TFS: ${{ vars.PAPER_TFS }}
+          PAPER_REENTRY: ${{ vars.PAPER_REENTRY }}
+          PAPER_RE_BARS: ${{ vars.PAPER_RE_BARS }}
+          PAPER_LEARN: ${{ vars.PAPER_LEARN }}
       - name: Paper данс хадгалах (commit → paper-data)
         if: always()
         run: |
