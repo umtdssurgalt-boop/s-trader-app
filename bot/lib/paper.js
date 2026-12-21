@@ -15,6 +15,11 @@ const UBTZ = 'Asia/Ulaanbaatar', NYTZ = 'America/New_York';
 const TFL = { '1m': '1м', '5m': '5м', '15m': '15м', '30m': '30м', '1h': '1ц', '4h': '4ц' };
 const RES = { tp: '🏆 TP3', sl: '⛔ SL', be: '↩️ BE', tr: '🔒 TP1', to: '⌛ Хугацаа' };
 
+function legsOf(v) {
+  const A = { f1: 'f1', turn: 'f1', 'эргэлт': 'f1', f2: 'f2', zone: 'f2', f3: 'f3', one: 'f3', '1': 'f3' };
+  const o = [...new Set(String(v || '').toLowerCase().split(',').map(x => A[x.trim()]).filter(Boolean))].sort();
+  return o.length ? o : ['f1', 'f2', 'f3'];
+}
 function cfgFrom(env) {
   return {
     on: !/^(0|off|false|no)$/i.test(env.PAPER_ENABLED || ''),
@@ -25,14 +30,16 @@ function cfgFrom(env) {
     daily: +env.PAPER_DAILY_LOSS_PCT || 10,     // өдрийн алдагдлын хязгаар (% өдрийн эхний данс)
     maxOpen: +env.PAPER_MAX_OPEN || 3,
     entry: /^single$/i.test(env.PAPER_ENTRY || '') ? 'single' : 'scale', // scale = 3 хэсэгчилсэн оролт
+    // scale горимын аль оролтыг ашиглах: f1 = эргэлт (pullback эргэхэд), f2 = Entry Zone, f3 = 1-ийн цэг. Хоосон = бүгд
+    legs: legsOf(env.PAPER_LEGS),
     mode: ['part', 'be', 'full'].includes(env.PAPER_MODE) ? env.PAPER_MODE : 'part',
     cost: env.PAPER_COST != null && env.PAPER_COST !== '' ? +env.PAPER_COST : 0.3, // spread+шимтгэл ($ үнэ)
     maxBars: +env.PAPER_MAX_BARS || 400,        // ийм олон лааны дараа хаагдаагүй бол зах зээлийн үнээр хаана
     tfs: (env.PAPER_TFS || '').split(',').map(s => s.trim()).filter(Boolean), // хоосон = ботын бүх хүрээ
     weekend: !/^(1|on|true|yes)$/i.test(env.PAPER_WEEKEND || ''),            // true = амралтын өдөр нээхгүй
-    // SL-ийн дараа 1-ийн цэгт буцаж ирэхэд дахин орох: shadow (анхдагч) = зөвхөн "орсон бол" гэж тооцож тайлагнана,
-    // on = paper дансаар бодитоор орно, 1h / 30m,1h = зөвхөн эдгээр хүрээнд бодитоор, off = огт ажиглахгүй
-    re: /^(1|on|true|yes)$/i.test(env.PAPER_REENTRY || '') || /\d+[mhd]/.test(env.PAPER_REENTRY || ''),
+    // SL-ийн дараа 1-ийн цэгт буцаж ирэхэд дахин орох: on (анхдагч, хэрэглэгч 2026-12-21 сонгосон) = paper дансаар бодитоор орно,
+    // shadow = зөвхөн "орсон бол" гэж тооцож тайлагнана, 1h / 30m,1h = зөвхөн эдгээр хүрээнд бодитоор, off = огт ажиглахгүй
+    re: !/^(0|off|false|no|shadow)$/i.test(env.PAPER_REENTRY || ''),
     reShadow: !/^(0|off|false|no)$/i.test(env.PAPER_REENTRY || ''),
     reMinRR: env.PAPER_RE_MINRR != null && env.PAPER_RE_MINRR !== '' ? +env.PAPER_RE_MINRR : 0.5,
     reTfs: (env.PAPER_REENTRY || '').split(',').map(s => s.trim()).filter(s => /^\d+[mhd]$/.test(s)),
@@ -54,7 +61,7 @@ const usd = x => (x >= 0 ? '+$' : '−$') + Math.abs(x).toLocaleString('en-US', 
 function load(file, cfg) {
   let P = null; try { P = JSON.parse(fs.readFileSync(file, 'utf8')) } catch (e) { }
   if (!P || !P.v) P = { v: 1, start: cfg.start, bal: cfg.start, open: [], closed: [], days: {}, eq: [], created: Date.now() };
-  P.cfg = { re: cfg.re ? (cfg.reTfs.length ? cfg.reTfs.join(',') : 'on') : cfg.reShadow ? 'shadow' : 'off', reMinRR: cfg.reMinRR, reBars: cfg.reBars, learn: cfg.learn, entry: cfg.entry, risk: cfg.risk, profit: cfg.profit, newsMin: cfg.newsMin, daily: cfg.daily, maxOpen: cfg.maxOpen, mode: cfg.mode, cost: cfg.cost, maxBars: cfg.maxBars };
+  P.cfg = { legs: cfg.legs.join(','), re: cfg.re ? (cfg.reTfs.length ? cfg.reTfs.join(',') : 'on') : cfg.reShadow ? 'shadow' : 'off', reMinRR: cfg.reMinRR, reBars: cfg.reBars, learn: cfg.learn, entry: cfg.entry, risk: cfg.risk, profit: cfg.profit, newsMin: cfg.newsMin, daily: cfg.daily, maxOpen: cfg.maxOpen, mode: cfg.mode, cost: cfg.cost, maxBars: cfg.maxBars };
   return P;
 }
 function save(file, P) {
@@ -110,10 +117,10 @@ function step(C, P, cfg, d, tf, now, opt = {}) {
         T.risk$ = r2(T.legs.reduce((s, x) => s + x.lot * Math.abs(x.p - T.sl0), 0) * 100);
         T.pnl = r2((T.pnl || 0) - cost); P.bal = r2(P.bal - cost); D.pnl = r2(D.pnl - cost); if (first) { D.n++; T.t = e.t }
         T.ev.push({ k: e.k, t: e.t, p: r2(px(T, e.p)), usd: -cost });
-        const left = Object.keys(SC.LEGS).filter(k => !T.legs.some(x => x.k === k) && (k !== 'f2' || T.z != null));
+        const nL = (T.lg || Object.keys(SC.LEGS)).length, left = (T.lg || Object.keys(SC.LEGS)).filter(k => !T.legs.some(x => x.k === k) && (k !== 'f2' || T.z != null));
         msgs.push(`🧪📥 <b>Paper: ${T.legs.length}-р оролт — ${SC.LEGS[e.k]}</b> · OT ${dirNm(T.dir)} · ${TFL[tf] || tf} · "${T.mdl || '—'}"\n` +
           `• Үнэ: <b>${f2(px(T, e.p))}</b> · lot ${e.lot.toFixed(2)}${e.cap ? ` <i>(эрсдэлээр хязгаарласан)</i>` : ''} · шимтгэл $${f2(cost)}\n` +
-          `• Нийт: ${T.legs.length}/3 оролт · lot <b>${T.lot.toFixed(2)}</b> · дундаж entry <b>${f2(T.en)}</b>\n` +
+          `• Нийт: ${T.legs.length}/${nL} оролт · lot <b>${T.lot.toFixed(2)}</b> · дундаж entry <b>${f2(T.en)}</b>\n` +
           `• SL (Ш0): ${f2(T.sl0)} (−$${f2(T.risk$)}, ${(T.risk$ / P.bal * 100).toFixed(1)}%)\n• TP1 ${f2(T.tp1)} · TP2 ${f2(T.tp2)} · TP3 <b>${f2(T.tp)}</b>\n` +
           (left.length ? `• Хүлээж буй: ${left.map(k => k === 'f2' ? `Entry Zone ${f2(px(T, T.z))}` : k === 'f3' ? `1-ийн цэг ${f2(px(T, T.t1))}` : 'эргэлтийн лаа').join(' · ')} (TP1 хүрвэл цуцлагдана)\n` : '') +
           `💼 Данс: <b>$${f2(P.bal)}</b>`);
@@ -134,7 +141,7 @@ function step(C, P, cfg, d, tf, now, opt = {}) {
         if (isW(T)) D.w++; else if (isL(T)) D.l++; else D.be++;
         P.eq.push([e.t, P.bal]);
         const ttl = { tp: '🏆 Paper: TP3 — үндсэн хэмжээ гүйцлээ!', sl: '⛔ Paper: Stop loss', be: '↩️ Paper: Entry дээр хаагдлаа (BE)', tr: '🔒 Paper: TP1 дээр хамгаалсан SL-ээр хаагдлаа', to: '⌛ Paper: Хугацаа дууссан тул хаалаа' }[e.k];
-        msgs.push(`🧪 <b>${ttl}</b> · ${head}\n${T.sc ? `${T.legs.length}/3 оролт (${T.legs.map(x => SC.LEGS[x.k]).join(', ')}) · дундаж ` : ''}Entry ${f2(T.en)} → ${f2(T.xp)} · lot ${T.lot.toFixed(2)}\nҮр дүн: <b>${usd(T.pnl)}</b> (${T.R >= 0 ? '+' : ''}${T.R.toFixed(2)}R)\n💼 Данс: <b>$${f2(P.bal)}</b> (${usd(P.bal - P.start)} нийт)`);
+        msgs.push(`🧪 <b>${ttl}</b> · ${head}\n${T.sc ? `${T.legs.length}/${(T.lg || Object.keys(SC.LEGS)).length} оролт (${T.legs.map(x => SC.LEGS[x.k]).join(', ')}) · дундаж ` : ''}Entry ${f2(T.en)} → ${f2(T.xp)} · lot ${T.lot.toFixed(2)}\nҮр дүн: <b>${usd(T.pnl)}</b> (${T.R >= 0 ? '+' : ''}${T.R.toFixed(2)}R)\n💼 Данс: <b>$${f2(P.bal)}</b> (${usd(P.bal - P.start)} нийт)`);
         break;
       }
     }
@@ -231,7 +238,7 @@ function openScale(C, P, cfg, d, tf, now, opt, AT, manage) {
     }
     if (vi >= n) continue;
     const plan = SC.planOf(C, f, R, AT[n - 1]);
-    const T = { id, tf, dir: s, sc: 1, mdl: R.mdl, dT: d[R.D.i].t, vT: d[vi].t, ...plan, bal0: P.bal, riskPct: cfg.risk, profit: cfg.profit,
+    const T = { id, tf, dir: s, sc: 1, lg: cfg.legs, mdl: R.mdl, dT: d[R.D.i].t, vT: d[vi].t, ...plan, bal0: P.bal, riskPct: cfg.risk, profit: cfg.profit,
       sl0: r2(s * plan.s0), sl: r2(s * plan.s0), legs: [], lot: 0, risk$: 0, rem: 1, pnl: 0, ev: [] };
     const r = SC.simScale(f, T, { ...P.cfg, risk: cfg.risk, profit: cfg.profit });
     if (!r || !r.legs.length) continue;                          // оролт хараахан бөглөгдөөгүй

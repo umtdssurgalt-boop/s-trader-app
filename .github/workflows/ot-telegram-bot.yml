@@ -58,6 +58,7 @@ jobs:
           PAPER_RISK_PCT: ${{ vars.PAPER_RISK_PCT }}
           PAPER_PROFIT_USD: ${{ vars.PAPER_PROFIT_USD }}
           PAPER_ENTRY: ${{ vars.PAPER_ENTRY }}
+          PAPER_LEGS: ${{ vars.PAPER_LEGS }}
           PAPER_NEWS_MIN: ${{ vars.PAPER_NEWS_MIN }}
           PAPER_DAILY_LOSS_PCT: ${{ vars.PAPER_DAILY_LOSS_PCT }}
           PAPER_MAX_OPEN: ${{ vars.PAPER_MAX_OPEN }}
