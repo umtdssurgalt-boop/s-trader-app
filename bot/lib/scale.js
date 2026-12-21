@@ -35,13 +35,13 @@ function legTpOf(v) {
   });
   return o;
 }
-// BE: "50%" = оролтоос TP хүртэлх замын 50%, "3" = $3 үнийн зай, "off" = BE хийхгүй
+// BE: "3" = $3 үнийн зай (анхдагч), "50%" = оролтоос TP хүртэлх замын 50%, "off" = BE хийхгүй
 function beOf(v) {
   const x = String(v == null ? '' : v).trim().toLowerCase();
   if (/^(off|0|no|false)$/.test(x)) return null;
   const m = x.match(/^([\d.]+)\s*%$/); if (m) return { pct: +m[1] / 100 };
   if (/^[\d.]+$/.test(x) && +x > 0) return { usd: +x };
-  return { pct: 0.5 };
+  return { usd: 3 };                                             // анхдагч: $3 (хэрэглэгч 2026-12-21 сонгосон)
 }
 
 // T: {dT, vT (харагдаж эхэлсэн лаа), a, c, dp, t1, s0, z, bal0, lg}; o: {risk, profit, cost, maxBars, legTp, be, beOff}
@@ -54,7 +54,7 @@ function simScale(f, T, o) {
   if (di < 0) return null;
   const vi = Math.max(di + 1, T.vT ? f.findIndex(b => b.t >= T.vT) : di + 1);
   const { a: A, c: Cp, dp: Dp, t1, s0, z } = T, tr = Dp - Cp;
-  const LT = o.legTp || LEG_TP, BE = o.be === undefined ? { pct: 0.5 } : o.be, bOff = o.beOff != null ? o.beOff : (o.cost || 0);
+  const LT = o.legTp || LEG_TP, BE = o.be === undefined ? { usd: 3 } : o.be, bOff = o.beOff != null ? o.beOff : (o.cost || 0);
   const out = [], legs = [];
   let E = Infinity, tp, tp1, tp2, hit = 0, f0 = null, done = false, dead = false;   // dead = Ш0 эвдэрсэн → шинэ оролт хийхгүй
   const th = () => { tp = Math.min(E, t1) + (t1 - A); tp1 = t1 + (tp - t1) / 3; tp2 = t1 + 2 * (tp - t1) / 3 };

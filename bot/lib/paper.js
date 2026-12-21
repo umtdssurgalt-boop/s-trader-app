@@ -37,7 +37,7 @@ function cfgFrom(env) {
     // scale: оролт бүрийн TP (анхдагч Zone → TP3, Эргэлт → TP2, 1-ийн цэг → TP2), жишээ PAPER_LEG_TP=f1:tp2,f2:tp3,f3:tp2
     legTp: SC.legTpOf(env.PAPER_LEG_TP),
     // scale: BE — лаа оролтоос TP чиглэлд энэ зайнаас цааш хаагдахад тэр оролтын SL → entry ± PAPER_BE_OFF.
-    // "50%" (анхдагч) = TP хүртэлх замын хагас, "3" = $3 үнийн зай, "off" = BE хийхгүй
+    // "3" (анхдагч, хэрэглэгч 2026-12-21) = $3 үнийн зай, "50%" = TP хүртэлх замын хагас, "off" = BE хийхгүй
     be: SC.beOf(env.PAPER_BE),
     beOff: env.PAPER_BE_OFF != null && env.PAPER_BE_OFF !== '' ? +env.PAPER_BE_OFF : null, // хоосон = шимтгэл (PAPER_COST)
     mode: ['part', 'be', 'full'].includes(env.PAPER_MODE) ? env.PAPER_MODE : 'part',

@@ -87,7 +87,7 @@ Settings → Secrets and variables → Actions → **Variables**. Хоосон �
 | `PAPER_MAX_OPEN` | `3` | Нэг дор нээлттэй арилжаа |
 | `PAPER_MODE` | `part` | (single горим) ⅓·⅓·⅓; TP1 → SL entry, TP2 → SL TP1 |
 | `PAPER_LEG_TP` | `f1:tp2,f2:tp3,f3:tp2` | (scale) оролт бүрийн TP: Эргэлт → TP2, Zone → TP3, 1 → TP2 |
-| `PAPER_BE` | `50%` | (scale) лаа оролтоос TP чиглэлд 50% (эсвэл `3` = $3) явж хаагдвал SL → entry-ийн дэргэд · `off` |
+| `PAPER_BE` | `3` | (scale) лаа оролтоос TP чиглэлд $3 (эсвэл `50%` = замын хагас) явж хаагдвал SL → entry-ийн дэргэд · `off` |
 | `PAPER_BE_OFF` | шимтгэл | BE SL-ийг entry-ээс хэдэн $ ашигт талд тавих |
 | `PAPER_ENTRY` | `scale` | **3 хэсэгчилсэн оролт** (эргэлт · Entry Zone · 1-ийн цэг, оролт бүр ⅓); `single` = зөвхөн 1-ийн цэгт |
 | `PAPER_COST` | `0.3` | Spread/шимтгэл ($ үнэ) |
