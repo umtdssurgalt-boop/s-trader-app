@@ -48,6 +48,11 @@ jobs:
           BOT_EVENTS: ${{ vars.BOT_EVENTS }}
           BOT_PROFIT_USD: ${{ vars.BOT_PROFIT_USD }}
           BOT_SOURCE: ${{ vars.BOT_SOURCE }}
+          BOT_SE: ${{ vars.BOT_SE }}
+          BOT_SE_USD: ${{ vars.BOT_SE_USD }}
+          BOT_SE_M: ${{ vars.BOT_SE_M }}
+          BOT_SE_RR: ${{ vars.BOT_SE_RR }}
+          BOT_SE_BE: ${{ vars.BOT_SE_BE }}
           OANDA_TOKEN: ${{ secrets.OANDA_TOKEN }}   # байвал үнэ TradingView-ийн OANDA:XAUUSD-тэй яг ижил
           OANDA_ENV: ${{ vars.OANDA_ENV }}
           TWELVEDATA_KEY: ${{ secrets.TWELVEDATA_KEY }}   # байвал XAU/USD spot (Twelve Data), PAXG-ийн оронд

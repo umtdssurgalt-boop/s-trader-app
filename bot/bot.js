@@ -30,13 +30,20 @@ async function syncTd(S) {
   if (!TDKEY || !['auto', 'td'].includes(SRC.toLowerCase())) return;
   S.td = S.td || {};
   if (S.td.at && Date.now() - S.td.at < 110e3) { TDC = S.td; return }   // --loop горимд хүсэлт хэмнэнэ (≤ 1 хүсэлт / 2 мин)
-  try { await DATA.tdSync(S.td, [...new Set([...TFS, ...(PCFG.tfs || []), ...APP_TFS])], TDKEY, Date.now(), log); TDC = S.td }
+  try { await DATA.tdSync(S.td, [...new Set([...RUN_TFS, ...(PCFG.tfs || []), ...APP_TFS])], TDKEY, Date.now(), log); TDC = S.td }
   catch (e) { log('⚠️ Twelve Data:', e.message + (/401|apikey/i.test(e.message) ? ` [${tdShape(TDKEY)}]` : '')); if (S.td.at && Date.now() - S.td.at < 15 * 6e4) TDC = S.td }
 }
 const APP = ENV.BOT_APP_URL || 'https://umtdssurgalt-boop.github.io/s-trader-app/';
 const STATE_FILE = ENV.STATE_FILE || path.join(__dirname, 'state.json');
 const PCFG = PAPER.cfgFrom(ENV);
 const PAPER_FILE = ENV.PAPER_FILE || path.join(__dirname, 'paper.json');
+// ⚡ Шилжүүлэгчийн эхэнд entry (аппын seOf) — зөвхөн 1m. Бодит арилжаа нээхгүй, дохио + үр дүнг Telegram-д бүртгэнэ.
+const numEnv = (k, def) => ENV[k] !== undefined && ENV[k] !== '' && !isNaN(+ENV[k]) ? +ENV[k] : def;
+const SE = {
+  on: !/^(0|false|off|no)$/i.test(ENV.BOT_SE || ''), tf: '1m',
+  o: { seUsd: numEnv('BOT_SE_USD', 50), seM: numEnv('BOT_SE_M', 1), seRR: numEnv('BOT_SE_RR', 0.5), seBe: numEnv('BOT_SE_BE', 3) }
+};
+const RUN_TFS = SE.on && !TFS.includes(SE.tf) ? [...TFS, SE.tf] : TFS;
 const TFL = { '1m': '1м', '5m': '5м', '15m': '15м', '30m': '30м', '1h': '1ц', '4h': '4ц' };
 
 const SOURCES = Object.fromEntries(Object.entries(DATA.NAMES).map(([k, nm]) => [k, { nm }]));
@@ -163,6 +170,54 @@ function analyse(d, tf) {
   return ev;
 }
 
+// Аппын shOf()-той ижил: BUY/SELL хоёроос хамгийн сүүлийн, хамгийн ахисан шилжүүлэгчийг сонгоно
+function shPick(d, atr) {
+  const run = (dd, s) => { const S = C.shCore0(dd, atr, 1.0) || C.shCore0(dd, atr, 0.65); return S ? { ...S, dir: s, C: { i: S.C.i, p: s * S.C.p } } : null };
+  const X = run(d, 1), Y = run(C.negD(d), -1), sc = S => S ? S.stage * 1e6 + S.si : -1;
+  return sc(X) >= sc(Y) ? X : Y;
+}
+function seEvents(d, tf) {
+  const n = d.length, atr = C.atrAdx(d).atr[n - 1], S = shPick(d, atr), E = S && C.seOf(S, { d }, SE.o);
+  if (!E || !E.ok) return [];
+  const id = `se|${tf}|${E.s}|${d[S.C.i].t}`, side = E.s > 0 ? 'BUY' : 'SELL', arrow = E.s > 0 ? '🟢▲' : '🔴▼';
+  const beTxt = E.beT == null ? 'BE унтраалттай' : `лаа entry-ээс $${E.beT.toFixed(2)} цааш хаагдвал SL → ${f2(E.beP)} (BE)`;
+  const ev = [{ type: 'seentry', key: id + '|entry', t: d[S.s2i].t, tr: { id, tf, s: E.s, side, t: d[S.s2i].t, e: E.e, sl: E.sl, tp: E.tp, lot: E.lot, beT: E.beT, beP: E.beP, stop: E.sl, be: 0 }, text:
+    `⚡ <b>Шилжүүлэгчийн эхэнд entry — ${side}</b> ${arrow} · ${TFL[tf]}\nШилжүүлэгч үндсэн хөдөлгөөнийг эвдлээ. Breakout лааны хаалтаар:\n` +
+    `• Entry: <b>${f2(E.e)}</b>\n• SL (Ш0): ${f2(E.sl)}  <i>(−$${E.loss.toFixed(0)})</i>\n• TP (шилж. төгсгөл): <b>${f2(E.tp)}</b>  <i>(+$${E.profit.toFixed(0)})</i>\n` +
+    `• RR 1:${E.rr.toFixed(2)} · lot <b>${E.lot.toFixed(2)}</b> (TP = $${E.usd})\n• ${beTxt}\n<i>Ажиглалт: бот арилжаа нээхгүй, үр дүнг бүртгэнэ.</i>` }];
+  return ev;
+}
+// Илгээсэн entry-г (state.seOpen) лаа бүрээр хянаж TP / SL / BE-г тогтооно — аппын seOf-ийн дүрэмтэй ижил,
+// гэхдээ шинэ шилжүүлэгч гарсан ч хуучин арилжааны үр дүн алдагдахгүй.
+function seResolve(S, d, tf) {
+  const out = [];
+  S.seOpen = (S.seOpen || []).filter(T => {
+    if (T.tf !== tf) return true;
+    let st = null, xt = null;
+    for (const b of d) {
+      if (b.t <= (T.last || T.t)) continue;
+      if (T.s > 0 ? b.l <= T.stop : b.h >= T.stop) { st = T.be ? 'be' : 'sl'; xt = b.t; break }
+      if (T.s > 0 ? b.h >= T.tp : b.l <= T.tp) { st = 'tp'; xt = b.t; break }
+      if (T.beT != null && !T.be && T.s * (b.c - T.e) >= T.beT) { T.be = 1; T.stop = T.beP }
+      T.last = b.t;
+    }
+    if (!st) return Date.now() - T.t < 3 * 864e5;   // 3 хоногоос удаан нээлттэй бол бүртгэлээс хасна
+    const pl = st === 'tp' ? T.lot * Math.abs(T.tp - T.e) * 100 : st === 'be' ? T.lot * 0.3 * 100 : -T.lot * Math.abs(T.e - T.sl) * 100;
+    const rec = { t: T.t, xt, tf, side: T.side, e: T.e, sl: T.sl, tp: T.tp, lot: T.lot, st, pl: Math.round(pl * 100) / 100 };
+    (S.seLog = S.seLog || []).push(rec); if (S.seLog.length > 500) S.seLog.shift();
+    out.push((st === 'tp' ? `✅ <b>⚡ Шилжүүлэгч entry — TP хүрлээ</b> · ${T.side} ${TFL[tf]}\n${f2(T.e)} → ${f2(T.tp)} · <b>+$${pl.toFixed(0)}</b>`
+      : st === 'be' ? `⚪ <b>⚡ Шилжүүлэгч entry — BE-д хаагдлаа</b> · ${T.side} ${TFL[tf]}\n${f2(T.e)} → ${f2(T.beP)} · ≈ +$${pl.toFixed(0)}`
+      : `❌ <b>⚡ Шилжүүлэгч entry — SL цохилоо</b> · ${T.side} ${TFL[tf]}\n${f2(T.e)} → ${f2(T.sl)} · <b>−$${(-pl).toFixed(0)}</b>`) + '\n' + seTally(S));
+    return false;
+  });
+  return out;
+}
+// Бүртгэлийн нийт дүн (state.seLog) — үр дүнгийн мессеж бүрт хавсарна
+function seTally(S) {
+  const L = S.seLog || [], c = k => L.filter(r => r.st === k).length, P = L.reduce((a, r) => a + r.pl, 0);
+  return L.length ? `📒 1м шилж. entry бүртгэл: ${L.length} арилжаа · TP ${c('tp')} · BE ${c('be')} · SL ${c('sl')} · win ${(c('tp') / L.length * 100).toFixed(0)}% · нийт <b>${P >= 0 ? '+' : '−'}$${Math.abs(P).toFixed(0)}</b>` : '';
+}
+
 async function btLine(d, tf) {
   try {
     const r = await C.btScan(d, tf, { mode: 'full', cost: 0.3, sync: true }, null), s = C.btStats(r.trades, USD);
@@ -185,18 +240,23 @@ async function once(S, first) {
   NEWS = await loadNews(S).catch(() => []);
   if (P && P._reset) pmsg.push(P._reset);
   await syncTd(S);
-  for (const tf of TFS) {
+  for (const tf of RUN_TFS) {
+    const main = TFS.includes(tf);   // BOT_TFS-д ороогүй 1м-ийг зөвхөн ⚡ shift entry-д ашиглана
     let d;
     try { d = await klines(tf) } catch (e) { log('⚠️', tf, e.message); continue }
-    BARS[tf] = d.slice(-500).map(b => [b.t, b.o, b.h, b.l, b.c]);
+    if (main) BARS[tf] = d.slice(-500).map(b => [b.t, b.o, b.h, b.l, b.c]);
     // OANDA түр унаад Binance руу шилжсэн бол paper-ийг энэ удаа алгасна (нээлттэй арилжааг худал үнээр хаахгүй).
     // Эх үүсвэрийг OANDA руу (эсвэл BOT_SOURCE-оор тодорхой) сольсон үед л хуучин арилжааг хааж шилжинэ.
-    const pk = P && PAPER.srcKey(P.src), hold = P && (pk === 'oanda' || pk === 'td') && (SRC_OK === 'xau' || SRC_OK === 'paxg') && SRC === 'auto';
+    const pk = main && P && PAPER.srcKey(P.src), hold = P && (pk === 'oanda' || pk === 'td') && (SRC_OK === 'xau' || SRC_OK === 'paxg') && SRC === 'auto';
     if (hold) log(`⚠️ ${pk} татаж чадсангүй — paper энэ удаа алгасав`);
-    if (P && !hold && !P._sw) { P._sw = 1; pmsg.push(...PAPER.switchSource(P, SOURCES[SRC_OK].nm, Date.now())) }
-    if (P && !hold) try { pmsg.push(...PAPER.step(C, P, PCFG, d, tf, Date.now(), { news: NEWS })); lastPx = d[d.length - 1].c } catch (e) { log('paper алдаа:', tf, e.message) }
+    if (main && P && !hold && !P._sw) { P._sw = 1; pmsg.push(...PAPER.switchSource(P, SOURCES[SRC_OK].nm, Date.now())) }
+    if (main && P && !hold) try { pmsg.push(...PAPER.step(C, P, PCFG, d, tf, Date.now(), { news: NEWS })); lastPx = d[d.length - 1].c } catch (e) { log('paper алдаа:', tf, e.message) }
     const ms = C.TFMS[tf], win = Math.max(3 * ms, 40 * 6e4), now = Date.now();
-    const evs = TOKEN ? analyse(d, tf).filter(e => EVENTS.has(e.type)) : [];
+    const evs = TOKEN && main ? analyse(d, tf).filter(e => EVENTS.has(e.type)) : [];
+    if (TOKEN && SE.on && tf === SE.tf) try {
+      evs.push(...seEvents(d, tf));
+      for (const m of seResolve(S, d, tf)) try { await send(`${m}\n<i>Ажиглалт (бодит арилжаа биш) · ${esc(SOURCES[SRC_OK] ? SOURCES[SRC_OK].nm : '')}</i>`); sent++; log('➜ se result') } catch (er) { log('Telegram алдаа:', er.message) }
+    } catch (e) { log('⚡ shift entry алдаа:', e.message) }
     let bt = null;
     for (const e of evs) {
       if (S.sent[e.key]) continue;
@@ -206,9 +266,9 @@ async function once(S, first) {
       if (bt == null && (e.type === 'setup' || e.type === 'entry' || e.type === 'signal')) bt = await btLine(d, tf);
       if (e.mk) e.text = e.mk((S.lots || {})[e.id] || e.lot);
       const src = SOURCES[SRC_OK] ? SOURCES[SRC_OK].nm : '';
-      const nw = ['setup', 'entry', 'signal', 'start'].includes(e.type) && newsNear(now);
+      const nw = ['setup', 'entry', 'signal', 'start', 'seentry'].includes(e.type) && newsNear(now);
       const text = `${e.text}\n${nw ? `📰 <b>Анхаар: ${esc(nw.title)}</b> мэдээ ${hmUB(nw.t)} УБ (±${NEWS_MIN} мин) — paper бот энэ үед арилжаа нээхгүй.\n` : ''}${['setup', 'entry', 'signal'].includes(e.type) && bt ? bt + '\n' : ''}<i>${esc(src)} · одоо ${f2(d[d.length - 1].c)}</i> · <a href="${APP}">S Trader</a>`;
-      try { await send(text); S.sent[e.key] = now; sent++; log('➜', e.key); if (e.type === 'entry') (S.lots = S.lots || {})[e.id] = e.lot } catch (er) { log('Telegram алдаа:', er.message) }
+      try { await send(text); S.sent[e.key] = now; sent++; log('➜', e.key); if (e.type === 'entry') (S.lots = S.lots || {})[e.id] = e.lot; if (e.tr) (S.seOpen = S.seOpen || []).push(e.tr) } catch (er) { log('Telegram алдаа:', er.message) }
     }
   }
   if (TDC) for (const tf of APP_TFS) if (!BARS[tf]) try { BARS[tf] = (await klines(tf, 500)).map(b => [b.t, b.o, b.h, b.l, b.c]) } catch (e) { }
@@ -264,4 +324,4 @@ async function main() {
   log(`Дууслаа · ${n} мессеж · эх үүсвэр ${SRC_OK || '—'}`);
 }
 if (require.main === module) main().catch(e => { console.error(e); process.exitCode = 1 });
-module.exports = { analyse, once, btLine, main };
+module.exports = { analyse, once, btLine, main, seEvents, seResolve, seTally };
