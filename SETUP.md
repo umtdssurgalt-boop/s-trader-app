@@ -71,7 +71,7 @@ Settings → Secrets and variables → Actions → **Variables**. Хоосон �
 | `BOT_TFS` | `1m,5m,15m,30m,1h` | Шалгах хүрээ (2026-12-19 сонгосон) |
 | `BOT_EVENTS` | `start,signal,setup,entry,result` | Илгээх дохионы төрөл |
 | `BOT_PROFIT_USD` | `150` | TP3 хүрэхэд олох ашиг → lot |
-| `BOT_SOURCE` | `auto` | `auto` = Twelve Data → OANDA → Binance PAXG. Бусад: `td`, `oanda`, `xau`, `paxg` |
+| `BOT_SOURCE` | `auto` | `auto` = MT5 EA (шинэ бол) → Twelve Data → OANDA → Binance PAXG. Бусад: `mt5` (MT5, унтарвал Twelve Data), `td`, `oanda`, `xau`, `paxg` |
 | `OANDA_ENV` | автомат | `practice` / `live` |
 
 ### Paper trading (хуурамч данс)
@@ -180,6 +180,13 @@ GitHub-ийн өөрийн cron (`*/5`) ихэвчлэн хоцордог/алг
    - Request body: `{"ref":"main"}`
 3. **Test run** → хариу **204** бол зөв. Actions таб дээр шинэ run гарч ирнэ.
 
+### 7.5б MT5 үнэ дамжуулагч EA (OT_Feed) — TradingView OANDA-тай яг ижил үнэ
+Дэлгэрэнгүй: `mt5/OT_Feed.md`. Товчоор:
+1. MT5 → **Tools → Options → Expert Advisors** → ✅ *Allow WebRequest for listed URL* → `https://api.github.com` нэмнэ.
+2. `mt5/OT_Feed.mq5`-г MetaEditor-оор compile хийнэ (MQL5\Experts).
+3. XAUUSD chart дээр EA-г тавьж `InpToken` = §7.5-ийн token (**Actions: Read and write**) → OK. Chart-ын зүүн дээд буланд "✓ OK" гарна.
+4. MT5 компьютер асаалттай байх хугацаанд бот MT5-ийн bid үнийг ашиглана (run логт `MT5 feed:` мөр). Унтарвал 3 минутын дараа Twelve Data руу автоматаар шилжинэ.
+
 ### 7.6 Утасны апп
 Утасны browser-ээр аппыг нээ → **📱 App** → (Android) *Install* / (iPhone Safari) Share → **Add to Home Screen** → мэдэгдлийг зөвшөөр.
 
@@ -199,6 +206,7 @@ GitHub-ийн өөрийн cron (`*/5`) ихэвчлэн хоцордог/алг
 | Telegram мессеж ирэхгүй | Actions таб дээр сүүлийн run улаан эсэх → лог. Token хүчингүй бол BotFather-ээс шинэ token → secret шинэчил |
 | Run огт гарахгүй | cron-job.org job идэвхтэй эсэх, PAT хугацаа дууссан эсэх (401/403) |
 | Үнэ PAXG болчихсон | `TWELVEDATA_KEY` буруу/хязгаар хэтэрсэн (800/өдөр). Run логт "эх үүсвэр" мөрийг хар |
+| MT5 үнэ ирэхгүй (логт "MT5 feed ирээгүй") | MT5 chart-ын зүүн дээд буланд алдааг хар: 4014 = WebRequest URL нэмээгүй, 401/403 = token, 422 = main хуучин |
 | Paper дансыг 0-ээс эхлүүлэх | `paper-data` branch-ийг устга (Branches хуудас) |
 | Апп хуучин хувилбар харуулна | Хуудсыг Ctrl+Shift+R (утсан дээр апп хааж нээх) |
 | Тохиргоо алга болсон | 💾 Тохиргоо → Сэргээх (JSON файлаас) |

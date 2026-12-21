@@ -38,7 +38,7 @@
 | `BOT_TFS` | `1m,5m,15m,30m,1h` | Шалгах хүрээ (`1m,5m,15m,30m,1h,4h`) |
 | `BOT_EVENTS` | `start,signal,setup,entry,result` | Илгээх дохио. Жишээ нь зөвхөн арилжаа: `setup,entry,result` |
 | `BOT_PROFIT_USD` | `150` | TP3 хүрэхэд олох ашиг ($) — lot үүгээр тооцогдоно (аппын OT дүрэм) |
-| `BOT_SOURCE` | `auto` | `auto` = `TWELVEDATA_KEY` → `OANDA_TOKEN` → Binance дарааллаар · `td` · `oanda` · `xau` = Binance XAU/USDT futures · `paxg` = PAXG/USDT |
+| `BOT_SOURCE` | `auto` | `auto` = MT5 EA feed (`mt5/OT_Feed.mq5`, сүүлийн 3 мин дотор ирсэн бол) → `TWELVEDATA_KEY` → `OANDA_TOKEN` → Binance дарааллаар · `td` · `oanda` · `xau` = Binance XAU/USDT futures · `paxg` = PAXG/USDT |
 | `OANDA_ENV` | (автомат) | `practice` (demo данс) эсвэл `live`. Хоосон бол token-оор нь өөрөө танина |
 
 ## Бодит XAU/USD spot үнэ (Twelve Data) — санал болгох
