@@ -1590,7 +1590,10 @@ function draw(){
     g.shadowColor='#00e5ff';g.shadowBlur=10;g.strokeStyle='#00e5ff';g.lineWidth=3;g.beginPath();g.moveTo(xc,cy);g.lineTo(xh,hy);g.stroke();g.shadowBlur=0;if(S.stage>=2){if(S.stage===4){g.fillStyle='#00e5ff';g.beginPath();g.arc(xh,hy,5,0,7);g.fill()}if(S.T1>=lo&&S.T1<=hi){g.strokeStyle='#c9a6ff';g.setLineDash([5,4]);g.beginPath();g.moveTo(xc,y(S.T1));g.lineTo(xe,y(S.T1));g.stroke();g.setLineDash([]);g.fillStyle='#c9a6ff';g.font='600 10px Inter,sans-serif';g.fillText(`1 · ${up?'Buy':'Sell'} limit ${S.T1.toFixed(2)}`,xe-150,y(S.T1)-4)}}
     const t=`${S.stage===4?'🏁':'🔀'} ШИЛЖҮҮЛЭГЧ${S.stage===4?' ДУУССАН':S.stage>=3?' ✓':S.stage===2?' ⚡':''}`,s2=`${['','эхэлж байна','батлагдсан','хэмжээ ✓','Ш2 '+S.hi.p.toFixed(2)+' · pullback хүлээ'][S.stage]} · ${S.gr} ${S.pc}%`;g.font='800 12px Inter,sans-serif';const w=Math.max(g.measureText(t).width,(g.font='600 10px Inter,sans-serif',g.measureText(s2).width))+20,h=34;
     const X=Math.max(4,Math.min(pw-w-4,xc-w-12)),Y=Math.max(4,Math.min(Hh-h-24,cy-h/2));g.fillStyle='rgba(8,24,40,.92)';g.beginPath();g.roundRect?g.roundRect(X,Y,w,h,9):g.rect(X,Y,w,h);g.fill();g.strokeStyle='#00e5ff';g.lineWidth=1.2;g.stroke();
-    g.fillStyle='#00e5ff';g.font='800 12px Inter,sans-serif';g.fillText(t,X+10,Y+15);g.fillStyle='#bfefff';g.font='600 10px Inter,sans-serif';g.fillText(s2,X+10,Y+28);g.restore()}}
+    g.fillStyle='#00e5ff';g.font='800 12px Inter,sans-serif';g.fillText(t,X+10,Y+15);g.fillStyle='#bfefff';g.font='600 10px Inter,sans-serif';g.fillText(s2,X+10,Y+28);
+    const so=shGet(),E=so.se?seOf(S,a,so):null;if(E&&E.ok){const xs=x(Math.max(S.s2i,off)-off);g.font='700 10px Inter,sans-serif';[[E.e,'#00e5ff',`⚡ Entry ${E.e.toFixed(2)} · lot ${E.lot.toFixed(2)}`],[E.tp,'#ffd970',`TP шилж. төгсгөл ${E.tp.toFixed(2)} · +$${E.profit.toFixed(0)}`],[E.sl,'#ff6b7a',`SL Ш0 ${E.sl.toFixed(2)} · −$${E.loss.toFixed(0)}`]].forEach(([v,c,lb])=>{if(v<lo||v>hi)return;g.strokeStyle=c;g.lineWidth=1.4;g.setLineDash(c==='#00e5ff'?[]:[6,3]);g.beginPath();g.moveTo(xs,y(v));g.lineTo(xe,y(v));g.stroke();g.setLineDash([]);const tw=g.measureText(lb).width,lx=Math.max(4,xs-tw-10),ly=y(v)-5;g.fillStyle='rgba(8,24,40,.85)';g.fillRect(lx-3,ly-10,tw+6,13);g.fillStyle=c;g.fillText(lb,lx,ly)});
+      if(S.s2i>=off){g.fillStyle='#00e5ff';g.beginPath();g.arc(xs,y(E.e),4.5,0,7);g.fill()}}
+    g.restore()}}
   if(LY.ot){const R=otOf(a,tf);if(R&&R.D.i>=off&&!R.inv){g.save();const xe=x(N-1)+cw*(H*0.75),ln=(v,i,lab,col,w=1,da=[])=>{if(v==null||v<lo||v>hi)return;const xs=x(Math.max(i,off)-off);g.strokeStyle=col;g.lineWidth=w;g.setLineDash(da);g.beginPath();g.moveTo(xs,y(v));g.lineTo(xe,y(v));g.stroke();g.setLineDash([]);
         LB.push([y(v)+3,`${lab} (${v.toFixed(2)})`,col])},LB=[],P=[R.A,R.B,R.C,R.D,{i:R.ei,p:R.E}],nm=['Үндсэн хөдөлгөөн','Pullback','Шилжүүлэгч','Pullback'];
       g.lineWidth=2;for(let k=0;k<4;k++){const p=P[k],q=P[k+1];if(q.i<off)continue;g.strokeStyle=k===2?'#ffd970':'rgba(243,236,217,.85)';g.lineWidth=k===2?3:2;g.beginPath();g.moveTo(x(Math.max(p.i,off)-off),y(p.p));g.lineTo(x(q.i-off),y(q.p));g.stroke()}
@@ -2552,7 +2555,7 @@ function otOf(a,k){if(!a||!a.d)return null;a._ot=a._ot||{};if(a._ot[k]!==undefin
     if(R.res==='tp'&&R.tpi!=null&&Math.abs(R.tp-R.tS)>0.05*atr){for(let j=R.tpi;j<n;j++){if(s*(s>0?d[j].l:d[j].h)<=s*R.entry)break;if(s*(s>0?d[j].h:d[j].l)>=s*R.tS){R.extHit=j;break}}}}
   a._ot[k]=R;return R}
 // ===== ШИЛЖҮҮЛЭГЧ (shift move) дохио: үндсэн хөдөлгөөн дуусч шилжүүлэгч эхлэх үед =====
-function shGet(){const D={on:true,all:true,lvl:1,snd:true,sig:true};try{return{...D,...JSON.parse(localStorage.getItem('sTraderShift')||'{}')}}catch(e){return D}}
+function shGet(){const D={on:true,all:true,lvl:1,snd:true,sig:true,se:false,seUsd:50,seM:1,seRR:0.5};try{return{...D,...JSON.parse(localStorage.getItem('sTraderShift')||'{}')}}catch(e){return D}}
 function shCore0(d,atr,zm){const n=d.length,Z=zzIdx(d,atr,zm);
   for(let k=Z.length-1;k>=2&&k>=Z.length-2;k--){const C=Z[k];if(C.t!=='L')continue;const B=Z[k-1],A=Z[k-2];if(!B||!A||B.t!=='H'||A.t!=='L')return null;
     const main=B.p-A.p,pbl=B.p-C.p;if(main<1*atr||pbl<0.2*main||C.p<=A.p)return null;
@@ -2600,7 +2603,12 @@ function shUI(){const o=shGet();return`<div class="htfAl" style="margin:8px 0;pa
   <label style="display:flex;gap:6px;align-items:center">үе шат <select data-shal="lvl" style="min-height:30px;font-size:12px;padding:0 6px">${[[1,'эхлэхэд'],[2,'батлагдахад'],[3,'хэмжээ хангахад'],[4,'дуусахад л']].map(([v,t])=>`<option value="${v}" ${v===o.lvl?'selected':''}>${t}</option>`).join('')}</select></label>
   <label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" data-shal="all" ${o.all?'checked':''}> бүх хугацаа</label>
   <label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" data-shal="snd" ${o.snd?'checked':''}> 🔊 дуу</label>
-  <label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" data-shal="sig" ${o.sig?'checked':''}> 📣 <b>Үндсэн хөдөлгөөн эвдэрвэл арилжааны дохио</b></label></div>`}
+  <label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" data-shal="sig" ${o.sig?'checked':''}> 📣 <b>Үндсэн хөдөлгөөн эвдэрвэл арилжааны дохио</b></label>
+  <div style="flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;border-top:1px dashed rgba(0,229,255,.25);padding-top:6px">
+  <label style="display:flex;gap:6px;align-items:center;cursor:pointer" title="Шилжүүлэгч үндсэн хөдөлгөөнийг хаалтаар эвдэх лаан дээр шууд орно. SL = Ш0 (шилжүүлэгчийн эхлэл), TP = шилжүүлэгчийн төгсгөл (Ш0 + үндсэн хөдөлгөөний хэмжээ × коэф.)"><input type="checkbox" data-shal="se" ${o.se?'checked':''}> ⚡ <b>Шилжүүлэгчийн эхэнд entry</b></label>
+  <label style="display:flex;gap:6px;align-items:center">TP хүрвэл $<input type="number" data-shal="seUsd" value="${o.seUsd}" min="1" step="5" style="width:64px;min-height:30px;font-size:12px;padding:0 6px"></label>
+  <label style="display:flex;gap:6px;align-items:center">TP (шилж. төгсгөл) <select data-shal="seM" style="min-height:30px;font-size:12px;padding:0 6px">${[[1,'Ш0 + 1× үндсэн'],[1.27,'Ш0 + 1.27×'],[1.618,'Ш0 + 1.618×']].map(([v,t])=>`<option value="${v}" ${v===o.seM?'selected':''}>${t}</option>`).join('')}</select></label>
+  <label style="display:flex;gap:6px;align-items:center">RR ≥ <select data-shal="seRR" style="min-height:30px;font-size:12px;padding:0 6px">${[[0,'шүүхгүй'],[0.5,'0.5'],[1,'1']].map(([v,t])=>`<option value="${v}" ${v===o.seRR?'selected':''}>${t}</option>`).join('')}</select></label></div></div>`}
 document.addEventListener('change',e=>{const k=e.target&&e.target.dataset&&e.target.dataset.shal;if(!k)return;const o=shGet();o[k]=e.target.type==='checkbox'?e.target.checked:+e.target.value;localStorage.setItem('sTraderShift',JSON.stringify(o));try{draw()}catch(x){}});
 function shHTML(a,k){const o=shGet();let S=null;try{S=o.on?shOf(a,k):null}catch(e){}
   if(!S)return shUI()+sigBoard(k)+(o.on?'<div class="mute" style="font-size:12px;margin:-2px 0 8px">🔀 Одоогоор шилжүүлэгч эхлээгүй (үндсэн хөдөлгөөн → pullback → шинэ импульс хүлээж байна).</div>':'');
@@ -2612,12 +2620,33 @@ function shHTML(a,k){const o=shGet();let S=null;try{S=o.on?shOf(a,k):null}catch(
     <div><small>Ш0 · эхлэл</small><b>${f2(S.C.p)}</b><small>SL ${f2(S.sl)}</small></div><div><small>Одоогийн Ш2</small><b style="color:${c}">${f2(S.hi.p)}</b><small>${(S.tr/a.atr).toFixed(1)} ATR</small></div>
     <div><small>1 (≈ entry)</small><b style="color:#c9a6ff">${f2(S.T1)}</b><small>pullback хүлээ</small></div><div><small>Ү2 (≈ зорилт)</small><b style="color:#ffd970">${f2(S.tS)}</b><small>Ү0 ${f2(S.A.p)}</small></div></div>
   ${S.ck.map(x=>`<div class="chk"><b style="color:${x.ok?'var(--up)':'var(--mute)'}">${x.ok?'✓':'○'}</b><span>${x.t}</span></div>`).join('')}
-  <div style="font-size:12px;margin-top:6px" class="mute">${shAdv(S)}</div></div>`}
+  <div style="font-size:12px;margin-top:6px" class="mute">${shAdv(S)}</div>${seBox(S,a,k)}</div>`}
 function shAdv(S){const up=S.dir>0;return S.stage===4?`Шилжүүлэгч ${f2(S.hi.p)}-д дууслаа (Ш2). ${S.tr>S.main?'Үндсэн хөдөлгөөнөөс урт ✓ — OT хэмжээ хангасан.':'⚠️ Үндсэн хөдөлгөөнөөс богино — OT нөхцөл сул.'} Одоо 2-р pullback: 1-ийн цэг ${f2(S.T1)}-д ${up?'Buy':'Sell'} limit, SL Ш0 ${f2(S.sl)}, зорилт Ү2 ${f2(S.tS)}. Ш0 эвдэрвэл хүчингүй.`:S.stage===1?`Шилжүүлэгч эхэлж байна: үндсэн хөдөлгөөний ${up?'оргил':'ёроол'} ${f2(S.B.p)}-ийг хаалтаар давахыг хүлээ. Ш0 ${f2(S.C.p)}-ээс ${up?'доош':'дээш'} хаагдвал хүчингүй.`
   :S.stage===2?`Үндсэн хөдөлгөөн дууслаа, шилжүүлэгч явж байна. Хөөж орохгүй — шилжүүлэгч дуусаад pullback 1-ийн цэг (≈${f2(S.T1)}) рүү ирэхэд ${up?'Buy':'Sell'} limit, SL Ш0 ${f2(S.sl)}.`
   :`Шилжүүлэгч үндсэн хөдөлгөөнөөс урт боллоо (OT хэмжээ ✓). Шилжүүлэгч дуусахыг хүлээж, 2-р pullback 1 (≈${f2(S.T1)})-д хүрэхэд OT entry. Зорилт Ү2 ≈ ${f2(S.tS)}.`}
 function shSnd(){try{const c=new (window.AudioContext||window.webkitAudioContext)(),t=c.currentTime;[660,880,660,1175].forEach((f,i)=>{const o=c.createOscillator(),g=c.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(0,t+i*.13);g.gain.linearRampToValueAtTime(.09,t+i*.13+.02);g.gain.exponentialRampToValueAtTime(.001,t+i*.13+.22);o.connect(g);g.connect(c.destination);o.start(t+i*.13);o.stop(t+i*.13+.25)})}catch(e){}}
 const shSeen=new Set();
+// ===== ⚡ Шилжүүлэгчийн эхэнд entry: үндсэн хөдөлгөөн (B) хаалтаар эвдэрсэн лааны close-д орно =====
+// SL = Ш0 (шилжүүлэгчийн эхлэл), TP = шилжүүлэгчийн төгсгөл ≈ Ш0 ± үндсэн хөдөлгөөн × seM, lot = TP хүрвэл seUsd ($) ашиг (1 lot = 100 oz)
+function seOf(S,a,o){o=o||shGet();if(!S||S.stage<2||S.s2i==null||!a||!a.d)return null;const d=a.d,n=d.length,s=S.dir,e=d[S.s2i].c,sl=S.C.p,tp=sl+s*o.seM*S.main,risk=s*(e-sl),rew=s*(tp-e);if(!(risk>0))return null;
+  const rr=rew/risk,ok=rew>0&&rr>=o.seRR,lot=ok?Math.max(0.01,Math.round(o.seUsd/(rew*100)*100)/100):null;let st=ok?'open':'skip',xi=null;
+  if(ok)for(let j=S.s2i+1;j<n;j++){const b=d[j];if(s>0?b.l<=sl:b.h>=sl){st='sl';xi=j;break}if(s>0?b.h>=tp:b.l<=tp){st='tp';xi=j;break}}
+  return{s,e,sl,tp,rr,ok,lot,profit:lot?lot*rew*100:0,loss:lot?lot*risk*100:0,st,xi,P:d[n-1].c,age:n-1-S.s2i,m:o.seM,usd:o.seUsd,minRR:o.seRR,why:rew<=0?'Breakout лаа шилжүүлэгчийн төгсгөлийг аль хэдийн давсан':ok?'':`RR 1:${rr.toFixed(2)} < ${o.seRR}`}}
+const SEST={open:'🟢 Нээлттэй',tp:'✅ TP хүрсэн',sl:'❌ SL цохисон',skip:'⏭️ Алгассан'};
+function seGrid(E){const f=v=>v.toFixed(2),up=E.s>0;return`<div class="sg"><div><small>${up?'Buy':'Sell'} · breakout close</small><b style="color:#00e5ff">${f(E.e)}</b></div><div><small>SL · Ш0 (эхлэл)</small><b style="color:#ff8a8a">${f(E.sl)}</b></div><div><small>TP · шилж. төгсгөл</small><b style="color:#ffd970">${f(E.tp)}</b></div>
+  <div><small>RR</small><b>1:${E.rr.toFixed(2)}</b></div>${E.lot?`<div><small>LOT</small><b>${E.lot.toFixed(2)}</b></div><div><small>TP хүрвэл</small><b style="color:#5fe3a1">+$${E.profit.toFixed(0)}</b></div><div><small>SL бол</small><b style="color:#ff8a8a">−$${E.loss.toFixed(0)}</b></div>`:''}</div>`}
+function seAdv(E){const up=E.s>0;return E.ok?`Үндсэн хөдөлгөөн эвдэрмэгц ${up?'BUY':'SELL'} ${E.e.toFixed(2)}. SL шилжүүлэгчийн эхлэл Ш0 ${E.sl.toFixed(2)}, TP шилжүүлэгчийн төгсгөл ${E.tp.toFixed(2)} (Ш0 ${up?'+':'−'} үндсэн хөдөлгөөн × ${E.m}). Lot ${E.lot.toFixed(2)} → TP хүрвэл ≈ $${E.profit.toFixed(0)}.`:`Энэ шилжүүлэгч дээр орохгүй: ${E.why}.`}
+function seBox(S,a,k){const o=shGet();if(!o.se)return'';const E=seOf(S,a,o);
+  if(!E)return`<div class="mute" style="font-size:12px;margin-top:8px;border-top:1px dashed rgba(0,229,255,.3);padding-top:6px">⚡ Шилжүүлэгчийн эхэнд entry — үндсэн хөдөлгөөн ${S.dir>0?'оргил':'ёроол'} ${f2(S.B.p)}-ийг хаалтаар эвдэхийг хүлээж байна.</div>`;
+  return`<div class="sigB" style="margin:10px 0 0;border-color:rgba(0,229,255,.5);box-shadow:none"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px"><b style="color:#00e5ff">⚡ Шилжүүлэгчийн эхэнд entry</b><span class="tag">${SEST[E.st]} · ${E.age} лааны өмнө</span></div>${E.ok?seGrid(E):''}<div class="mute" style="font-size:12px;margin-top:4px">${seAdv(E)}</div></div>`}
+const seSeen=new Set();
+function seTick(){const o=shGet();if(!o.se)return;let any=0;
+  Object.keys(HTFM).forEach(k=>{const a=k===tf?last:MTFA[k];if(!a||!a.d)return;let S=null;try{if(a._sh)delete a._sh[k];S=shOf(a,k)}catch(e){}const E=seOf(S,a,o);if(!E||!E.ok)return;
+    const n=a.d.length,base=`se|${k}|${E.s}|${a.d[S.C.i].t}`,up=E.s>0,f=v=>v.toFixed(2);
+    if(!seSeen.has(base)){seSeen.add(base);if(E.age<=3&&E.st==='open'){any=1;htfToast({cls:'sig',icon:'⚡',ttl:180000,title:`ШИЛЖҮҮЛЭГЧИЙН ЭХЭНД ENTRY ${up?'▲ BUY':'▼ SELL'} · ${TFS[k].l}`,sub:`Үндсэн хөдөлгөөн эвдэрлээ · шинжилгээ ${S.gr} ${S.sc}/${S.ck.length}`,pc:null,tp:'',chips:[[`Entry ${f(E.e)}`,up?'g':'r'],[`SL ${f(E.sl)}`,'r'],[`TP ${f(E.tp)}`,'y'],[`Lot ${E.lot.toFixed(2)}`,''],[`1:${E.rr.toFixed(2)}`,'']],grid:seGrid(E),adv:seAdv(E)})}}
+    if(E.st!=='open'&&!seSeen.has(base+'|'+E.st)){seSeen.add(base+'|'+E.st);if(n-1-E.xi<=3){any=1;htfToast({cls:'sig',icon:E.st==='tp'?'✅':'❌',ttl:120000,title:`⚡ ШИЛЖҮҮЛЭГЧ ENTRY ${E.st==='tp'?'TP ХҮРЛЭЭ':'SL ЦОХИЛОО'} · ${TFS[k].l}`,sub:`${up?'BUY':'SELL'} ${f(E.e)} → ${E.st==='tp'?'+$'+E.profit.toFixed(0):'−$'+E.loss.toFixed(0)}`,pc:null,tp:'',chips:[[`Entry ${f(E.e)}`,''],[E.st==='tp'?`TP ${f(E.tp)}`:`SL ${f(E.sl)}`,E.st==='tp'?'g':'r']],adv:seAdv(E)})}}});
+  if(any&&o.snd)shSnd()}
+window.seInfo=k=>{k=k||tf;const a=k===tf?last:MTFA[k];if(a&&a._sh)delete a._sh[k];return seOf(shOf(a,k),a)};
 // ===== 📣 OT арилжааны дохио: үндсэн хөдөлгөөн (B) хаалтаар эвдэрмэгц =====
 function sigOf(S,a){if(!S||S.stage<2||S.s2i==null)return null;const s=S.dir,e=S.T1,sl=S.sl,tp=S.tS,d3=(tp-e)/3,n=a.d.length,P=a.d[n-1].c,L=otLot(e,sl,tp,1),rr=Math.abs(tp-e)/Math.max(1e-9,Math.abs(e-sl));
   const hit=a.d.slice(S.s2i+1).some(b=>s>0?b.l<=e:b.h>=e);
@@ -2645,7 +2674,7 @@ function sigTick(){const o=shGet();if(!o.sig)return;let any=0;
     const n=a.d.length,id=`${k}|${S.dir}|${a.d[S.C.i].t}`;if(sigSeen.has(id))return;sigSeen.add(id);if(n-1-S.s2i>3)return;sigToast(S,a,k);any=1});
   if(any&&o.snd)shSnd()}
 window.sigTest=k=>{k=k||tf;const a=k===tf?last:MTFA[k];if(a&&a._sh)delete a._sh[k];const S=shOf(a,k);if(S&&S.stage>=2)sigToast(S,a,k);return S&&sigOf(S,a)};
-function shTick(){const o=shGet();try{sigTick()}catch(e){console.log('SIG',e)}if(!o.on)return;const ks=o.all?Object.keys(HTFM):[tf];
+function shTick(){const o=shGet();try{sigTick()}catch(e){console.log('SIG',e)}try{seTick()}catch(e){console.log('SE',e)}if(!o.on)return;const ks=o.all?Object.keys(HTFM):[tf];
   ks.forEach(k=>{const a=k===tf?last:MTFA[k];if(!a||!a.d)return;let S=null;try{if(a._sh)delete a._sh[k];S=shOf(a,k)}catch(e){console.log('SH',e)}if(!S||S.stage<o.lvl)return;
     const n=a.d.length,id=`${k}|${S.dir}|${a.d[S.C.i].t}|${S.stage}${S.stage===4?'|'+a.d[S.hi.i].t:''}`;if(shSeen.has(id))return;shSeen.add(id);if(S.age>3)return;
     const up=S.dir>0,f=v=>v.toFixed(2);
