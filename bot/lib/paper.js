@@ -1,6 +1,6 @@
 // S Trader — Paper trading (хуурамч мөнгөөр автомат арилжаа).
 // OT entry идэвхжмэгц виртуал арилжаа нээж, SL / TP1 / TP2 / TP3-ыг лаа лаагаар (backtest-тэй ижил дүрмээр) удирдана.
-//   • Lot: бүх TP хүрвэл $150 ашиг гарахаар (PAPER_PROFIT_USD), гэхдээ SL-ийн эрсдэл данс × 5%-аас хэтрэхгүй (1 lot = 100 oz)
+//   • Lot: бүх TP хүрвэл $150 ашиг гарахаар (PAPER_PROFIT_USD), гэхдээ SL-ийн эрсдэл данс × 10%-аас хэтрэхгүй (1 lot = 100 oz)
 //   • Оролт (PAPER_ENTRY): scale = 3 хувааж оролт (эргэлт · Entry Zone · 1-ийн цэг, lib/scale.js) | single = зөвхөн 1-ийн цэгт
 //   • Мэдээний шүүлтүүр: USD High impact мэдээний ±30 минутад шинэ арилжаа нээхгүй
 //   • scale удирдлага: оролт бүр өөрийн TP-тэй (Zone → TP3, Эргэлт → TP2, 1-ийн цэг → TP2; PAPER_LEG_TP), өөрийн BE-тэй (PAPER_BE)
@@ -26,10 +26,10 @@ function cfgFrom(env) {
   return {
     on: !/^(0|off|false|no)$/i.test(env.PAPER_ENABLED || ''),
     start: +env.PAPER_BALANCE || 1000,             // эхлэх данс ($); өөрчлөгдвөл данс шинээр эхэлнэ
-    risk: +env.PAPER_RISK_PCT || 5,              // нэг арилжааны дээд эрсдэл (% данс)
-    profit: +env.PAPER_PROFIT_USD || 100,         // бүх TP хүрвэл олох ашиг ($) — lot үүгээр тооцогдоно
+    risk: +env.PAPER_RISK_PCT || 10,              // нэг арилжааны дээд эрсдэл (% данс)
+    profit: +env.PAPER_PROFIT_USD || 150,         // бүх TP хүрвэл олох ашиг ($) — lot үүгээр тооцогдоно
     newsMin: env.PAPER_NEWS_MIN != null && env.PAPER_NEWS_MIN !== '' ? +env.PAPER_NEWS_MIN : 30, // мэдээний өмнө/хойно (мин), 0 = унтраах            // нэг арилжаанд эрсдэл (% данс)
-    daily: +env.PAPER_DAILY_LOSS_PCT || 10,     // өдрийн алдагдлын хязгаар (% өдрийн эхний данс)
+    daily: +env.PAPER_DAILY_LOSS_PCT || 20,     // өдрийн алдагдлын хязгаар (% өдрийн эхний данс)
     maxOpen: +env.PAPER_MAX_OPEN || 3,
     entry: /^single$/i.test(env.PAPER_ENTRY || '') ? 'single' : 'scale', // scale = 3 хэсэгчилсэн оролт
     // scale горимын аль оролтыг ашиглах: f1 = эргэлт (pullback эргэхэд), f2 = Entry Zone, f3 = 1-ийн цэг. Хоосон = бүгд
