@@ -183,6 +183,7 @@ async function once(S, first) {
   const P = PCFG.on ? PAPER.load(PAPER_FILE, PCFG) : null, pmsg = [];
   let lastPx = null;
   NEWS = await loadNews(S).catch(() => []);
+  if (P && P._reset) pmsg.push(P._reset);
   await syncTd(S);
   for (const tf of TFS) {
     let d;
