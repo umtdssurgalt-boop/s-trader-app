@@ -364,7 +364,7 @@ function renderOpen(O){
       <div class="prog" style="--e:${dirPos(x.en)}%">
         ${[['SL',x.sl0],['E',x.en],['TP1',x.tp1],['TP2',x.tp2],['TP3',x.tp]].map(([a,v])=>`<div class="m" style="left:${dirPos(v)}%"><span>${a}</span></div>`).join('')}
         ${pp!=null?`<div class="px" style="left:${pp}%" title="Одоогийн үнэ ${n2(px)}"></div>`:''}</div>
-      <div class="kv"><div><small>Entry${x.legs?` · ${x.legs.length}/3 дундаж`:''}</small>${n2(x.en)}${x.legs?`<small class="mute" style="display:block">${x.legs.map(l=>({f1:'Эргэлт',f2:'Zone',f3:'1'})[l.k]+' '+n2(l.p)).join(' · ')}</small>`:''}</div><div><small>SL${slTag}</small>${n2(x.sl)}</div><div><small>TP1 / TP2</small>${n2(x.tp1)} / ${n2(x.tp2)}</div><div><small>TP3</small>${n2(x.tp)}</div>
+      <div class="kv"><div><small>Entry${x.legs?` · ${x.legs.length}/3 дундаж`:''}</small>${n2(x.en)}${x.sc?`<small class="mute" style="display:block">${(legsOf(x)||[]).map(l=>`${l.n} ${LGS[l.k]} ${legTxt(l)}`).join('<br>')}</small>`:x.legs?`<small class="mute" style="display:block">${x.legs.map(l=>LGS[l.k]+' '+n2(l.p)).join(' · ')}</small>`:''}</div><div><small>SL${slTag}</small>${n2(x.sl)}</div><div><small>TP1 / TP2</small>${n2(x.tp1)} / ${n2(x.tp2)}</div><div><small>TP3</small>${n2(x.tp)}</div>
         <div><small>Эрсдэл</small>$${n2(x.risk$)}</div><div><small>Бэлэн болсон</small>${us(x.pnl)}</div><div><small>Хөвөгч</small>${us(f)}</div><div><small>Одоо R</small>${fR(tot/(x.risk$||1))}</div></div></div>`}).join('')+'</div>';
 }
 function logRows(C){
@@ -522,18 +522,31 @@ function lcPush(b){const L=LC.bars[LC.bars.length-1];if(!L||b.t<L.t)return;if(b.
   if(Date.now()-LC.lastSide>1500){LC.lastSide=Date.now();lcState();if(LC.sel&&!LC.sel.tx||!LC.sel)lcSide()}}
 function lcState(){const e=$('lcState');if(!e)return;if(LC.mode==='tv'){e.innerHTML='<span class="dot on"></span>TradingView · OANDA:XAUUSD';return}
   const L=LC.bars[LC.bars.length-1];e.innerHTML=LC.live?`<span class="dot ${LC.src==='bot'?(BB&&Date.now()-BB.at<6e5?'on':'warn'):LC.lastTick&&Date.now()-LC.lastTick<3e4?'on':'warn'}"></span>${LC.src==='bot'?'БОТ':'LIVE'} · ${LC.src==='oanda'?'OANDA XAU/USD':LC.src==='bot'?(BB&&BB.src||'бот'):'PAXG'} ${L?'$'+n2(L.c):''} · ${LC.src==='bot'?'бот '+(BB?Math.round((Date.now()-BB.at)/6e4)+' мин өмнө':''):LC.ws?'websocket':LC.poll?(LC.src==='oanda'?'2':'5')+' сек тутам':'…'}`:`📜 Түүх горим · ${dt(LC.bars[0]?.t)} – ${dt(L?.t)}`}
+// ---------- 🪜 3 хэсэгт оролт (f1 Эргэлт · f2 Entry Zone · f3 1-ийн цэг): бөглөгдсөн / хүлээж буй / цуцалсан ----------
+const LGK=['f1','f2','f3'],LGN={f1:'Эргэлт',f2:'Entry Zone',f3:'1-ийн цэг'},LGS={f1:'Эргэлт',f2:'Zone',f3:'1'};
+function legsOf(T){if(!T||!T.sc)return null;const s=T.dir,fl=T.legs||[],tp1=(T.ev||[]).find(e=>e.k==='tp1'),off=T.tx||tp1,
+    pb25=T.dp!=null&&T.c!=null?s*(T.dp-.25*(T.dp-T.c)):null,lim={f1:pb25,f2:T.z!=null?s*T.z:null,f3:T.t1!=null?s*T.t1:null};
+  return LGK.map((k,i)=>{const f=fl.find(x=>x.k===k);if(f)return{k,n:i+1,st:'fill',p:f.p,lot:f.lot,t:f.t};
+    if(k==='f2'&&T.z==null)return{k,n:i+1,st:'na',p:null};
+    return{k,n:i+1,st:off?'cx':'wait',p:lim[k],why:off?(T.tx?'арилжаа хаагдсан':'TP1 хүрсэн тул цуцалсан'):k==='f1'?'pullback ≥25% болоод эргэлтийн лаа хаагдахад (зах зээлийн үнээр)':'limit — үнэ хүрэхэд'}})}
+const legTxt=l=>l.st==='fill'?`✓ ${n2(l.p)} · ${l.lot.toFixed(2)} lot`:l.st==='wait'?(l.k==='f1'?'⏳ эргэлт хүлээж байна':`⏳ limit ${n2(l.p)}`):l.st==='cx'?'✕ цуцалсан':'— zone байхгүй';
+function legsHTML(T){const L=legsOf(T);if(!L)return'';const F=L.filter(l=>l.st==='fill'),lot=F.reduce((a,l)=>a+l.lot,0);
+  return`<div class="sl-h">🪜 3 хэсэгт оролт · ${F.length}/3 бөглөгдсөн</div><table class="sd-t"><tr><th>#</th><th>Оролт</th><th>Үнэ</th><th>Lot</th><th>Төлөв</th></tr>${L.map(l=>`<tr><td>${l.n}</td><td>${LGN[l.k]}</td><td>${l.p==null?'—':(l.st==='fill'?'':'≈')+n2(l.p)}</td><td>${l.st==='fill'?l.lot.toFixed(2):'—'}</td><td title="${esc(l.why||'')}">${l.st==='fill'?'<span class="up">✓ '+dt(l.t)+'</span>':l.st==='wait'?'<span style="color:#a99cff">⏳ хүлээж байна</span>':l.st==='cx'?'<span class="mute">✕ цуцалсан</span>':'<span class="mute">zone байхгүй</span>'}</td></tr>`).join('')}
+    <tr><td></td><td><b>Дундаж entry</b></td><td><b>${F.length?n2(T.en):'—'}</b></td><td><b>${lot.toFixed(2)}</b></td><td class="mute">${F.length}/3</td></tr></table>
+    <div class="note" style="margin-top:4px">Эргэлт = pullback ≥25% болоод ${T.dir>0?'ногоон лаа өмнөх лааны high-ыг':'улаан лаа өмнөх лааны low-ыг'} давж хаагдахад · Zone / 1 = limit. TP1 хүрмэгц бөглөгдөөгүй оролт цуцлагдана.</div>`}
 function lcTrades(){if(!P)return[];return[...(P.open||[]),...closedF()].filter(x=>x.tf===LC.tf)}
 function lcOverlay(){if(!LC.cs)return;LC.lines.forEach(l=>{try{LC.cs.removePriceLine(l)}catch(e){}});LC.lines=[];
   const ms=TFMS[LC.tf],first=LC.bars[0]?.t||0,last=(LC.bars[LC.bars.length-1]?.t||0)+ms,inR=t=>t&&t>=first&&t<last,sel=LC.sel;
   const list=lcTrades().sort((a,b)=>a.t-b.t).slice(-80);if(sel&&!list.includes(sel))list.push(sel);const M=[],few=list.length<=8;
   list.forEach(x=>{const on=sel===x,up=x.dir>0;
     if(inR(x.t))M.push({time:toS(barT(x.t,LC.tf)),position:up?'belowBar':'aboveBar',shape:up?'arrowUp':'arrowDown',color:up?'#2fbf71':'#ef4d4d',text:on||few?`${up?'BUY':'SELL'}${on?' '+n2(x.en):''}`:'',size:on?1.6:.9});
+    if(x.legs&&x.legs.length>1&&(on||few))x.legs.forEach((l,i)=>{if(i&&inR(l.t))M.push({time:toS(barT(l.t,LC.tf)),position:up?'belowBar':'aboveBar',shape:'circle',color:'#c9a54a',text:on?`${LGK.indexOf(l.k)+1} ${LGS[l.k]}`:'',size:.8})});
     if(on)(x.ev||[]).filter(e=>e.k==='tp1'||e.k==='tp2').forEach(e=>{if(inR(e.t))M.push({time:toS(barT(e.t,LC.tf)),position:up?'aboveBar':'belowBar',shape:'circle',color:'#7bd389',text:e.k.toUpperCase()+(e.usd?' '+usd(e.usd):''),size:1})});
     if(x.tx&&inR(x.tx))M.push({time:toS(barT(x.tx,LC.tf)),position:up?'aboveBar':'belowBar',shape:'square',color:isW(x)?'#2fbf71':isL(x)?'#ef4d4d':'#c9b98a',text:on||few?`${RSm[x.res]||x.res} ${usd(x.pnl)}`:'',size:on?1.3:.8})});
   M.sort((a,b)=>a.time-b.time);LC.mk.setMarkers(M);otCalc();
   const T=sel||(P&&(P.open||[]).find(x=>x.tf===LC.tf));
   if(T){const L=(p,c,t,st,w=1)=>{if(p!=null&&isFinite(p))LC.lines.push(LC.cs.createPriceLine({price:p,color:c,lineWidth:w,lineStyle:st,axisLabelVisible:true,title:t}))};
-    L(T.en,'#ffd970',T.legs?'Entry (дундаж)':'Entry',0,2);if(T.legs&&T.legs.length>1)T.legs.forEach((l,i)=>L(l.p,'#c9a54a',`${i+1}: ${({f1:'Эргэлт',f2:'Zone',f3:'1'})[l.k]}`,1,1));L(T.sl0,'#ef4d4d','SL',2,1);if(!T.tx&&T.sl!==T.sl0)L(T.sl,'#ff9f43',T.sl===T.en?'SL→BE':'SL→TP1',0,2);
+    if(!T.sc||(T.legs||[]).length)L(T.en,'#ffd970',T.legs?`Entry (дундаж ${(T.legs||[]).length}/3)`:'Entry',0,2);const LG=legsOf(T);if(LG)LG.forEach(l=>{if(l.p==null||l.st==='na'||l.st==='cx')return;if(l.st==='fill')L(l.p,'#c9a54a',`✓${l.n} ${LGS[l.k]} · ${l.lot.toFixed(2)}`,1,1);else L(l.p,'#a99cff',l.k==='f1'?`⏳${l.n} Эргэлт (25%)`:`⏳${l.n} ${LGS[l.k]} limit`,3,1)});else if(T.legs&&T.legs.length>1)T.legs.forEach((l,i)=>L(l.p,'#c9a54a',`${i+1}: ${LGS[l.k]}`,1,1));L(T.sl0,'#ef4d4d','SL',2,1);if(!T.tx&&T.sl!==T.sl0)L(T.sl,'#ff9f43',T.sl===T.en?'SL→BE':'SL→TP1',0,2);
     L(T.tp1,'#9be3b0','TP1',2);L(T.tp2,'#5fd38d','TP2',2);L(T.tp,'#2fbf71','TP3',0,2);if(T.tx&&T.xp!=null)L(T.xp,'#c9b98a','Гарсан',1)}}
 function lcFocus(){if(!LC.chart||!LC.bars.length)return;const T=LC.sel,ts=LC.chart.timeScale(),n=LC.bars.length;
   if(!T||!(T.t>=LC.bars[0].t)){ts.setVisibleLogicalRange({from:n-140,to:n+8});return}
@@ -573,7 +586,7 @@ function lcSide(){const b=$('lcSide');if(!b)return;if(!P){b.innerHTML='<div clas
     <div class="sd-pr"><span style="left:0">SL</span><span style="left:${100/3}%">E</span><span style="left:100%">TP3</span><i style="left:${(prog+.5)/1.5*100}%"></i></div>
     <table class="sd-t"><tr><th>Түвшин</th><th>Үнэ</th><th>Зай</th><th>Хүрсэн</th></tr>${rows}</table>
     <div class="sd-kv"><div><small>RR</small>1:${rr.toFixed(2)}</div><div><small>Lot</small>${T.lot.toFixed(2)}</div><div><small>Эрсдэл</small>$${n2(T.risk$)}</div><div><small>Бэлэн болсон</small>${us(T.pnl)}</div><div><small>Хөвөгч</small>${open?us(f):'—'}</div><div><small>Нээсэн</small>${dt(T.t)}</div></div>
-    ${otSideHTML()}<div class="sl-h">🧠 Шинжилгээ</div><ul class="sd-say">${say.map(s=>`<li>${s}</li>`).join('')}</ul>
+    ${legsHTML(T)}${otSideHTML()}<div class="sl-h">🧠 Шинжилгээ</div><ul class="sd-say">${say.map(s=>`<li>${s}</li>`).join('')}</ul>
     <div class="sl-h">🕒 Явц</div><div class="sd-ev">${(T.ev||[]).map(e=>`<div><span class="mute">${dt(e.t)}</span> ${{open:'📥 Нээсэн',tp1:'✅ TP1 · ⅓',tp2:'✅ TP2 · ⅓',tp:'🏆 TP3',sl:'⛔ SL',be:'↩️ BE',tr:'🔒 TP1 SL',to:'⌛ Хугацаа'}[e.k]||e.k}${e.p!=null?' @ '+n2(e.p):''} ${e.usd!=null?us(e.usd):''}</div>`).join('')}${open?'<div class="mute">… явагдаж байна</div>':''}</div>`;}
 function lcSelect(id,scroll){const all=[...(P.open||[]),...(P.closed||[])],T=id&&all.find(x=>x.id===id)||null;LC.sel=T;
   if(T&&T.tf!==LC.tf){LC.tf=T.tf;lcTfBtns()}if(LC.mode!=='lw')lcMode('lw');lcSide();lcLoad();

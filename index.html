@@ -3466,7 +3466,10 @@ function btRender(){const r=BT.res;if(!r)return;const c=btCfg(),usd=c.usd,T=btFi
   const us=x=>`<span class="${x>=0?'up':'dn'}">${x>=0?'+':'−'}$${n2(Math.abs(x))}</span>`;
   const dt=t=>new Date(t).toLocaleString('mn-MN',{timeZone:'Asia/Ulaanbaatar',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});
   const isW=x=>x.R>0.1,isL=x=>!isW(x)&&(x.res==='sl'||x.R<-0.1);
-  const LGN={f1:'Эргэлт',f2:'Entry Zone',f3:'1-ийн цэг'},lg=x=>x.legs?`<br><small class="mute" title="${x.legs.map(l=>`${LGN[l.k]} ${n2(l.p)} × ${l.lot.toFixed(2)}`).join('\n')}">${x.legs.length}/3 · ${x.legs.map(l=>LGN[l.k]).join(', ')}</small>`:'';
+  const LGN={f1:'Эргэлт',f2:'Entry Zone',f3:'1-ийн цэг'},lg=x=>{if(!x.legs)return'';if(!x.sc||x.tx)return`<br><small class="mute">${x.legs.length}/3 · ${x.legs.map(l=>LGN[l.k]).join(', ')}</small>`;
+    // 🪜 3 хэсэгт оролт: бөглөгдсөн (✓ үнэ × lot) / хүлээж буй (⏳ limit) / цуцалсан (✕)
+    const s=x.dir,off=x.tx||(x.ev||[]).some(e=>e.k==='tp1'),lim={f1:null,f2:x.z!=null?s*x.z:null,f3:x.t1!=null?s*x.t1:null};
+    return'<br><small class="mute">'+['f1','f2','f3'].map((k,i)=>{const f=x.legs.find(l=>l.k===k);return`${i+1} ${LGN[k]} `+(f?`<span class="up">✓ ${n2(f.p)} × ${f.lot.toFixed(2)}</span>`:k==='f2'&&x.z==null?'— zone байхгүй':off?'✕ цуцалсан':k==='f1'?'⏳ эргэлт хүлээж байна':`⏳ limit ${n2(lim[k])}`)}).join('<br>')+`<br><b>Дундаж entry ${x.legs.length?n2(x.en):'—'}</b> · ${x.legs.length}/3</small>`};
   let P=null,err='';
   const livePx=()=>{try{return typeof last!=='undefined'&&last&&last.P?last.P:null}catch(e){return null}};
   function eqSvg(P){const pts=[[P.created||(P.eq[0]||[Date.now()])[0],P.start],...P.eq];if(pts.length<2)return'<div class="mute" style="padding:18px 0;text-align:center">Хаагдсан арилжаа гарахаар данс өсөлтийн график энд харагдана.</div>';
