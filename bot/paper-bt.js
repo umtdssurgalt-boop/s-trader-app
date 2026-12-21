@@ -40,7 +40,7 @@ function replay(d, tf, entry) {
       console.error(`${tf} ${entry}: ${((Date.now() - t0) / 1000).toFixed(0)} сек, ${d.length} лаа`);
     }
   }
-  lines.push('', `Тохиргоо: данс $${process.env.PAPER_BALANCE || 1000} · бүх TP = $${process.env.PAPER_PROFIT_USD || 150} · эрсдэл ≤${process.env.PAPER_RISK_PCT || 10}% · өдрийн хязгаар ${process.env.PAPER_DAILY_LOSS_PCT || 10}% · нэг дор ≤${process.env.PAPER_MAX_OPEN || 3} · шимтгэл $0.30 · мэдээний шүүлтүүргүй.`);
+  lines.push('', `Тохиргоо: данс $${process.env.PAPER_BALANCE || 2000} · бүх TP = $${process.env.PAPER_PROFIT_USD || 100} · эрсдэл ≤${process.env.PAPER_RISK_PCT || 10}% · өдрийн хязгаар ${process.env.PAPER_DAILY_LOSS_PCT || 30}% · нэг дор ≤${process.env.PAPER_MAX_OPEN || 3} · шимтгэл $0.30 · мэдээний шүүлтүүргүй.`);
   const out = lines.join('\n');
   console.log(out);
   if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, out + '\n');

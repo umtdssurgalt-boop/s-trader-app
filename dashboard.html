@@ -385,7 +385,7 @@ function renderLog(C){
 }
 function renderCfg(){
   const c=P.cfg||{},sk=Object.keys(P.skip||{}).length;
-  const it=[['Нэг арилжааны дээд эрсдэл',`${c.risk??10}% данс`,'PAPER_RISK_PCT'],['Бүх TP хүрвэл ашиг',`$${c.profit??150}`,'PAPER_PROFIT_USD'],['Өдрийн алдагдлын хязгаар',`−${c.daily??20}%`,'PAPER_DAILY_LOSS_PCT'],
+  const it=[['Нэг арилжааны дээд эрсдэл',`${c.risk??10}% данс`,'PAPER_RISK_PCT'],['Бүх TP хүрвэл ашиг',`$${c.profit??100}`,'PAPER_PROFIT_USD'],['Өдрийн алдагдлын хязгаар',`−${c.daily??30}%`,'PAPER_DAILY_LOSS_PCT'],
     ['Нэг дор нээлттэй',`≤ ${c.maxOpen??3}`,'PAPER_MAX_OPEN'],c.entry==='single'?['Удирдлага',MD[c.mode]||MD.part,'PAPER_MODE']:['Удирдлага (3 хэсэг)',`Эргэлт → TP2 · Zone → TP3 · 1 → TP2 · BE ${c.be&&c.be.pct?Math.round(c.be.pct*100)+'%':'$'+(c.be&&c.be.usd||3)}`,'PAPER_LEG_TP / PAPER_BE'],['Spread + шимтгэл',`$${c.cost??0.3} / oz`,'PAPER_COST'],
     ['Мэдээний шүүлтүүр',c.newsMin?`USD High ±${c.newsMin} мин`:'унтраалттай','PAPER_NEWS_MIN'],['Хугацааны хязгаар',`${c.maxBars??400} лаа`,'PAPER_MAX_BARS'],
     ['Эхлэл данс',`$${n2(P.start)}`,'PAPER_BALANCE'],['Өгөгдлийн эх үүсвэр',esc(P.src||'PAXG/USDT'),'BOT_SOURCE']];

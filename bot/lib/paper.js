@@ -1,6 +1,6 @@
 // S Trader — Paper trading (хуурамч мөнгөөр автомат арилжаа).
 // OT entry идэвхжмэгц виртуал арилжаа нээж, SL / TP1 / TP2 / TP3-ыг лаа лаагаар (backtest-тэй ижил дүрмээр) удирдана.
-//   • Lot: бүх TP хүрвэл $150 ашиг гарахаар (PAPER_PROFIT_USD), гэхдээ SL-ийн эрсдэл данс × 10%-аас хэтрэхгүй (1 lot = 100 oz)
+//   • Lot: бүх TP хүрвэл $100 ашиг гарахаар (PAPER_PROFIT_USD), гэхдээ SL-ийн эрсдэл данс × 10%-аас хэтрэхгүй (1 lot = 100 oz)
 //   • Оролт (PAPER_ENTRY): scale = 3 хувааж оролт (эргэлт · Entry Zone · 1-ийн цэг, lib/scale.js) | single = зөвхөн 1-ийн цэгт
 //   • Мэдээний шүүлтүүр: USD High impact мэдээний ±30 минутад шинэ арилжаа нээхгүй
 //   • scale удирдлага: оролт бүр өөрийн TP-тэй (Zone → TP3, Эргэлт → TP2, 1-ийн цэг → TP2; PAPER_LEG_TP), өөрийн BE-тэй (PAPER_BE)
@@ -25,11 +25,11 @@ function legsOf(v) {
 function cfgFrom(env) {
   return {
     on: !/^(0|off|false|no)$/i.test(env.PAPER_ENABLED || ''),
-    start: +env.PAPER_BALANCE || 1000,             // эхлэх данс ($); өөрчлөгдвөл данс шинээр эхэлнэ
+    start: +env.PAPER_BALANCE || 2000,             // эхлэх данс ($); өөрчлөгдвөл данс шинээр эхэлнэ
     risk: +env.PAPER_RISK_PCT || 10,              // нэг арилжааны дээд эрсдэл (% данс)
-    profit: +env.PAPER_PROFIT_USD || 150,         // бүх TP хүрвэл олох ашиг ($) — lot үүгээр тооцогдоно
+    profit: +env.PAPER_PROFIT_USD || 100,         // бүх TP хүрвэл олох ашиг ($) — lot үүгээр тооцогдоно
     newsMin: env.PAPER_NEWS_MIN != null && env.PAPER_NEWS_MIN !== '' ? +env.PAPER_NEWS_MIN : 30, // мэдээний өмнө/хойно (мин), 0 = унтраах            // нэг арилжаанд эрсдэл (% данс)
-    daily: +env.PAPER_DAILY_LOSS_PCT || 20,     // өдрийн алдагдлын хязгаар (% өдрийн эхний данс)
+    daily: +env.PAPER_DAILY_LOSS_PCT || 30,     // өдрийн алдагдлын хязгаар (% өдрийн эхний данс)
     maxOpen: +env.PAPER_MAX_OPEN || 3,
     entry: /^single$/i.test(env.PAPER_ENTRY || '') ? 'single' : 'scale', // scale = 3 хэсэгчилсэн оролт
     // scale горимын аль оролтыг ашиглах: f1 = эргэлт (pullback эргэхэд), f2 = Entry Zone, f3 = 1-ийн цэг. Хоосон = бүгд
@@ -39,16 +39,17 @@ function cfgFrom(env) {
     // scale: BE — лаа оролтоос TP чиглэлд энэ зайнаас цааш хаагдахад тэр оролтын SL → entry ± PAPER_BE_OFF.
     // "3" (анхдагч, хэрэглэгч 2026-12-21) = $3 үнийн зай, "50%" = TP хүртэлх замын хагас, "off" = BE хийхгүй
     be: SC.beOf(env.PAPER_BE),
+    beTp1: !/^(0|off|false|no)$/i.test(env.PAPER_BE_TP1 || ''),            // scale: аль нэг оролт TP1 хүрвэл бүх оролт BE (анхдагч on)
     beOff: env.PAPER_BE_OFF != null && env.PAPER_BE_OFF !== '' ? +env.PAPER_BE_OFF : null, // хоосон = шимтгэл (PAPER_COST)
     mode: ['part', 'be', 'full'].includes(env.PAPER_MODE) ? env.PAPER_MODE : 'part',
     cost: env.PAPER_COST != null && env.PAPER_COST !== '' ? +env.PAPER_COST : 0.3, // spread+шимтгэл ($ үнэ)
     maxBars: +env.PAPER_MAX_BARS || 400,        // ийм олон лааны дараа хаагдаагүй бол зах зээлийн үнээр хаана
     tfs: (env.PAPER_TFS || '').split(',').map(s => s.trim()).filter(Boolean), // хоосон = ботын бүх хүрээ
     weekend: !/^(1|on|true|yes)$/i.test(env.PAPER_WEEKEND || ''),            // true = амралтын өдөр нээхгүй
-    // SL-ийн дараа 1-ийн цэгт буцаж ирэхэд дахин орох: on (анхдагч, хэрэглэгч 2026-12-21 сонгосон) = paper дансаар бодитоор орно,
-    // shadow = зөвхөн "орсон бол" гэж тооцож тайлагнана, 1h / 30m,1h = зөвхөн эдгээр хүрээнд бодитоор, off = огт ажиглахгүй
-    re: !/^(0|off|false|no|shadow)$/i.test(env.PAPER_REENTRY || ''),
-    reShadow: !/^(0|off|false|no)$/i.test(env.PAPER_REENTRY || ''),
+    // SL-ийн дараа 1-ийн цэгт буцаж ирэхэд дахин орох: off (анхдагч — хэрэглэгч 2026-12-21: SL цохисон арилжааны араас орохгүй),
+    // on = paper дансаар бодитоор орно, shadow = зөвхөн "орсон бол" гэж тооцож тайлагнана, 1h / 30m,1h = зөвхөн эдгээр хүрээнд бодитоор
+    re: /^(1|on|true|yes)$/i.test(env.PAPER_REENTRY || '') || /\d+[mhd]/.test(env.PAPER_REENTRY || ''),
+    reShadow: /^(1|on|true|yes|shadow)$/i.test(env.PAPER_REENTRY || '') || /\d+[mhd]/.test(env.PAPER_REENTRY || ''),
     reMinRR: env.PAPER_RE_MINRR != null && env.PAPER_RE_MINRR !== '' ? +env.PAPER_RE_MINRR : 0.5,
     reTfs: (env.PAPER_REENTRY || '').split(',').map(s => s.trim()).filter(s => /^\d+[mhd]$/.test(s)),
     reBars: +env.PAPER_RE_BARS || 60,                                         // SL-ээс хойш хэдэн лааны дотор
@@ -79,7 +80,7 @@ function load(file, cfg) {
   if (!P.open) Object.assign(P, { start: cfg.start, bal: cfg.start, open: [], closed: [], days: {}, eq: [], created: Date.now() });
   if (reset) P._reset = `🧪🔄 <b>Paper данс шинээр эхэллээ</b> — эхлэх данс $${f2(reset.start)} → <b>$${f2(cfg.start)}</b>, бүх TP = $${f2(cfg.profit)}\n` +
     `Хуучин данс: $${f2(reset.bal)} (${usd(reset.bal - reset.start)}) · ${reset.n} арилжаа · win ${Math.round(reset.wr * 100)}%${reset.open ? ` · ${reset.open} нээлттэй арилжаа хаагдсан` : ''}`;
-  P.cfg = { legs: cfg.legs.join(','), legTp: cfg.legTp, be: cfg.be, beOff: cfg.beOff, re: cfg.re ? (cfg.reTfs.length ? cfg.reTfs.join(',') : 'on') : cfg.reShadow ? 'shadow' : 'off', reMinRR: cfg.reMinRR, reBars: cfg.reBars, learn: cfg.learn, entry: cfg.entry, risk: cfg.risk, profit: cfg.profit, newsMin: cfg.newsMin, daily: cfg.daily, maxOpen: cfg.maxOpen, mode: cfg.mode, cost: cfg.cost, maxBars: cfg.maxBars };
+  P.cfg = { legs: cfg.legs.join(','), legTp: cfg.legTp, be: cfg.be, beTp1: cfg.beTp1, beOff: cfg.beOff, re: cfg.re ? (cfg.reTfs.length ? cfg.reTfs.join(',') : 'on') : cfg.reShadow ? 'shadow' : 'off', reMinRR: cfg.reMinRR, reBars: cfg.reBars, learn: cfg.learn, entry: cfg.entry, risk: cfg.risk, profit: cfg.profit, newsMin: cfg.newsMin, daily: cfg.daily, maxOpen: cfg.maxOpen, mode: cfg.mode, cost: cfg.cost, maxBars: cfg.maxBars };
   return P;
 }
 function save(file, P) {
@@ -251,6 +252,7 @@ function scaleEv(P, cfg, T, r, tf) {
       const L = T.legs.find(x => x.k === e.leg); if (!L) continue;
       L.be = true; L.sl = px(e.p);
       T.ev.push({ k: e.k, t: e.t, p: L.sl });
+      if (e.tp1) continue;                                          // TP1-ийн нийт BE — нэг мессежээр (доор 'tp1')
       msgs.push(`🧪🛡 <b>Paper: ${SC.LEGS[e.leg]} оролт BE боллоо</b> · ${head}\nEntry ${f2(L.p)} → SL <b>${f2(L.sl)}</b> (entry-ийн дэргэд) — энэ хэсэг эрсдэлгүй. TP ${TPN[L.tpK]} ${f2(L.tp)} хэвээр.`);
       continue;
     }
@@ -263,6 +265,14 @@ function scaleEv(P, cfg, T, r, tf) {
       const ttl = { tp: `✅ ${TPN[L.tpK]} авлаа`, sl: '⛔ SL', be: '↩️ BE-ээр хаагдлаа', to: '⌛ Хугацаа' }[e.why] || e.why;
       const rest = T.legs.filter(x => !x.x).length;
       if (rest || e.why !== 'to') msgs.push(`🧪 <b>Paper: ${SC.LEGS[e.leg]} — ${ttl}</b> · ${head}\n${f2(L.p)} → ${f2(L.xp)} · lot ${L.lot.toFixed(2)} · <b>${usd(pl)}</b>${rest ? `\nҮлдсэн ${rest} оролт нээлттэй.` : ''}\n💼 Данс: <b>$${f2(P.bal)}</b>`);
+      continue;
+    }
+    if (e.k === 'tp1' && e.be) {                                    // TP1 хүрлээ → бүх нээлттэй оролт BE
+      T.ev.push({ k: e.k, t: e.t, p: px(e.p) });
+      const op = T.legs.filter(x => !x.x);
+      msgs.push(`🧪✅🛡 <b>Paper: TP1 хүрлээ — бүх оролт BE</b> · ${head}\nTP1 ${f2(px(e.p))}\n` +
+        (op.length ? op.map(L => `   🛡 ${SC.LEGS[L.k]} ${f2(L.p)} → SL <b>${f2(L.sl)}</b> · TP ${TPN[L.tpK]} ${f2(L.tp)}`).join('\n') + '\nАрилжаа эрсдэлгүй боллоо.' : 'Нээлттэй оролт үлдээгүй.') +
+        `\n💼 Данс: <b>$${f2(P.bal)}</b>`);
       continue;
     }
     if (e.k === 'tp1' || e.k === 'tp2') { T.ev.push({ k: e.k, t: e.t, p: px(e.p) }); continue }   // түвшинд хүрсэн тэмдэглэл (мөнгө оролтын гаралтаар)
