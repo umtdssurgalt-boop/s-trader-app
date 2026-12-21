@@ -148,14 +148,14 @@ tr:hover td{background:rgba(255,255,255,.025)}
 
   <section class="panel" id="lcSec" style="margin-bottom:12px"><div class="ph"><h2>📺 Live chart · арилжааны шинжилгээ</h2>
       <div class="lcbar"><div class="seg" id="lcMode"><button data-v="lw" class="on">S Trader chart · ботын арилжаа</button><button data-v="tv">TradingView XAUUSD</button></div>
-      <div class="seg" id="lcTf"><button data-v="1m">1м</button><button data-v="5m">5м</button><button data-v="15m" class="on">15м</button><button data-v="30m">30м</button><button data-v="1h">1ц</button><button data-v="4h">4ц</button></div><button class="oaBtn" id="lcFs" title="Дэлгэц дүүрэн">⛶ Томруулах</button><button class="oaBtn" id="oaBtn" title="TradingView-ийн OANDA:XAUUSD-тэй яг ижил үнэ">🔑 OANDA үнэ</button><small id="lcState" class="mute"></small></div></div>
+      <div class="seg" id="lcTf"><button data-v="1m">1м</button><button data-v="5m">5м</button><button data-v="15m" class="on">15м</button><button data-v="30m">30м</button><button data-v="1h">1ц</button><button data-v="4h">4ц</button></div><button class="oaBtn on" id="lcOtBtn" title="OT хөдөлгөөн (1 Үндсэн хөдөлгөөн → 2 Pullback → 3 Шилжүүлэгч → 4 Pullback → 5 Хэмжээсийн гүйцээлт), 0-1-2 түвшин, Entry Zone">⭐ OT хөдөлгөөн</button><button class="oaBtn" id="lcFs" title="Дэлгэц дүүрэн">⛶ Томруулах</button><button class="oaBtn" id="oaBtn" title="TradingView-ийн OANDA:XAUUSD-тэй яг ижил үнэ">🔑 OANDA үнэ</button><small id="lcState" class="mute"></small></div></div>
     <div id="oaBox" class="oaBox" style="display:none"><b>OANDA XAU/USD — TradingView-ийн OANDA:XAUUSD-тэй яг ижил үнэ</b><br>
       OANDA-ийн (demo эсвэл бодит) дансны API token-оо оруулбал chart, үнэ нь ботын Telegram дохиотой ижил OANDA bid үнээр харагдана. Token зөвхөн энэ browser-т (localStorage) хадгалагдана, өөр хаашаа ч илгээгдэхгүй (зөвхөн api-fx*.oanda.com руу).
       <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><input id="oaTok" type="password" autocomplete="off" placeholder="OANDA API token (жишээ: 1a2b3c…-…)" style="flex:1;min-width:240px"><button id="oaSave">Хадгалах</button><button id="oaDel">Устгах</button></div>
       <small id="oaMsg" class="mute"></small></div>
     <div class="lcg"><div><div id="lcBox"></div><div id="tvBox" class="tradingview-widget-container" style="display:none"></div>
       <div class="note" id="lcTvNote" style="display:none">TradingView-ийн албан ёсны widget (OANDA:XAUUSD, бодит алт). TradingView widget дээр ботын Entry/SL/TP-г зурах боломжгүй тул арилжааны түвшинг "S Trader chart" горимоос харна.</div>
-      <div class="note">Chart: <a href="https://www.tradingview.com/lightweight-charts/" target="_blank" rel="noopener">TradingView Lightweight Charts</a> · <span id="lcSrcNote">ботын арилжаалдаг үнийн лаа</span>, УБ цагаар, live шинэчлэгдэнэ · ▲▼ = entry, ● = TP1/TP2, ■ = гарсан цэг.</div></div>
+      <div class="note">Chart: <a href="https://www.tradingview.com/lightweight-charts/" target="_blank" rel="noopener">TradingView Lightweight Charts</a> · <span id="lcSrcNote">ботын арилжаалдаг үнийн лаа</span>, УБ цагаар, live шинэчлэгдэнэ · ▲▼ = entry, ● = TP1/TP2, ■ = гарсан цэг · ⭐ OT: 1 Үндсэн хөдөлгөөн → 2 Pullback → 3 Шилжүүлэгч → 4 Pullback → 5 Хэмжээсийн гүйцээлт, Ү0/Ш0/1/Ш2/Ү2 түвшин, Entry Zone (үндсэн chart-тай ижил otCore дүрэм).</div></div>
       <aside id="lcSide"></aside></div></section>
 
   <section class="panel" style="margin-bottom:12px"><div class="ph"><h2>🟢 Нээлттэй арилжаа</h2><small id="openNote"></small></div><div id="openBox"></div></section>
@@ -465,7 +465,7 @@ function lcInit(){if(LC.chart)return;const L=LightweightCharts;
   LC.cs=LC.chart.addSeries(L.CandlestickSeries,{upColor:'#2fbf71',downColor:'#ef4d4d',borderVisible:false,wickUpColor:'#2fbf71',wickDownColor:'#ef4d4d',priceFormat:{type:'price',precision:2,minMove:.01}});
   LC.vs=LC.chart.addSeries(L.HistogramSeries,{priceScaleId:'vol',priceFormat:{type:'volume'},lastValueVisible:false,priceLineVisible:false});
   LC.chart.priceScale('vol').applyOptions({scaleMargins:{top:.84,bottom:0}});
-  LC.mk=L.createSeriesMarkers(LC.cs,[]);}
+  LC.mk=L.createSeriesMarkers(LC.cs,[]);otSetup();}
 const kb=k=>({t:k[0],o:+k[1],h:+k[2],l:+k[3],c:+k[4],v:+k[5]});
 // ---------- Үнийн эх үүсвэр: OANDA XAU/USD (TradingView OANDA:XAUUSD-тэй яг ижил, bid) эсвэл Binance PAXG/USDT ----------
 // TradingView FX/металлын chart-ыг брокерын BID үнээр зурдаг → OANDA-аас price=B лаа авна (бот ч мөн адил).
@@ -505,7 +505,7 @@ async function lcLoad(){
   if(key!==LC.key||!LC.bars.length){const tok=++LC.tok;$('lcState').innerHTML='Ачаалж байна…';
     try{const g=await getBars(tf,1000,end);if(tok!==LC.tok)return;LC.bars=g.bars;LC.src=g.src;LC.bt=BB&&BB.at;oaUi()}catch(e){if(tok===LC.tok)$('lcState').textContent='⚠️ Лаа ачаалж чадсангүй ('+e.message+')';return}
     LC.key=key;LC.live=!end;LC.cs.setData(LC.bars.map(cbar));const hv=LC.bars.some(b=>b.v>0);LC.vs.applyOptions({visible:hv});LC.vs.setData(hv?LC.bars.map(vbar):[]);lcWs()}
-  lcOverlay();lcFocus();lcState();lcSide();}
+  lcOverlay();lcFocus();lcState();lcSide();if(OTL.on)otLib().then(C=>{if(C){otCalc(true);lcSide()}})}
 function lcWs(){if(LC.ws){LC.ws.onclose=null;try{LC.ws.close()}catch(e){}LC.ws=null}clearInterval(LC.poll);LC.poll=null;if(!LC.live)return;
   if(LC.src==='oanda'||LC.src==='bot'){lcPoll();return}
   const tf=LC.tf;try{const ws=new WebSocket(`wss://data-stream.binance.vision/ws/paxgusdt@kline_${tf}`);LC.ws=ws;
@@ -518,7 +518,7 @@ function lcPoll(){clearInterval(LC.poll);const tf=LC.tf,oa=LC.src==='oanda';
   LC.poll=setInterval(async()=>{if(!LC.live||tf!==LC.tf)return;
   try{if(oa)(await oaGet(tf,2)).forEach(lcPush);else{const r=await fetch(`https://data-api.binance.vision/api/v3/klines?symbol=PAXGUSDT&interval=${tf}&limit=2`,{cache:'no-store'});(await r.json()).map(kb).forEach(lcPush)}}catch(e){}},oa?2e3:5e3);lcState()}
 function lcPush(b){const L=LC.bars[LC.bars.length-1];if(!L||b.t<L.t)return;if(b.t===L.t)LC.bars[LC.bars.length-1]=b;else LC.bars.push(b);
-  LC.cs.update(cbar(b));if(b.v>0)LC.vs.update(vbar(b));LC.lastTick=Date.now();if(!demo&&(LC.src==='oanda'||!botOanda())){PX=b.c;PXt=Date.now()}
+  LC.cs.update(cbar(b));if(b.v>0)LC.vs.update(vbar(b));otCalc();otReq();LC.lastTick=Date.now();if(!demo&&(LC.src==='oanda'||!botOanda())){PX=b.c;PXt=Date.now()}
   if(Date.now()-LC.lastSide>1500){LC.lastSide=Date.now();lcState();if(LC.sel&&!LC.sel.tx||!LC.sel)lcSide()}}
 function lcState(){const e=$('lcState');if(!e)return;if(LC.mode==='tv'){e.innerHTML='<span class="dot on"></span>TradingView · OANDA:XAUUSD';return}
   const L=LC.bars[LC.bars.length-1];e.innerHTML=LC.live?`<span class="dot ${LC.src==='bot'?(BB&&Date.now()-BB.at<6e5?'on':'warn'):LC.lastTick&&Date.now()-LC.lastTick<3e4?'on':'warn'}"></span>${LC.src==='bot'?'БОТ':'LIVE'} · ${LC.src==='oanda'?'OANDA XAU/USD':LC.src==='bot'?(BB&&BB.src||'бот'):'PAXG'} ${L?'$'+n2(L.c):''} · ${LC.src==='bot'?'бот '+(BB?Math.round((Date.now()-BB.at)/6e4)+' мин өмнө':''):LC.ws?'websocket':LC.poll?(LC.src==='oanda'?'2':'5')+' сек тутам':'…'}`:`📜 Түүх горим · ${dt(LC.bars[0]?.t)} – ${dt(L?.t)}`}
@@ -530,7 +530,7 @@ function lcOverlay(){if(!LC.cs)return;LC.lines.forEach(l=>{try{LC.cs.removePrice
     if(inR(x.t))M.push({time:toS(barT(x.t,LC.tf)),position:up?'belowBar':'aboveBar',shape:up?'arrowUp':'arrowDown',color:up?'#2fbf71':'#ef4d4d',text:on||few?`${up?'BUY':'SELL'}${on?' '+n2(x.en):''}`:'',size:on?1.6:.9});
     if(on)(x.ev||[]).filter(e=>e.k==='tp1'||e.k==='tp2').forEach(e=>{if(inR(e.t))M.push({time:toS(barT(e.t,LC.tf)),position:up?'aboveBar':'belowBar',shape:'circle',color:'#7bd389',text:e.k.toUpperCase()+(e.usd?' '+usd(e.usd):''),size:1})});
     if(x.tx&&inR(x.tx))M.push({time:toS(barT(x.tx,LC.tf)),position:up?'aboveBar':'belowBar',shape:'square',color:isW(x)?'#2fbf71':isL(x)?'#ef4d4d':'#c9b98a',text:on||few?`${RSm[x.res]||x.res} ${usd(x.pnl)}`:'',size:on?1.3:.8})});
-  M.sort((a,b)=>a.time-b.time);LC.mk.setMarkers(M);
+  M.sort((a,b)=>a.time-b.time);LC.mk.setMarkers(M);otCalc();
   const T=sel||(P&&(P.open||[]).find(x=>x.tf===LC.tf));
   if(T){const L=(p,c,t,st,w=1)=>{if(p!=null&&isFinite(p))LC.lines.push(LC.cs.createPriceLine({price:p,color:c,lineWidth:w,lineStyle:st,axisLabelVisible:true,title:t}))};
     L(T.en,'#ffd970',T.legs?'Entry (дундаж)':'Entry',0,2);if(T.legs&&T.legs.length>1)T.legs.forEach((l,i)=>L(l.p,'#c9a54a',`${i+1}: ${({f1:'Эргэлт',f2:'Zone',f3:'1'})[l.k]}`,1,1));L(T.sl0,'#ef4d4d','SL',2,1);if(!T.tx&&T.sl!==T.sl0)L(T.sl,'#ff9f43',T.sl===T.en?'SL→BE':'SL→TP1',0,2);
@@ -573,7 +573,7 @@ function lcSide(){const b=$('lcSide');if(!b)return;if(!P){b.innerHTML='<div clas
     <div class="sd-pr"><span style="left:0">SL</span><span style="left:${100/3}%">E</span><span style="left:100%">TP3</span><i style="left:${(prog+.5)/1.5*100}%"></i></div>
     <table class="sd-t"><tr><th>Түвшин</th><th>Үнэ</th><th>Зай</th><th>Хүрсэн</th></tr>${rows}</table>
     <div class="sd-kv"><div><small>RR</small>1:${rr.toFixed(2)}</div><div><small>Lot</small>${T.lot.toFixed(2)}</div><div><small>Эрсдэл</small>$${n2(T.risk$)}</div><div><small>Бэлэн болсон</small>${us(T.pnl)}</div><div><small>Хөвөгч</small>${open?us(f):'—'}</div><div><small>Нээсэн</small>${dt(T.t)}</div></div>
-    <div class="sl-h">🧠 Шинжилгээ</div><ul class="sd-say">${say.map(s=>`<li>${s}</li>`).join('')}</ul>
+    ${otSideHTML()}<div class="sl-h">🧠 Шинжилгээ</div><ul class="sd-say">${say.map(s=>`<li>${s}</li>`).join('')}</ul>
     <div class="sl-h">🕒 Явц</div><div class="sd-ev">${(T.ev||[]).map(e=>`<div><span class="mute">${dt(e.t)}</span> ${{open:'📥 Нээсэн',tp1:'✅ TP1 · ⅓',tp2:'✅ TP2 · ⅓',tp:'🏆 TP3',sl:'⛔ SL',be:'↩️ BE',tr:'🔒 TP1 SL',to:'⌛ Хугацаа'}[e.k]||e.k}${e.p!=null?' @ '+n2(e.p):''} ${e.usd!=null?us(e.usd):''}</div>`).join('')}${open?'<div class="mute">… явагдаж байна</div>':''}</div>`;}
 function lcSelect(id,scroll){const all=[...(P.open||[]),...(P.closed||[])],T=id&&all.find(x=>x.id===id)||null;LC.sel=T;
   if(T&&T.tf!==LC.tf){LC.tf=T.tf;lcTfBtns()}if(LC.mode!=='lw')lcMode('lw');lcSide();lcLoad();
@@ -584,7 +584,7 @@ function lcMode(m){LC.mode=m;document.querySelectorAll('#lcMode button').forEach
   $('lcBox').style.display=m==='lw'?'':'none';$('tvBox').style.display=m==='tv'?'':'none';$('lcTvNote').style.display=m==='tv'?'':'none';
   if(m==='tv'){const el=$('tvBox');el.innerHTML='<div class="tradingview-widget-container__widget" style="height:100%"></div>';const s=document.createElement('script');s.src='https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';s.async=true;
     s.textContent=JSON.stringify({autosize:true,symbol:'OANDA:XAUUSD',interval:TVI[LC.tf],timezone:'Asia/Ulaanbaatar',theme:'dark',style:'1',locale:'en',backgroundColor:'rgba(5,6,15,1)',allow_symbol_change:true,hide_side_toolbar:false,studies:['STD;RSI'],support_host:'https://www.tradingview.com'});el.appendChild(s)}
-  else lcLoad();lcState()}
+  else lcLoad();lcState();otDraw()}
 function lcSync(){if(!P)return;if(LC.sel){const all=[...(P.open||[]),...(P.closed||[])];LC.sel=all.find(x=>x.id===LC.sel.id)||null}
   if(!LC.bars.length&&LC.mode==='lw'){lcLoad();return}lcOverlay();lcSide();
   document.querySelectorAll('[data-id]').forEach(e=>e.classList.toggle('sel',!!LC.sel&&e.dataset.id===LC.sel.id))}
@@ -598,6 +598,97 @@ $('oaSave').onclick=async()=>{OA.tok=$('oaTok').value.trim().replace(/^Bearer\s+
 $('oaDel').onclick=()=>{OA.tok='';OA.ok=null;OA.env='';localStorage.removeItem('sTraderOanda');localStorage.removeItem('sTraderOandaEnv');$('oaTok').value='';oaUi();LC.key='';loadPx();if(LC.mode==='lw')lcLoad()};
 $('lcSide').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.id)lcSelect(b.dataset.id);else if(b.dataset.x)lcSelect(null);else if(b.dataset.nav){const n=lcNav(),i=n.indexOf(LC.sel)+ +b.dataset.nav;if(n[i])lcSelect(n[i].id)}});
 ['logBox','openBox'].forEach(id=>$(id).addEventListener('click',e=>{const r=e.target.closest('[data-id]');if(r)lcSelect(r.dataset.id,true)}));
+
+// ---------- ⭐ OT хөдөлгөөн live chart дээр (үндсэн аппын "Ханш ба таамгийн хүрээ" chart-тай ижил зураглал) ----------
+// OT-ийн дүрмийг index.html-ээс шууд уншина (бот, backtest-тэй яг ижил otCore) — код давхардахгүй.
+const OTN=['NYTZ','nyParts','HTFM','ema','atrAdx','pivN','zzATR','zzIdx','negD','htfCandles','otTP','otMdl','otCore','otCore0','otQual'];
+function otGrab(src,name){const re=new RegExp('(^|[;}\\n])\\s*((?:async )?function '+name+'\\(|const '+name+'=)','m'),m=re.exec(src);if(!m)throw new Error(name);
+  const st=m.index+m[0].indexOf(m[2]),fn=m[2].includes('function');let dp=0,seen=false,q=null;
+  for(let i=st;i<src.length;i++){const c=src[i];if(q){if(c==='\\'){i++;continue}if(c===q)q=null;continue}if(c==="'"||c==='"'){q=c;continue}
+    if(c==='{'||c==='('||c==='['){dp++;seen=true}else if(c==='}'||c===')'||c===']'){dp--;if(fn&&dp===0&&c==='}'&&seen){const b=src.slice(st,i+1);if(/\)\s*\{/.test(b))return b}}
+    else if(!fn&&dp===0&&(c===';'||c==='\n')&&seen)return src.slice(st,i)+';';else if(!fn&&dp===0&&c===';')return src.slice(st,i)+';'}throw new Error(name)}
+const OTL={on:localStorage.getItem('sTraderLcOt')!=='0',C:null,P:null,list:[],tc:{},cv:null,key:'',calcT:0,raf:0,err:''};
+function otLib(){if(OTL.C)return Promise.resolve(OTL.C);if(OTL.P)return OTL.P;
+  const get=u=>fetch(u,{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.text()});
+  OTL.P=get('index.html').catch(()=>get('https://raw.githubusercontent.com/umtdssurgalt-boop/s-trader-app/main/index.html')).then(src=>{
+    const code="const TFMS={'1m':6e4,'5m':3e5,'15m':9e5,'30m':18e5,'1h':36e5,'4h':144e5,'1d':864e5};\n"+OTN.map(n=>otGrab(src,n)).join('\n')+'\nreturn{'+OTN.join(',')+'}';
+    OTL.C=new Function(code)();return OTL.C}).catch(e=>{OTL.err=e.message;OTL.P=null;return null});return OTL.P}
+const tradeIdOf=x=>{const p=String(x.id||'').split('|');return p.length===4?{tf:p[0],s:+p[1],ct:+p[2],dt:+p[3]}:null};
+// Арилжааны OT бүтцийг сэргээх: id = tf|чиглэл|Ш0 лааны цаг|Ш2 лааны цаг → тухайн бүтэц харагдах хамгийн сүүлийн лааг хайна
+function otOfTrade(C,T,d,AT){const k=tradeIdOf(T);if(!k||k.tf!==LC.tf)return null;const ci=d.findIndex(b=>b.t===k.ct),di=d.findIndex(b=>b.t===k.dt);if(ci<0||di<0||di<=ci)return null;
+  const s=k.s,f=s>0?d:C.negD(d),n=d.length,xi=T.tx?d.findIndex(b=>b.t>=barT(T.tx,LC.tf)):-1,end=xi<0?n-1:xi,ok=R=>R&&R.C.i===ci&&R.D.i===di;
+  for(let j=end;j>di&&j>=end-500;j--){const sl=f.slice(0,j+1);for(const z of[1,.65]){const R=C.otCore0(sl,AT[j],z);if(ok(R))return{R,f,s,j,atr:AT[j],T}}}
+  // Нөөц: хадгалсан түвшнээс (Ү0 үнэ) бүтцийг гараар угсрах
+  const a=T.a;if(a==null)return null;let ai=-1;for(let i=ci-1;i>=Math.max(0,ci-300);i--)if(Math.abs(f[i].l-a)<1e-6){ai=i;break}if(ai<0)return null;
+  let bi=ai;for(let i=ai;i<ci;i++)if(f[i].h>f[bi].h)bi=i;const Cp=f[ci].l,Dp=f[di].h,T1=(Cp+Dp)/2,j=end;let ei=di+1<=j?di+1:di;for(let i=di+1;i<=j;i++)if(f[i].l<f[ei].l)ei=i;
+  const E=f[ei].l,tp=s*T.tp,R={A:{i:ai,p:a},B:{i:bi,p:f[bi].h},C:{i:ci,p:Cp},D:{i:di,p:Dp},T1,E,ei,tS:2*T1-a,t2a:Dp,tp,tp1:s*T.tp1,tp2:s*T.tp2,sl:s*T.sl0,entry:s*T.en,trig:ei,mdl:T.mdl,tr:Dp-Cp,dir:s};
+  return{R,f,s,j,atr:AT[j],T,man:1}}
+// Ботын арилжааны бодит явцыг (pullback-ийн төгсгөл, TP/SL хүрсэн лаа) OT бүтцэд тусгана
+function otSync(o,d){const R=o.R,T=o.T,f=o.f,s=o.s,ix=t=>t==null?null:d.findIndex(b=>b.t>=barT(t,LC.tf)),en=T.tx?ix(T.tx):d.length-1,lim=en<0?d.length-1:en;
+  let ei=R.ei;for(let i=R.D.i+1;i<=lim;i++)if(ei==null||f[i].l<f[ei].l)ei=i;if(ei!=null){R.ei=ei;R.E=f[ei].l}
+  R.tp=s*T.tp;R.tp1=s*T.tp1;R.tp2=s*T.tp2;R.sl=s*T.sl0;R.entry=s*T.en;if(R.trig==null){const t=ix(T.t);R.trig=t<0?R.ei:t}
+  R.hit=0;R.h1i=R.h2i=R.tpi=R.sli=null;R.res=null;(T.ev||[]).forEach(e=>{const i=ix(e.t);if(i==null||i<0)return;if(e.k==='tp1'){R.h1i=i;R.hit=Math.max(R.hit,1)}else if(e.k==='tp2'){R.h2i=i;R.hit=Math.max(R.hit,2)}else if(e.k==='tp'){R.tpi=i;R.hit=3;R.res='tp'}else if(e.k==='sl'){R.sli=i;R.res='sl'}});
+  if(T.tx&&!R.res)R.res=T.res}
+function otCalc(force){if(!OTL.on||!OTL.C||!LC.bars.length)return;const d=LC.bars,n=d.length,key=LC.tf+'|'+n+'|'+d[n-1].c+'|'+(LC.sel&&LC.sel.id)+'|'+(P&&(P.open||[]).length);
+  if(!force&&key===OTL.key)return;if(!force&&Date.now()-OTL.calcT<1500){clearTimeout(OTL.tm);OTL.tm=setTimeout(()=>otCalc(),1600);return}OTL.key=key;OTL.calcT=Date.now();
+  const C=OTL.C,AT=C.atrAdx(d).atr,L=[],seen=new Set();
+  try{const tr=LC.sel?[LC.sel]:(P?(P.open||[]).filter(x=>x.tf===LC.tf):[]);
+    tr.forEach(T=>{const ck=T.id+'|'+LC.tf+'|'+n+'|'+d[0].t+'|'+(T.tx||''),c0=OTL.tc[T.id];const o=c0&&c0.k===ck?c0.o:otOfTrade(C,T,d,AT);OTL.tc[T.id]={k:ck,o};if(o)otSync(o,d);if(o){o.kind='trade';L.push(o);seen.add(o.R.C.i+'|'+o.R.D.i+'|'+o.s)}});
+    if(!LC.sel&&LC.live)for(const s of[1,-1]){const f=s>0?d:C.negD(d),R=C.otCore(f,AT[n-1]);if(!R||R.inv||R.missed)continue;
+      const done=R.res&&(n-1-(R.tpi??R.sli??n))>20;if(done||seen.has(R.C.i+'|'+R.D.i+'|'+s)||n-1-R.D.i>250)continue;L.push({R,f,s,j:n-1,atr:AT[n-1],kind:'live'})}
+    L.forEach(o=>{if(!o.man&&o.R.q==null)try{o.R.q=C.otQual(o.f,o.R,o.atr,o.j+1)}catch(e){}})}catch(e){OTL.err=e.message}
+  OTL.list=L;otDraw()}
+function otReq(){if(OTL.raf)return;OTL.raf=requestAnimationFrame(()=>{OTL.raf=0;otDraw()})}
+function otSetup(){if(OTL.cv||!LC.chart)return;const box=$('lcBox');box.style.position='relative';const cv=document.createElement('canvas');cv.id='lcOt';cv.style.cssText='position:absolute;left:0;top:0;pointer-events:none;z-index:4';box.appendChild(cv);OTL.cv=cv;
+  LC.chart.timeScale().subscribeVisibleLogicalRangeChange(otReq);new ResizeObserver(otReq).observe(box);['pointermove','wheel','pointerup','dblclick'].forEach(ev=>box.addEventListener(ev,otReq,{passive:true}));setInterval(otReq,1000)}
+function otDraw(){const cv=OTL.cv;if(!cv)return;const box=$('lcBox'),W=box.clientWidth,H=box.clientHeight,dpr=window.devicePixelRatio||1;
+  if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);cv.style.width=W+'px';cv.style.height=H+'px'}
+  const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);if(!OTL.on||LC.mode!=='lw'||!OTL.list.length)return;
+  const ts=LC.chart.timeScale(),pw=ts.width(),ph=H-ts.height();g.save();g.beginPath();g.rect(0,0,pw,ph);g.clip();
+  const X=i=>ts.logicalToCoordinate(i),n=LC.bars.length,xr=pw-4;
+  OTL.list.forEach((o,oi)=>{const R=o.R,s=o.s,Y=p=>LC.cs.priceToCoordinate(s*p),px=p=>(s*p).toFixed(2),up=s>0,act=o.kind==='trade'?!o.T.tx:!R.res;
+    const P5=[R.A,R.B,R.C,R.D,{i:R.ei,p:R.E}],nm=['Үндсэн хөдөлгөөн','Pullback','Шилжүүлэгч','Pullback'],OTC=['#8f97ab','#8f97ab','#e8c766','#8f97ab','#2fd3a8'];
+    if(P5.some(p=>p.i==null||X(p.i)==null||Y(p.p)==null))return;
+    // Entry Zone
+    const z=R.q&&R.q.zone;if(z&&act){const zt=Y(Math.max(s*z.lo,s*z.hi)),zb=Y(Math.min(s*z.lo,s*z.hi)),zx=X(R.B.i);if(zt!=null&&zb!=null){g.fillStyle=up?'rgba(8,153,129,.14)':'rgba(242,54,69,.14)';g.fillRect(zx,zt,xr-zx,Math.max(2,zb-zt));g.strokeStyle=up?'rgba(8,153,129,.55)':'rgba(242,54,69,.55)';g.setLineDash([5,4]);g.strokeRect(zx,zt,xr-zx,Math.max(2,zb-zt));g.setLineDash([]);
+      g.font='700 11px Inter,sans-serif';g.fillStyle=up?'#2fd3a8':'#ff6b7a';g.fillText(`⭐ OT ${up?'Buy':'Sell'} Entry Zone`,zx+4,up?zb-4:zt+12)}}
+    // хөдөлгөөний шугамууд 1–4
+    for(let k=0;k<4;k++){const p=P5[k],q=P5[k+1];g.strokeStyle=k===2?'#ffd970':'rgba(243,236,217,.85)';g.lineWidth=k===2?3:2;g.beginPath();g.moveTo(X(p.i),Y(p.p));g.lineTo(X(q.i),Y(q.p));g.stroke()}
+    // 5: хэмжээсийн гүйцээлт E→TP
+    const xT=R.tpi!=null&&X(R.tpi)!=null?X(R.tpi):R.sli!=null&&X(R.sli)!=null?X(R.sli):Math.min(xr-40,X(Math.max(n-1,R.ei+8))+20),yT=Y(R.tp);
+    g.strokeStyle=R.trig!=null?'#ffd970':'rgba(255,217,112,.6)';g.setLineDash(R.trig!=null?[]:[6,5]);g.lineWidth=2;g.beginPath();g.moveTo(X(R.ei),Y(R.E));g.lineTo(xT,yT);g.stroke();g.setLineDash([]);
+    // түвшний шугамууд
+    const LB=[],ln=(v,i,lab,col,w=1,da=[])=>{if(v==null)return;const y=Y(v);if(y==null||y<0||y>ph)return;const xs=Math.max(0,X(i));g.strokeStyle=col;g.lineWidth=w;g.setLineDash(da);g.beginPath();g.moveTo(xs,y);g.lineTo(xr,y);g.stroke();g.setLineDash([]);LB.push([y,`${lab} (${px(v)})`,col])};
+    const Wc='rgba(243,236,217,.7)',tr=o.kind==='trade';
+    ln(R.A.p,R.A.i,'Ү0 · үндсэн хөдөлгөөний 0',Wc);ln(R.C.p,R.C.i,'Ш0 · шилж. 0',Wc);if(Math.abs(R.t2a-R.tp1)>1e-6)ln(R.t2a,R.D.i,'Ш2 · шилж. 2','rgba(207,198,173,.7)',1,[3,4]);
+    ln(R.T1,R.C.i,`1 · ${tr?'шилжүүлэгчийн дунд':R.trig!=null?'⚡ Entry':up?'Buy limit':'Sell limit'} · "${R.mdl||'—'}"`,'#c9a6ff',1.6);
+    if(Math.abs(R.tS-R.tp)>1e-6)ln(R.tS,R.D.i,'Ү2 · бүтэн хэмжээ'+(R.extHit!=null?' ✓':''),'rgba(255,217,112,.55)',1,[2,4]);
+    if(!tr){const hk=h=>R.hit>=h?' ✓':'';ln(R.tp1,R.ei,'TP1'+hk(1),'#9be3b0',1,[4,3]);ln(R.tp2,R.ei,'TP2'+hk(2),'#5fd38d',1,[4,3]);ln(R.tp,R.ei,'TP3 · хэмжээ гүйцэх'+hk(3),'#2fbf71',1.6);ln(R.sl,R.C.i,'SL','#ef4d4d',1.2,[6,4])}
+    else ln(R.tp,R.ei,'Ү2 · хэмжээсийн гүйцээлт (TP3)','rgba(47,191,113,.0)',0);
+    // шошго давхцахгүй
+    LB.sort((a,b)=>a[0]-b[0]);let ly=-99;g.font='600 10px Inter,sans-serif';LB.forEach(([y,t,c])=>{let yy=Math.max(y-3,ly+12);ly=yy;const w=g.measureText(t).width;g.fillStyle='rgba(5,6,15,.72)';g.fillRect(xr-w-108,yy-9,w+6,12);g.fillStyle=c==='rgba(47,191,113,.0)'?'#2fbf71':c;g.fillText(t,xr-w-105,yy)});
+    // дугаартай pill-үүд (үндсэн chart-тай ижил)
+    const pill=(t,num,mx,my,col)=>{g.font='600 10px Inter,sans-serif';const w=g.measureText(t).width+28,h=19,x0=Math.max(2,Math.min(pw-w-2,mx-w/2)),y0=my-h/2;g.fillStyle='rgba(19,23,34,.92)';g.beginPath();g.roundRect?g.roundRect(x0,y0,w,h,9.5):g.rect(x0,y0,w,h);g.fill();g.strokeStyle='rgba(255,255,255,.12)';g.lineWidth=1;g.stroke();
+      g.fillStyle=col;g.beginPath();g.arc(x0+10,my,6.5,0,7);g.fill();g.fillStyle='#131722';g.font='700 9px Inter,sans-serif';g.fillText(num,x0+10-g.measureText(num).width/2,my+3.2);g.font='600 10px Inter,sans-serif';g.fillStyle='#e6e8ef';g.fillText(t,x0+20,my+3.5)};
+    for(let k=0;k<4;k++){const p=P5[k],q=P5[k+1];g.font='600 10px Inter,sans-serif';const tw=g.measureText(nm[k]).width+28,mx=k===0?X(p.i)-tw/2-8:(X(p.i)+X(q.i))/2,my=k===0?Y(p.p):(Y(p.p)+Y(q.p))/2;pill(nm[k],String(k+1),mx,my,OTC[k])}
+    pill('Хэмжээсийн гүйцээлт','5',(X(R.ei)+xT)/2+(up?-14:14),(Y(R.E)+yT)/2,OTC[4]);
+    // TP1/TP2/TP3 хүрсэн тэмдэг
+    [[R.h1i,'TP1 ✓',R.tp1],[R.h2i,'TP2 ✓',R.tp2],[R.tpi,'✅ TP HIT',R.tp],[R.sli,R.res==='be'?'↩️ BE':'⛔ SL',R.res==='be'?R.entry:R.sl]].forEach(([i,t,v])=>{if(i==null||X(i)==null)return;const x=X(i),y=Y(v);g.font='700 10px Inter,sans-serif';const w=g.measureText(t).width+10;g.fillStyle=t[0]==='⛔'?'rgba(239,77,77,.9)':'rgba(47,191,113,.9)';g.beginPath();g.roundRect?g.roundRect(x-w/2,y+(up?-22:8),w,15,7):g.rect(x-w/2,y+(up?-22:8),w,15);g.fill();g.fillStyle='#08131a';g.fillText(t,x-w/2+5,y+(up?-11:19))});
+    // жижиг карт: явц %
+    const last=LC.bars[n-1],cur=s*last.c,base=Math.min(R.E,R.T1),pct=Math.round((Math.min(cur,R.tp)-base)/Math.max(1e-9,R.tp-base)*100),done=R.res==='tp'||o.T&&o.T.res==='tp';
+    const t1=`⭐ OT ${up?'▲ BUY':'▼ SELL'} · ${TL[LC.tf]||LC.tf} · "${R.mdl||'—'}"${tr?' · ботын арилжаа':R.trig!=null?' · ⚡ entry':' · 1-ийг хүлээж байна'}`,t2=done?'✅ Хэмжээ гүйцсэн (TP3)':R.res==='sl'||o.T&&o.T.res==='sl'?'⛔ SL-д хүрсэн':R.res==='be'?'↩️ TP1-ийн дараа BE-ээр хаагдсан':o.T&&o.T.tx?(RSs[o.T.res]||o.T.res)+' · хаагдсан':`Хэмжээсийн гүйцээлт ${R.trig!=null||tr?Math.max(0,pct)+'%':'—'} · 1 = ${px(R.T1)} · TP3 ${px(R.tp)}`;
+    g.font='800 12px Inter,sans-serif';const w1=g.measureText(t1).width;g.font='600 11px Inter,sans-serif';const cw=Math.max(w1,g.measureText(t2).width)+24,cx=10,cy=10+oi*52;
+    g.fillStyle='rgba(19,23,34,.9)';g.beginPath();g.roundRect?g.roundRect(cx,cy,cw,44,10):g.rect(cx,cy,cw,44);g.fill();g.strokeStyle='rgba(255,255,255,.1)';g.stroke();g.fillStyle=up?'#2fbf71':'#ef4d4d';g.fillRect(cx,cy+6,3,32);
+    g.fillStyle='#f3ecd9';g.font='800 12px Inter,sans-serif';g.fillText(t1,cx+12,cy+18);g.fillStyle=done?'#2fbf71':'#c9b98a';g.font='600 11px Inter,sans-serif';g.fillText(t2,cx+12,cy+35);
+    if(R.trig!=null||tr){const bw=cw-24,p=Math.max(0,Math.min(1,pct/100));g.fillStyle='rgba(255,255,255,.08)';g.fillRect(cx+12,cy+39,bw,2);g.fillStyle='#2fd3a8';g.fillRect(cx+12,cy+39,bw*p,2)}});
+  g.restore()}
+// Сонгосон арилжааны OT бүтцийн хүснэгт (баруун самбарт)
+function otSideHTML(){if(!OTL.on||!LC.sel)return'';const o=OTL.list.find(x=>x.kind==='trade');if(!o)return OTL.C?'<div class="note">⭐ OT бүтэц: энэ арилжааны лаа ачаалагдаагүй тул бүтцийг зурж чадсангүй.</div>':'';
+  const R=o.R,s=o.s,p=v=>n2(s*v),r=[['Ү0 · үндсэн хөдөлгөөний эхлэл',R.A.p],['Үндсэн хөдөлгөөний '+(s>0?'оргил':'ёроол'),R.B.p],['Ш0 · шилжүүлэгчийн эхлэл',R.C.p],['Ш2 · шилжүүлэгчийн төгсгөл',R.D.p],['1 · entry цэг',R.T1],['Pullback-ийн төгсгөл (E)',R.E],['Ү2 · бүтэн хэмжээ',R.tS]];
+  return`<div class="sl-h">⭐ OT бүтэц · "${esc(R.mdl||'—')}" загвар</div><table class="sd-t">${r.map(([a,v])=>`<tr><td>${a}</td><td>${p(v)}</td></tr>`).join('')}<tr><td>Шилжүүлэгч / үндсэн хөдөлгөөн</td><td>${((R.D.p-R.C.p)/Math.max(1e-9,R.B.p-R.A.p)).toFixed(2)}×</td></tr></table>`}
+function otToggle(){OTL.on=!OTL.on;localStorage.setItem('sTraderLcOt',OTL.on?'1':'0');const b=$('lcOtBtn');if(b){b.classList.toggle('on',OTL.on);b.textContent=OTL.on?'⭐ OT хөдөлгөөн':'☆ OT хөдөлгөөн'}OTL.key='';if(OTL.on)otLib().then(()=>otCalc(true));otDraw();lcSide()}
+$('lcOtBtn').onclick=otToggle;if(!OTL.on){const b=$('lcOtBtn');b.classList.remove('on');b.textContent='☆ OT хөдөлгөөн'}
+window.otLcInfo=()=>OTL;
 
 // ---------- events ----------
 const seg=(id,key,cast=v=>v)=>$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;F[key]=cast(b.dataset.v);page=0;render()});
