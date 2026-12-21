@@ -23,9 +23,9 @@ function legsOf(v) {
 function cfgFrom(env) {
   return {
     on: !/^(0|off|false|no)$/i.test(env.PAPER_ENABLED || ''),
-    start: +env.PAPER_BALANCE || 10000,
+    start: +env.PAPER_BALANCE || 1000,             // эхлэх данс ($); өөрчлөгдвөл данс шинээр эхэлнэ
     risk: +env.PAPER_RISK_PCT || 5,              // нэг арилжааны дээд эрсдэл (% данс)
-    profit: +env.PAPER_PROFIT_USD || 150,         // бүх TP хүрвэл олох ашиг ($) — lot үүгээр тооцогдоно
+    profit: +env.PAPER_PROFIT_USD || 100,         // бүх TP хүрвэл олох ашиг ($) — lot үүгээр тооцогдоно
     newsMin: env.PAPER_NEWS_MIN != null && env.PAPER_NEWS_MIN !== '' ? +env.PAPER_NEWS_MIN : 30, // мэдээний өмнө/хойно (мин), 0 = унтраах            // нэг арилжаанд эрсдэл (% данс)
     daily: +env.PAPER_DAILY_LOSS_PCT || 10,     // өдрийн алдагдлын хязгаар (% өдрийн эхний данс)
     maxOpen: +env.PAPER_MAX_OPEN || 3,
@@ -60,11 +60,22 @@ const usd = x => (x >= 0 ? '+$' : '−$') + Math.abs(x).toLocaleString('en-US', 
 
 function load(file, cfg) {
   let P = null; try { P = JSON.parse(fs.readFileSync(file, 'utf8')) } catch (e) { }
-  if (!P || !P.v) P = { v: 1, start: cfg.start, bal: cfg.start, open: [], closed: [], days: {}, eq: [], created: Date.now() };
+  // Эхлэх дансны тохиргоо өөрчлөгдвөл хуучин дансыг хураангуйлж хадгалаад шинэ данс нээнэ (нээлттэй виртуал арилжаа хаагдана)
+  let reset = null;
+  if (P && P.v && P.start !== cfg.start) {
+    const st = stats(P.closed);
+    reset = { at: Date.now(), start: P.start, bal: P.bal, n: st.N, wr: r2(st.wr), net: r2(st.net), open: P.open.length };
+    P = { v: 1, prev: [...(P.prev || []), reset].slice(-10), sumDay: P.sumDay, hb: P.hb, px: P.px, src: P.src };
+  }
+  if (!P || !P.v) P = { v: 1 };
+  if (!P.open) Object.assign(P, { start: cfg.start, bal: cfg.start, open: [], closed: [], days: {}, eq: [], created: Date.now() });
+  if (reset) P._reset = `🧪🔄 <b>Paper данс шинээр эхэллээ</b> — эхлэх данс $${f2(reset.start)} → <b>$${f2(cfg.start)}</b>, бүх TP = $${f2(cfg.profit)}\n` +
+    `Хуучин данс: $${f2(reset.bal)} (${usd(reset.bal - reset.start)}) · ${reset.n} арилжаа · win ${Math.round(reset.wr * 100)}%${reset.open ? ` · ${reset.open} нээлттэй арилжаа хаагдсан` : ''}`;
   P.cfg = { legs: cfg.legs.join(','), re: cfg.re ? (cfg.reTfs.length ? cfg.reTfs.join(',') : 'on') : cfg.reShadow ? 'shadow' : 'off', reMinRR: cfg.reMinRR, reBars: cfg.reBars, learn: cfg.learn, entry: cfg.entry, risk: cfg.risk, profit: cfg.profit, newsMin: cfg.newsMin, daily: cfg.daily, maxOpen: cfg.maxOpen, mode: cfg.mode, cost: cfg.cost, maxBars: cfg.maxBars };
   return P;
 }
 function save(file, P) {
+  P._reset = undefined;
   P.closed = P.closed.slice(-500); P.eq = P.eq.slice(-2000);
   const ks = Object.keys(P.days).sort(); ks.slice(0, Math.max(0, ks.length - 120)).forEach(k => delete P.days[k]);
   const s = JSON.stringify(P, null, 1);
