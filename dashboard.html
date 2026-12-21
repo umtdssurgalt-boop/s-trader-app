@@ -331,6 +331,8 @@ function renderCharts(C,cv){
   // үр дүн
   const N=C.length||1,rk=['tp','tr','be','sl','to'],col={tp:'#2fbf71',tr:'#7bd389',be:'#c9b98a',sl:'#ef4d4d',to:'#9b8cff'};
   $('resDist').innerHTML=C.length?rk.map(k=>{const T=C.filter(x=>x.res===k),c=T.length;return`<div style="display:grid;grid-template-columns:100px 1fr 170px;gap:8px;align-items:center;font-size:13px;margin:4px 0"><span>${RS[k]}</span><span style="background:rgba(255,255,255,.05);border-radius:4px;height:10px"><span class="bar" style="display:block;width:${c/N*100}%;height:10px;background:${col[k]}"></span></span><span style="text-align:right">${c} · ${pct(c/N,0)} · ${us(T.reduce((s,x)=>s+x.pnl,0))}</span></div>`}).join(''):'<div class="empty">—</div>';
+  {const A=C.filter(x=>x.au),c=k=>A.filter(x=>x.au.k===k).length,V=C.filter(x=>x.reV&&x.reV.R!=null),RE=C.filter(x=>x.re);
+   if(A.length||RE.length||V.length)$('resDist').insertAdjacentHTML('beforeend',`<div style="font-size:12.5px;margin-top:8px;line-height:1.6">🔬 <b>SL-ийн дараа</b> (${A.length}): 🎯 TP хүрсэн ${c('hunt')} · 🔁 эсрэг ${c('rev')} · 〰️ хажуу ${c('chop')}${RE.length?`<br>🔁 Дахин оролт: ${RE.length} · ${us(RE.reduce((s,x)=>s+x.pnl,0))}`:''}${V.length?`<br>👻 Дахин оролт (тооцоо): ${V.length} · ${fR(V.reduce((s,x)=>s+x.reV.R,0))}`:''}</div>`)}
   const S=stats(C);
   $('tpFunnel').innerHTML=C.length?[['TP1',S.tp1],['TP2',S.tp2],['TP3',S.tp3]].map(([a,v])=>`<div style="display:grid;grid-template-columns:110px 1fr 60px;gap:8px;align-items:center;font-size:13px;margin:4px 0"><span>${a} хүрсэн</span><span style="background:rgba(255,255,255,.05);border-radius:4px;height:10px"><span class="bar" style="display:block;width:${v*100}%;height:10px;background:linear-gradient(90deg,#4cc9f0,#9b8cff)"></span></span><span style="text-align:right">${pct(v,0)}</span></div>`).join(''):'<div class="empty">—</div>';
   // цаг
@@ -565,6 +567,10 @@ function lcSide(){const b=$('lcSide');if(!b)return;if(!P){b.innerHTML='<div clas
   else{say.push({tp:'🏆 Бүх TP (TP1→TP2→TP3) биелсэн — төлөвлөгөө бүрэн гүйцсэн.',tr:'🔒 TP1, TP2 авсны дараа үнэ буцаж, TP1 дээрх хамгаалсан SL-ээр хаагдсан.',be:'↩️ TP1 авсны дараа үнэ entry рүү буцаж, BE-ээр хаагдсан.',sl:'⛔ TP1-д хүрэлгүй SL (Ш0)-д хүрсэн.',to:`⌛ ${P.cfg?.maxBars||400} лааны дотор шийдэгдээгүй тул зах зээлийн үнээр хаасан.`}[T.res]||T.res);
     if(ex&&T.res==='sl'&&ex.mfe>=.5*Math.abs(T.tp1-T.en)/d&&ex.mfe<Math.abs(T.tp1-T.en)/d)say.push(`Нэг хэсэгтээ ${fR(ex.mfe)} хүртэл ашигт гарч байсан — TP1 (${fR(Math.abs(T.tp1-T.en)/d)})-ийн ойролцоо очоод буцсан.`);
     if(ex&&T.res==='tp'&&ex.mae>.6)say.push(`TP3-д хүрэхээсээ өмнө SL-ийн ${Math.round(ex.mae*100)}% хүртэл эсрэг явсан — гүн татралттай байсан.`);
+    if(T.re)say.push('🔁 SL-ийн дараа үнэ 1-ийн цэгт буцаж ирэхэд хийсэн дахин оролт (TP = анхны түвшин).');
+    if(T.au){const A=T.au;say.push({hunt:`🔬 SL-ийн дараа ${A.at} лаанд үнэ буцаж TP1${A.t3!=null?', TP3 хүртэл':''} хүрсэн — stop hunt (SL-ээс ${A.ad}R доош орж эргэсэн).`,rev:`🔬 SL-ийн дараа үнэ эсрэг чиглэлд 1R+ үргэлжилсэн — чиглэл буруу байсан.`,chop:'🔬 SL-ийн дараа хажуу тийш — тодорхой чиглэлгүй.'}[A.k]||'')}
+    else if(T.auW)say.push('🔬 SL-ийн дараах хөдөлгөөнийг ажиглаж байна…');
+    if(T.reV&&T.reV.R!=null)say.push(`👻 1-ийн цэгт дахин орсон бол: ${RSs[T.reV.res]||T.reV.res} ${fR(T.reV.R)}.`);
     say.push(`Хугацаа ${dur(T.tx-T.t)} · ${session(T.t)} сешн · ${ubWd(T.t)} гараг.`)}
   if(ex)say.push(`MFE ${fR(ex.mfe)} (хамгийн их ашигт тал) · MAE −${Math.max(0,ex.mae).toFixed(2)}R (хамгийн их эсрэг тал)${open?' — одоог хүртэл':''}.`);
   else if(T.tf===LC.tf)say.push('<span class="mute">MFE/MAE: энэ арилжааны лаа ачаалагдаагүй байна.</span>');

@@ -64,6 +64,9 @@ jobs:
           PAPER_MODE: ${{ vars.PAPER_MODE }}
           PAPER_COST: ${{ vars.PAPER_COST }}
           PAPER_TFS: ${{ vars.PAPER_TFS }}
+          PAPER_REENTRY: ${{ vars.PAPER_REENTRY }}
+          PAPER_RE_BARS: ${{ vars.PAPER_RE_BARS }}
+          PAPER_LEARN: ${{ vars.PAPER_LEARN }}
       - name: Paper данс хадгалах (commit → paper-data)
         if: always()
         run: |
