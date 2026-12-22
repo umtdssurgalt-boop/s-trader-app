@@ -13,6 +13,7 @@ const C = loadCore();
 const SH = require('./lib/shift');
 const PAPER = require('./lib/paper');
 const HT = require('./lib/htf');
+const MT5 = require('./lib/mt5');
 const FT = require('./lib/filter');
 
 const ENV = process.env;
@@ -67,6 +68,7 @@ const SE = {
   o: { seUsd: numEnv('BOT_SE_USD', 90), seSl: numEnv('BOT_SE_SL', 30), seM: numEnv('BOT_SE_M', 0), seRR: numEnv('BOT_SE_RR', 0.5), seBe: numEnv('BOT_SE_BE', -33.33), seHold: !/^(0|false|off|no)$/i.test(ENV.BOT_SE_HOLD || '') }   // BE: ашиг ≈ $30 (TP $90-ийн ⅓) хүрэхэд
 };
 const SECFG = PAPER.seCfg(PCFG, ENV, SE.o);
+const MCFG = MT5.cfgFrom(ENV);                                   // MT5 EA-д зориулсан signals.csv (MT5_FILE заасан үед)
 PCFG.se = false;   // OT данс ⚡ entry нээхгүй (хуучин нээлттэйг нь дуустал удирдана)
 const RUN_TFS = SE.on && !TFS.includes(SE.tf) ? [...TFS, SE.tf] : TFS;
 // Entry шүүлтүүр: богино шилжүүлэгч, 5 нөхцөл ≥ 75%, өдөр / олон цаг / scalp чиглэл — signal, paper хоёуланд (lib/filter.js)
@@ -259,6 +261,7 @@ async function once(S, first) {
   const P = PCFG.on ? PAPER.load(PAPER_FILE, PCFG) : null, pmsg = [];
   const PS = PCFG.on && (SECFG.se || fs.existsSync(PAPER_SE_FILE)) ? PAPER.load(PAPER_SE_FILE, SECFG) : null;
   let lastPx = null;
+  const mRows = []; let mOk = 0, mPx = null;
   NEWS = await loadNews(S).catch(() => []);
   for (const A of [P, PS]) if (A && A._reset) pmsg.push(A._reset);
   const mf = syncMt5(S, [...new Set([...RUN_TFS, ...APP_TFS, ...(FCFG.on ? FT.VTFS : [])])]);
@@ -280,6 +283,11 @@ async function once(S, first) {
     if (hold) log(`⚠️ ${pk} татаж чадсангүй — paper энэ удаа алгасав`);
     if ((main || seP) && P && !hold && !P._sw) { P._sw = 1; for (const A of [P, PS]) if (A) pmsg.push(...PAPER.switchSource(A, SOURCES[SRC_OK].nm, Date.now())) }
     if (main && P && !hold) try { pmsg.push(...PAPER.step(C, P, PCFG, d, tf, Date.now(), { news: NEWS, flt })); lastPx = d[d.length - 1].c } catch (e) { log('paper алдаа:', tf, e.message) }
+    // MT5-ийн дохио: paper энэ хүрээг шинэчилсний дараа (хаагдсан, алгассан setup орохгүй)
+    if (P && !hold && MCFG.on && MCFG.file) {
+      const e = d[d.length - 1], t = e.t + C.TFMS[tf]; if (!mPx || t > mPx.t) mPx = { c: e.c, t };
+      try { if (main) mRows.push(...MT5.setups(C, P, PCFG, MCFG, d, tf, Date.now(), { news: NEWS, flt })); mOk++ } catch (x) { log('MT5 дохио алдаа:', tf, x.message) }
+    }
     let seN = {};
     if (P && !hold && tf === SE.tf) try {   // дохио унтарсан ч нээлттэй ⚡ арилжааг дуустал нь удирдана
       pmsg.push(...PAPER.stepSe(C, P, PCFG, d, tf, Date.now()).msgs);
@@ -323,6 +331,11 @@ async function once(S, first) {
   }
   if (TDC || MT5C) for (const tf of APP_TFS) if (!BARS[tf]) try { BARS[tf] = (await klines(tf, 500)).map(b => [b.t, b.o, b.h, b.l, b.c]) } catch (e) { }
   saveBars();
+  // Нэг ч хүрээ амжилтгүй бол бичихгүй — хуучин файл хугацаагаараа хүчингүй болж EA limit-ээ цуцална. Унтраасан үед ч KILL дамжина
+  if (MCFG.file && (mOk || !MCFG.on || MCFG.kill)) try {
+    const rows = MCFG.on ? [...mRows, ...(mOk ? MT5.starts(C, PS, MCFG, Date.now()) : [])] : [];
+    MT5.write(MCFG, rows, { now: Date.now(), src: SOURCES[SRC_OK] ? SOURCES[SRC_OK].nm : '', px: mPx }); log(`MT5 дохио: ${rows.length}${MCFG.kill ? ' · KILL' : ''}`);
+  } catch (e) { log('signals.csv:', e.message) }
   if (P) {
     const now = Date.now(); delete P._sw;
     for (const A of [P, PS]) if (A) {

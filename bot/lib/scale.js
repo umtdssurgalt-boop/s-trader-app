@@ -157,10 +157,10 @@ function twoLot(p, s0, tp2, tp3, n, ru) {
 function simTwo(f, T, o) {
   const n = f.length, di = f.findIndex(b => b.t === T.dT);
   if (di < 0) return null;
-  const vi = Math.max(di + 1, T.vT ? f.findIndex(b => b.t >= T.vT) : di + 1);
+  const v0 = T.vT ? f.findIndex(b => b.t >= T.vT) : di + 1, vi = v0 < 0 ? n : Math.max(di + 1, v0);   // vT ирээдүйд = setup дөнгөж харагдсан, оролт хараахан боломжгүй
   const { a: A, c: Cp, dp: Dp, t1, s0, z, ru, ms, hms } = T, on = z != null ? ['f3', 'f2'] : ['f3'];
   const out = [], legs = [];
-  let E = Infinity, tp, tp1, tp2, hit = 0, f0 = null, dl = null, dead = false, done = false;
+  let E = Infinity, tp, tp1, tp2, hit = 0, f0 = null, dl = null, dead = false, done = false, off = false;
   const th = () => { tp = Math.min(E, t1) + (t1 - A); tp1 = t1 + (tp - t1) / 3; tp2 = t1 + 2 * (tp - t1) / 3 };
   const open = () => legs.filter(x => !x.x);
   const avg = () => { const q = legs.reduce((s, x) => s + x.lot, 0); return q ? legs.reduce((s, x) => s + x.lot * x.p, 0) / q : null };
@@ -186,7 +186,7 @@ function simTwo(f, T, o) {
     const b = f[j];
     if (dl != null && b.t >= dl) { flat('ht', b.o, b.t); break }    // том цагийн сүүлийн лаа дутуу (завсар) → дараагийн нээлтээр
     if (f0 != null && j > f0 + o.maxBars) { flat('to', b.o, b.t); break }
-    if (!legs.length && (b.h > Dp || b.c < Cp || b.l < s0)) break;   // missed / setup хүчингүй
+    if (!legs.length && (b.h > Dp || b.c < Cp || b.l < s0)) { off = true; break }   // missed / setup хүчингүй
     if (!legs.length && b.l < E) { E = b.l; th() }                    // түвшин эхний оролт хүртэл л шинэчлэгдэнэ
     if (!hit && !dead && j >= vi) {
       const lim = [];
@@ -221,7 +221,7 @@ function simTwo(f, T, o) {
     if (!open().length && (hit || dead)) { end(b.t, out.filter(e => e.k.startsWith('x:')).pop().p); break }
     if (dl != null && b.t + ms >= dl) { flat('ht', b.c, b.t); break }
   }
-  return { ev: out, legs, done, ...lv() };
+  return { ev: out, legs, done, off, hit, dead, ...lv() };
 }
 
 module.exports = { LEGS, LEG_TP, legTpOf, beOf, planOf, simScale, simTwo, twoLot };

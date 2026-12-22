@@ -435,26 +435,35 @@ function gate(P, cfg, tf, s, tT, opt, skip) {
   if (P.open.filter(x => !x.se).length >= cfg.maxOpen) { skip(`⏸ Paper: ${TFL[tf]} OT ${s > 0 ? 'BUY' : 'SELL'} entry алгаслаа — нэг дор ${cfg.maxOpen} арилжаа нээлттэй байна.`); return false }
   return true;
 }
+// Look-ahead-гүй: setup анх харагдсан лаа (түүнээс өмнөх лаан дээр оролт тооцохгүй). to хүртэл олдоогүй бол to + 1
+function firstSeen(C, f, R, AT, to, W = 300) {
+  for (let j = R.D.i + 1; j <= to; j++) {
+    if (j - W < 0) return j;
+    const Q = C.otCore(f.slice(j - W, j), AT[j - 1]);
+    if (Q && !Q.inv && !Q.missed && Q.C.i + j - W === R.C.i && Q.D.i + j - W === R.D.i) return j;
+  }
+  return to + 1;
+}
+// Setup-ын арилжааны төлөвлөгөө (paper болон MT5-ийн дохио нэг ижил)
+const otId = (d, R, tf, s) => `${tf}|${s}|${d[R.C.i].t}|${d[R.D.i].t}`;
+function setupOf(C, P, cfg, d, tf, s, f, R, AT, vT) {
+  const plan = SC.planOf(C, f, R, AT[d.length - 1]);
+  const T = { id: otId(d, R, tf, s), tf, dir: s, sc: 1, lg: cfg.legs, mdl: R.mdl, dT: d[R.D.i].t, vT, ...plan, bal0: P.bal, riskPct: cfg.risk, profit: cfg.profit,
+    sl0: r2(s * plan.s0), sl: r2(s * plan.s0), legs: [], lot: 0, risk$: 0, rem: 1, pnl: 0, ev: [] };
+  if (P.cfg.entry === 'two') Object.assign(T, { lg: plan.z != null ? ['f3', 'f2'] : ['f3'], ms: C.TFMS[tf], hms: cfg.htfExit.includes(tf) ? HT.htfMs(C, tf) : 0,
+    ru: { profit: cfg.profit, loss: Math.min(cfg.loss, P.bal * cfg.risk / 100), part: cfg.part2 / 100, beOff: cfg.twoBe, cost: cfg.cost } });
+  return T;
+}
 function openScale(C, P, cfg, d, tf, now, opt, AT, manage) {
   const msgs = [], ms = C.TFMS[tf], n = d.length, W = 300, win = Math.max(3 * ms, 40 * 6e4);
   for (const s of [1, -1]) {
     const f = s > 0 ? d : C.negD(d), R = C.otCore(f, AT[n - 1]);
     if (!R || R.inv || R.missed || R.ei == null) continue;
-    const id = `${tf}|${s}|${d[R.C.i].t}|${d[R.D.i].t}`;
+    const id = otId(d, R, tf, s);
     if (P.open.some(x => x.id === id) || P.closed.some(x => x.id === id) || (P.skip || {})[id]) continue;
-    // Look-ahead-гүй: setup анх харагдсан лаа (түүнээс өмнөх лаан дээр оролт тооцохгүй)
-    let vi = n;
-    for (let j = R.D.i + 1; j < n; j++) {
-      if (j - W < 0) { vi = j; break }
-      const Q = C.otCore(f.slice(j - W, j), AT[j - 1]);
-      if (Q && !Q.inv && !Q.missed && Q.C.i + j - W === R.C.i && Q.D.i + j - W === R.D.i) { vi = j; break }
-    }
+    const vi = firstSeen(C, f, R, AT, n - 1);
     if (vi >= n) continue;
-    const plan = SC.planOf(C, f, R, AT[n - 1]);
-    const T = { id, tf, dir: s, sc: 1, lg: cfg.legs, mdl: R.mdl, dT: d[R.D.i].t, vT: d[vi].t, ...plan, bal0: P.bal, riskPct: cfg.risk, profit: cfg.profit,
-      sl0: r2(s * plan.s0), sl: r2(s * plan.s0), legs: [], lot: 0, risk$: 0, rem: 1, pnl: 0, ev: [] };
-    if (P.cfg.entry === 'two') Object.assign(T, { lg: plan.z != null ? ['f3', 'f2'] : ['f3'], ms, hms: cfg.htfExit.includes(tf) ? HT.htfMs(C, tf) : 0,
-      ru: { profit: cfg.profit, loss: Math.min(cfg.loss, P.bal * cfg.risk / 100), part: cfg.part2 / 100, beOff: cfg.twoBe, cost: cfg.cost } });
+    const T = setupOf(C, P, cfg, d, tf, s, f, R, AT, d[vi].t);
     const r = T.ru ? SC.simTwo(f, T, P.cfg) : SC.simScale(f, T, { ...P.cfg, risk: cfg.risk, profit: cfg.profit });
     if (!r || !r.legs.length) continue;                          // оролт хараахан бөглөгдөөгүй
     const tF = r.legs[0].t;
@@ -637,4 +646,4 @@ function switchSource(P, name, now) {
   return msgs;
 }
 
-module.exports = { switchSource, srcKey, byTf, tfLines, cfgFrom, seCfg, load, save, step, stepSe, simulate, dailySummary, stats, maxDD, prune, dayOf, nyClosed };
+module.exports = { firstSeen, setupOf, otId, otQ, day, switchSource, srcKey, byTf, tfLines, cfgFrom, seCfg, load, save, step, stepSe, simulate, dailySummary, stats, maxDD, prune, dayOf, nyClosed };
