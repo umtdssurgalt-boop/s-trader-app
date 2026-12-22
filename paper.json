@@ -2160,7 +2160,13 @@
   "loss": 50,
   "part2": 70,
   "twoBe": 1,
-  "htfExit": true,
+  "htfExit": [
+   "1m",
+   "5m",
+   "15m",
+   "1h",
+   "4h"
+  ],
   "legs": "f1,f2,f3",
   "legTp": {
    "f1": "tp2",
