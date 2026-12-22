@@ -136,4 +136,92 @@ function simScale(f, T, o) {
   return { ev: out, legs, done, ...lv() };
 }
 
-module.exports = { LEGS, LEG_TP, legTpOf, beOf, planOf, simScale };
+// ---------- Үндсэн 2 оролт (PAPER_ENTRY=two, хэрэглэгч 2026-12-21) ----------
+//   f3 · 1-ийн цэг (limit) + f2 · Entry Zone-ийн гол (limit). Zone байхгүй бол 1-ийн цэг ганцаараа бүх ашиг/эрсдэлийг хариуцна.
+//   • TP1/TP2/TP3 эхний оролт бөглөгдөх үед тогтоно — 2 оролт нэг ижил түвшинтэй
+//   • Lot: оролт бүр TP2 дээр ашгийн part (70%), TP3 дээр үлдсэнийг олохоор; SL-д алдагдал (шимтгэлтэй) нийт ≤ maxLoss
+//   • TP1 → бөглөгдөөгүй оролт цуцлагдаж, нээлттэй бүх оролтын SL → entry + beOff ($1). TP2 → хэсэгчлэн хаана. TP3 → үлдсэн
+//   • Том цагийн лаа (dl) хаагдахад нээлттэй бүгдийг хаана, хүлээж буй оролтыг цуцална
+// T.ru: {profit, loss, part, beOff, cost}, T.ms = хүрээний ms, T.hms = том цагийн ms (0 = хязгааргүй)
+const lotFloor = x => Math.floor(x * 100 + 1e-9) / 100;
+function twoLot(p, s0, tp2, tp3, n, ru) {
+  const per = ru.profit / n, cap = ru.loss / n, a = ru.part, c = ru.cost || 0;
+  const want = per * a / ((tp2 - p) * 100) + per * (1 - a) / ((tp3 - p) * 100), q = per * a / ((tp2 - p) * 100) / want;
+  const mx = lotFloor(cap / ((p - s0 + c) * 100));
+  let lot = Math.max(0.01, r2(want)), capped = false;
+  if (lot > mx) { lot = mx; capped = true }
+  if (lot < 0.01) return null;                                    // 0.01 lot ч алдагдлын хязгаараас хэтэрнэ → энэ оролтыг хийхгүй
+  const cut = lot < 0.02 ? lot : Math.min(r2(lot - 0.01), Math.max(0.01, r2(lot * q)));   // 0.01 lot хуваагдахгүй → TP2 дээр бүтнээрээ
+  return { lot, cut, capped };
+}
+function simTwo(f, T, o) {
+  const n = f.length, di = f.findIndex(b => b.t === T.dT);
+  if (di < 0) return null;
+  const vi = Math.max(di + 1, T.vT ? f.findIndex(b => b.t >= T.vT) : di + 1);
+  const { a: A, c: Cp, dp: Dp, t1, s0, z, ru, ms, hms } = T, on = z != null ? ['f3', 'f2'] : ['f3'];
+  const out = [], legs = [];
+  let E = Infinity, tp, tp1, tp2, hit = 0, f0 = null, dl = null, dead = false, done = false;
+  const th = () => { tp = Math.min(E, t1) + (t1 - A); tp1 = t1 + (tp - t1) / 3; tp2 = t1 + 2 * (tp - t1) / 3 };
+  const open = () => legs.filter(x => !x.x);
+  const avg = () => { const q = legs.reduce((s, x) => s + x.lot, 0); return q ? legs.reduce((s, x) => s + x.lot * x.p, 0) / q : null };
+  const stop = () => { const L = open(); return L.length ? Math.min(...L.map(x => x.stop)) : s0 };
+  const lv = () => ({ tp, tp1, tp2, dl, stop: stop(), avg: avg(), lg: legs.map(x => ({ k: x.k, tp: tp, stop: x.stop, be: x.be, x: x.x || null })) });
+  const fill = (k, p, j) => {
+    if (legs.some(x => x.k === k) || !(p < tp1) || !(p > s0)) return;
+    if (hms && Math.floor((f[j].t + ms) / hms) > Math.floor(f[j].t / hms)) return;   // том цагийн сүүлийн лаан дээр орохгүй (тэр дороо хаагдана)
+    const q = twoLot(p, s0, tp2, tp, on.length, ru); if (!q) return;
+    legs.push({ k, p, ...q, left: q.lot, stop: s0, be: false, j });
+    if (f0 == null) { f0 = j; if (hms) dl = Math.floor(f[j].t / hms) * hms + hms }
+    out.push({ k, t: f[j].t, p, lot: q.lot, cut: q.cut, cap: q.capped, ...lv() });
+  };
+  const close = (L, why, p, t) => { L.x = why; out.push({ k: 'x:' + L.k, leg: L.k, why, t, p, e: L.p, lot: L.left, ...lv() }); L.left = 0 };
+  const end = (t, p) => {
+    const W = legs.map(x => x.x), all = w => W.every(x => x === w);
+    const res = W.includes('to') ? 'to' : W.includes('ht') ? 'ht' : all('tp') ? 'tp' : all('sl') ? 'sl' : hit >= 2 ? 'pt' : all('be') ? 'be' : 'mx';
+    out.push({ k: res, t, p, ...lv() }); done = true;
+  };
+  const flat = (why, p, t) => { open().forEach(L => close(L, why, p, t)); end(t, p) };
+  th();
+  for (let j = di + 1; j < n; j++) {
+    const b = f[j];
+    if (dl != null && b.t >= dl) { flat('ht', b.o, b.t); break }    // том цагийн сүүлийн лаа дутуу (завсар) → дараагийн нээлтээр
+    if (f0 != null && j > f0 + o.maxBars) { flat('to', b.o, b.t); break }
+    if (!legs.length && (b.h > Dp || b.c < Cp || b.l < s0)) break;   // missed / setup хүчингүй
+    if (!legs.length && b.l < E) { E = b.l; th() }                    // түвшин эхний оролт хүртэл л шинэчлэгдэнэ
+    if (!hit && !dead && j >= vi) {
+      const lim = [];
+      if (z != null && b.l <= z) lim.push(['f2', Math.min(z, b.o)]);
+      if (b.l <= t1) lim.push(['f3', Math.min(t1, b.o)]);
+      lim.sort((x, y) => y[1] - x[1]).forEach(([k, p]) => fill(k, p, j));
+    }
+    if (!legs.length) continue;
+    if (b.l <= s0) dead = true;
+    for (const L of open()) if (b.l <= L.stop) close(L, L.be ? 'be' : 'sl', L.stop, b.t);
+    const act = legs.every(x => x.j < j);                             // оролт бөглөгдсөн лаан дээр TP тооцохгүй (дараалал тодорхойгүй)
+    if (act && open().length) {
+      const h0 = hit; if (!hit && b.h >= tp1) hit = 1;
+      if (hit === 1 && b.h >= tp2) {
+        hit = 2; out.push({ k: 'tp2', t: b.t, p: tp2, ...lv() });
+        for (const L of open()) {
+          if (L.cut >= L.left) { close(L, 'tp', tp2, b.t); continue }
+          L.left = r2(L.left - L.cut); out.push({ k: 'p:' + L.k, leg: L.k, t: b.t, p: tp2, e: L.p, lot: L.cut, ...lv() });
+        }
+      }
+      if (hit === 2 && b.h >= tp) for (const L of open()) close(L, 'tp', tp, b.t);
+      // TP1 хүрсэн → SL entry + $1. Үнэ тэр түвшнээс дээш хаагдаагүй бол entry + шимтгэл, тэр ч болохгүй бол зах зээлийн үнээр хаана.
+      if (hit) for (const L of open()) {
+        if (L.be) continue;
+        const s1 = [ru.beOff, ru.cost || 0].map(x => L.p + x).find(x => b.c > x);
+        L.be = true;
+        if (s1 == null) close(L, 'be', b.c, b.t);
+        else { L.stop = s1; out.push({ k: 'b:' + L.k, leg: L.k, tp1: 1, t: b.t, p: s1, ...lv() }) }
+      }
+      if (hit && !h0) out.push({ k: 'tp1', t: b.t, p: tp1, be: 1, ...lv() });
+    }
+    if (!open().length && (hit || dead)) { end(b.t, out.filter(e => e.k.startsWith('x:')).pop().p); break }
+    if (dl != null && b.t + ms >= dl) { flat('ht', b.c, b.t); break }
+  }
+  return { ev: out, legs, done, ...lv() };
+}
+
+module.exports = { LEGS, LEG_TP, legTpOf, beOf, planOf, simScale, simTwo, twoLot };
