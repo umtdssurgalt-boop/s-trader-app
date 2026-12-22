@@ -26,6 +26,15 @@ function legsOf(v) {
   const o = [...new Set(String(v || '').toLowerCase().split(',').map(x => A[x.trim()]).filter(Boolean))].sort();
   return o.length ? o : ['f1', 'f2', 'f3'];
 }
+// Том цагийн лаа хаагдахад дуусгах хүрээнүүд: хоосон = анхдагч (30м-ээс бусад — хэрэглэгч 2026-12-22), on = бүгд, off = аль нь ч биш, эсвэл "15m,1h"
+const HTF_ALL = ['1m', '5m', '15m', '30m', '1h', '4h'];
+function htfExitOf(v) {
+  const x = String(v || '').trim().toLowerCase();
+  if (!x) return HTF_ALL.filter(k => k !== '30m');
+  if (/^(0|off|false|no)$/.test(x)) return [];
+  if (/^(1|on|true|yes|all)$/.test(x)) return [...HTF_ALL];
+  return x.split(',').map(s => s.trim()).filter(k => HTF_ALL.includes(k));
+}
 function cfgFrom(env) {
   return {
     on: !/^(0|off|false|no)$/i.test(env.PAPER_ENABLED || ''),
@@ -42,7 +51,7 @@ function cfgFrom(env) {
     loss: +env.PAPER_MAX_LOSS_USD || 50,
     part2: Math.min(100, Math.max(1, +env.PAPER_TP2_PCT || 70)),
     twoBe: env.PAPER_BE_OFF != null && env.PAPER_BE_OFF !== '' ? +env.PAPER_BE_OFF : 1,
-    htfExit: !/^(0|off|false|no)$/i.test(env.PAPER_HTF_EXIT || ''),
+    htfExit: htfExitOf(env.PAPER_HTF_EXIT),       // аль хүрээнд том цагийн лаанд дуусгах
     // scale горимын аль оролтыг ашиглах: f1 = эргэлт (pullback эргэхэд), f2 = Entry Zone, f3 = 1-ийн цэг. Хоосон = бүгд
     legs: legsOf(env.PAPER_LEGS),
     // scale: оролт бүрийн TP (анхдагч Zone → TP3, Эргэлт → TP2, 1-ийн цэг → TP2), жишээ PAPER_LEG_TP=f1:tp2,f2:tp3,f3:tp2
@@ -439,7 +448,7 @@ function openScale(C, P, cfg, d, tf, now, opt, AT, manage) {
     const plan = SC.planOf(C, f, R, AT[n - 1]);
     const T = { id, tf, dir: s, sc: 1, lg: cfg.legs, mdl: R.mdl, dT: d[R.D.i].t, vT: d[vi].t, ...plan, bal0: P.bal, riskPct: cfg.risk, profit: cfg.profit,
       sl0: r2(s * plan.s0), sl: r2(s * plan.s0), legs: [], lot: 0, risk$: 0, rem: 1, pnl: 0, ev: [] };
-    if (P.cfg.entry === 'two') Object.assign(T, { lg: plan.z != null ? ['f3', 'f2'] : ['f3'], ms, hms: cfg.htfExit ? HT.htfMs(C, tf) : 0,
+    if (P.cfg.entry === 'two') Object.assign(T, { lg: plan.z != null ? ['f3', 'f2'] : ['f3'], ms, hms: cfg.htfExit.includes(tf) ? HT.htfMs(C, tf) : 0,
       ru: { profit: cfg.profit, loss: Math.min(cfg.loss, P.bal * cfg.risk / 100), part: cfg.part2 / 100, beOff: cfg.twoBe, cost: cfg.cost } });
     const r = T.ru ? SC.simTwo(f, T, P.cfg) : SC.simScale(f, T, { ...P.cfg, risk: cfg.risk, profit: cfg.profit });
     if (!r || !r.legs.length) continue;                          // оролт хараахан бөглөгдөөгүй
