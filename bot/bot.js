@@ -170,7 +170,7 @@ function analyse(d, tf) {
       if (S.s2i != null) {
         const T1 = F(S.T1), sl = F(S.sl), tp = F(S.tS), rr = Math.abs(tp - T1) / Math.abs(T1 - sl);
         ev.push({ type: 'signal', key: id + '|signal', q, t: tOf(S.s2i), text:
-          `📣 <b>OT арилжааны дохио — ${side}</b> ${arrow} · ${TFL[tf]}\nҮндсэн хөдөлгөөний ${s > 0 ? 'оргил' : 'ёроол'} (B ${f2(F(S.B.p))}) эвдэрлээ. Pullback-ийг хүлээ:\n` +
+          `📣 <b>OT Setup — арилжааны дохио · ${side}</b> ${arrow} · ${TFL[tf]}\nҮндсэн хөдөлгөөний ${s > 0 ? 'оргил' : 'ёроол'} (B ${f2(F(S.B.p))}) эвдэрлээ. Pullback-ийг хүлээ:\n` +
           `• ${side} limit (1): <b>${f2(T1)}</b> <i>(урьдчилсан)</i>\n• SL (Ш0): ${f2(sl)}\n• TP3 (Ү2): ${f2(tp)} · RR 1:${rr.toFixed(2)} · lot ≈ ${lotOf(T1, tp, sl).toFixed(2)}\n${HT.text(HT.info(C, d, tf, s, tOf(S.C.i), tOf(S.s2i), null), s)}` });
       }
     }
@@ -186,19 +186,19 @@ function analyse(d, tf) {
       htfLine(R);
     if (R.trig == null && !R.res) {
       ev.push({ type: 'setup', key: id + '|setup', q, t: tOf(R.D.i), fresh: true, text:
-        `📌 <b>OT ${side} limit бэлэн</b> ${arrow} · ${TFL[tf]} · "${R.mdl}" загвар\n${lv}\n${checks(f)}` });
+        `📌 <b>OT Setup ${side} limit бэлэн</b> ${arrow} · ${TFL[tf]} · "${R.mdl}" загвар\n${lv}\n${checks(f)}` });
       continue;
     }
     if (R.trig != null) ev.push({ type: 'entry', key: id + '|entry', id, lot, q, side, t: tOf(R.trig), text:
-      `🎯 <b>OT ${side} — entry идэвхжлээ</b> ${arrow} · ${TFL[tf]} · "${R.mdl}" загвар\n${lv}\n${checks(f)}` });
+      `🎯 <b>OT Setup ${side} — entry идэвхжлээ</b> ${arrow} · ${TFL[tf]} · "${R.mdl}" загвар\n${lv}\n${checks(f)}` });
     const res = (i, k, mk) => ev.push({ type: 'result', key: id + '|' + k, t: tOf(i), needs: id + '|entry', id, mk });
     const usd = (L, p) => `$${(L * Math.abs(p - en) * 100).toFixed(0)}`;
-    if (R.h1i != null) res(R.h1i, 'tp1', L => `✅ <b>TP1 хүрлээ</b> · OT ${side} ${TFL[tf]} · ${f2(tp1)} (+${usd(L, tp1)})\nЗөвлөмж: SL-ийг entry (${f2(en)}) рүү зөөж эрсдэлгүй болго.`);
-    if (R.h2i != null) res(R.h2i, 'tp2', L => `✅✅ <b>TP2 хүрлээ</b> · OT ${side} ${TFL[tf]} · ${f2(tp2)} (+${usd(L, tp2)})`);
-    if (R.res === 'tp') res(R.tpi, 'tp3', L => `🏆 <b>TP HIT — үндсэн хэмжээ гүйцлээ!</b> · OT ${side} ${TFL[tf]}\nTP3 ${f2(tp)} · ашиг ≈ <b>+${usd(L, tp)}</b> (lot ${L.toFixed(2)})`);
+    if (R.h1i != null) res(R.h1i, 'tp1', L => `✅ <b>TP1 хүрлээ</b> · OT Setup ${side} ${TFL[tf]} · ${f2(tp1)} (+${usd(L, tp1)})\nЗөвлөмж: SL-ийг entry (${f2(en)}) рүү зөөж эрсдэлгүй болго.`);
+    if (R.h2i != null) res(R.h2i, 'tp2', L => `✅✅ <b>TP2 хүрлээ</b> · OT Setup ${side} ${TFL[tf]} · ${f2(tp2)} (+${usd(L, tp2)})`);
+    if (R.res === 'tp') res(R.tpi, 'tp3', L => `🏆 <b>TP HIT — үндсэн хэмжээ гүйцлээ!</b> · OT Setup ${side} ${TFL[tf]}\nTP3 ${f2(tp)} · ашиг ≈ <b>+${usd(L, tp)}</b> (lot ${L.toFixed(2)})`);
     if (R.res === 'sl' || R.res === 'be') res(R.sli, 'sl', L => R.res === 'be'
-      ? `↩️ <b>Entry рүү буцлаа</b> · OT ${side} ${TFL[tf]} — TP1-ийн дараа SL-ийг entry-д зөөсөн бол алдагдалгүй.`
-      : `⛔ <b>Stop loss</b> · OT ${side} ${TFL[tf]} · SL ${f2(sl)} (−${usd(L, sl)})`);
+      ? `↩️ <b>Entry рүү буцлаа</b> · OT Setup ${side} ${TFL[tf]} — TP1-ийн дараа SL-ийг entry-д зөөсөн бол алдагдалгүй.`
+      : `⛔ <b>Stop loss</b> · OT Setup ${side} ${TFL[tf]} · SL ${f2(sl)} (−${usd(L, sl)})`);
     ev.forEach(e => { if (e.id === id && !e.lot) e.lot = lot });
   }
   return ev;
@@ -210,7 +210,7 @@ function seEvents(d, tf, now = Date.now()) {
     const side = E.s > 0 ? 'BUY' : 'SELL', arrow = E.s > 0 ? '🟢▲' : '🔴▼';
     const beTxt = E.beT == null ? 'BE унтраалттай' : `лаа entry-ээс $${E.beT.toFixed(2)} цааш (ашиг ≈ $${(E.beT * E.lot * 100).toFixed(0)}) хаагдвал SL → ${f2(E.beP)} (BE)`;
     return { type: 'seentry', key: id + '|entry', id, t, q: { ...q, tf, s: E.s, T: t + ms, start: 1 }, tr: { id, tf, s: E.s, side, t, e: E.e, sl: E.sl, tp: E.tp, ...(E.hold ? { rew: E.s * (E.tp - E.e) } : {}), lot: E.lot, beT: E.beT, beP: E.beP, stop: E.sl, be: 0 }, text:
-      `⚡ <b>Шилжүүлэгчийн эхэнд entry — ${side}</b> ${arrow} · ${TFL[tf]}\nШилжүүлэгч үндсэн хөдөлгөөнийг эвдлээ. Breakout лааны хаалтаар:\n` +
+      `⚡ <b>A+ Setup — ${side}</b> ${arrow} · ${TFL[tf]}\nШилжүүлэгч үндсэн хөдөлгөөнийг эвдлээ. Breakout лааны хаалтаар:\n` +
       `• Entry: <b>${f2(E.e)}</b>\n• SL (Ш0): ${f2(E.sl)}  <i>(−$${E.loss.toFixed(0)})</i>\n${E.hold ? `• Барих түвшин: <b>${f2(E.tp)}</b>  <i>(+$${E.usd})</i>. Үүнээс цааш 5м лаа эсрэг өнгөөр хаагдахад гарна, тогтсон TP байхгүй` : `• TP${E.m > 0 ? ' (шилж. төгсгөл)' : ''}: <b>${f2(E.tp)}</b>  <i>(+$${E.profit.toFixed(0)})</i>`}\n` +
       `• RR 1:${E.rr.toFixed(2)} · lot <b>${E.lot.toFixed(2)}</b> (SL ≤ $${E.slUsd})\n• ${beTxt}` };
   });
@@ -226,9 +226,9 @@ function seResolve(S, d, tf) {
     const pl = st === 'tp' ? T.lot * Math.abs(q.px - T.e) * 100 : st === 'be' ? T.lot * 0.3 * 100 : -T.lot * Math.abs(T.e - T.sl) * 100;
     const rec = { t: T.t, xt, tf, side: T.side, e: T.e, sl: T.sl, tp: T.tp, lot: T.lot, st, pl: Math.round(pl * 100) / 100 };
     (S.seLog = S.seLog || []).push(rec); if (S.seLog.length > 500) S.seLog.shift();
-    out.push((st === 'tp' ? `✅ <b>⚡ Шилжүүлэгч entry — ${T.rew != null ? '5м лаа эргэхэд ашигтай гарлаа' : 'TP хүрлээ'}</b> · ${T.side} ${TFL[tf]}\n${f2(T.e)} → ${f2(q.px)} · <b>+$${pl.toFixed(0)}</b>`
-      : st === 'be' ? `⚪ <b>⚡ Шилжүүлэгч entry — BE-д хаагдлаа</b> · ${T.side} ${TFL[tf]}\n${f2(T.e)} → ${f2(T.beP)} · ≈ +$${pl.toFixed(0)}`
-      : `❌ <b>⚡ Шилжүүлэгч entry — SL цохилоо</b> · ${T.side} ${TFL[tf]}\n${f2(T.e)} → ${f2(T.sl)} · <b>−$${(-pl).toFixed(0)}</b>`) + '\n' + seTally(S));
+    out.push((st === 'tp' ? `✅ <b>⚡ A+ Setup — ${T.rew != null ? '5м лаа эргэхэд ашигтай гарлаа' : 'TP хүрлээ'}</b> · ${T.side} ${TFL[tf]}\n${f2(T.e)} → ${f2(q.px)} · <b>+$${pl.toFixed(0)}</b>`
+      : st === 'be' ? `⚪ <b>⚡ A+ Setup — BE-д хаагдлаа</b> · ${T.side} ${TFL[tf]}\n${f2(T.e)} → ${f2(T.beP)} · ≈ +$${pl.toFixed(0)}`
+      : `❌ <b>⚡ A+ Setup — SL цохилоо</b> · ${T.side} ${TFL[tf]}\n${f2(T.e)} → ${f2(T.sl)} · <b>−$${(-pl).toFixed(0)}</b>`) + '\n' + seTally(S));
     return false;
   });
   return out;
@@ -236,7 +236,7 @@ function seResolve(S, d, tf) {
 // Бүртгэлийн нийт дүн (state.seLog) — үр дүнгийн мессеж бүрт хавсарна
 function seTally(S) {
   const L = S.seLog || [], c = k => L.filter(r => r.st === k).length, P = L.reduce((a, r) => a + r.pl, 0);
-  return L.length ? `📒 1м шилж. entry бүртгэл: ${L.length} арилжаа · TP ${c('tp')} · BE ${c('be')} · SL ${c('sl')} · win ${(c('tp') / L.length * 100).toFixed(0)}% · нийт <b>${P >= 0 ? '+' : '−'}$${Math.abs(P).toFixed(0)}</b>` : '';
+  return L.length ? `📒 A+ Setup бүртгэл (1м): ${L.length} арилжаа · TP ${c('tp')} · BE ${c('be')} · SL ${c('sl')} · win ${(c('tp') / L.length * 100).toFixed(0)}% · нийт <b>${P >= 0 ? '+' : '−'}$${Math.abs(P).toFixed(0)}</b>` : '';
 }
 
 async function btLine(d, tf) {
@@ -308,7 +308,7 @@ async function once(S, first) {
         if (!F.ok) {
           // Limit-ийг өмнө нь илгээсэн ч entry-ийн үед нөхцөл алдагдсан бол нэг удаа анхааруулна (paper нээсэн бол тэр өөрөө мэдэгдэнэ)
           if (e.type === 'entry' && !F.wait && S.sent[e.id + '|setup'] && !S.sent[e.id + '|cancel'] && !(P && [...P.open, ...P.closed].some(x => x.id === e.id)))
-            try { await send(`🚫 <b>OT ${e.side} limit-ийг цуцал</b> · ${TFL[tf]}\nҮнэ 1-ийн цэгт хүрсэн ч шүүлтүүр хангахаа больсон: ${esc(F.why.join(' · '))}.`); S.sent[e.id + '|cancel'] = now; sent++ } catch (er) { log('Telegram алдаа:', er.message) }
+            try { await send(`🚫 <b>OT Setup ${e.side} limit-ийг цуцал</b> · ${TFL[tf]}\nҮнэ 1-ийн цэгт хүрсэн ч шүүлтүүр хангахаа больсон: ${esc(F.why.join(' · '))}.`); S.sent[e.id + '|cancel'] = now; sent++ } catch (er) { log('Telegram алдаа:', er.message) }
           log('⏭', e.key, F.why.join(' · ')); continue;
         }
         e.text += '\n' + FT.text(F);
