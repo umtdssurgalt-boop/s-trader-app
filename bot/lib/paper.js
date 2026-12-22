@@ -14,6 +14,7 @@ const SC = require('./scale');
 const AU = require('./autopsy');
 const HT = require('./htf');
 const SH = require('./shift');
+const FL = require('./filter');
 
 const UBTZ = 'Asia/Ulaanbaatar', NYTZ = 'America/New_York';
 const TFL = { '1m': '1м', '5m': '5м', '15m': '15м', '30m': '30м', '1h': '1ц', '4h': '4ц' };
@@ -54,7 +55,7 @@ function cfgFrom(env) {
     mode: ['part', 'be', 'full'].includes(env.PAPER_MODE) ? env.PAPER_MODE : 'part',
     cost: env.PAPER_COST != null && env.PAPER_COST !== '' ? +env.PAPER_COST : 0.3, // spread+шимтгэл ($ үнэ)
     maxBars: +env.PAPER_MAX_BARS || 400,        // ийм олон лааны дараа хаагдаагүй бол зах зээлийн үнээр хаана
-    tfs: (env.PAPER_TFS || '').split(',').map(s => s.trim()).filter(Boolean), // хоосон = ботын бүх хүрээ
+    tfs: ((env.PAPER_TFS || '').trim() || '1m,5m,15m').split(',').map(s => s.trim()).filter(Boolean), // шинэ арилжаа нээх хүрээ (хэрэглэгч 2026-12-22: зөвхөн 1м, 5м, 15м)
     weekend: !/^(1|on|true|yes)$/i.test(env.PAPER_WEEKEND || ''),            // true = амралтын өдөр нээхгүй
     // SL-ийн дараа 1-ийн цэгт буцаж ирэхэд дахин орох: off (анхдагч — хэрэглэгч 2026-12-21: SL цохисон арилжааны араас орохгүй),
     // on = paper дансаар бодитоор орно, shadow = зөвхөн "орсон бол" гэж тооцож тайлагнана, 1h / 30m,1h = зөвхөн эдгээр хүрээнд бодитоор
@@ -129,6 +130,15 @@ function simulate(f, T, mode, maxBars) {
   return { ev: out, ...lv() };
 }
 
+// Entry шүүлтүүр (lib/filter.js): хангаагүй бол чимээгүй алгасаж, өдрийн тайланд тоог нь харуулна
+function passes(P, opt, q) {
+  if (!opt.flt) return true;
+  const F = opt.flt(q); if (F.ok) return F;
+  if (F.wait) return undefined;                                  // чиглэлийн өгөгдөл түр дутуу — дараагийн ажиллалтад дахин шалгана
+  const D = day(P, q.T); D.flt = (D.flt || 0) + 1; return null;
+}
+const otQ = (d, R, tf, s, T) => ({ tf, s, T, tC: d[R.C.i].t, tD: d[R.D.i].t, tr: R.tr, main: R.main });
+
 // Нэг хүрээний лаан дээр paper данс шинэчилнэ. Telegram-д илгээх мессежүүдийг буцаана.
 function step(C, P, cfg, d, tf, now, opt = {}) {
   const msgs = [], ms = C.TFMS[tf], n = d.length, AT = C.atrAdx(d).atr, W = 300;
@@ -189,6 +199,7 @@ function step(C, P, cfg, d, tf, now, opt = {}) {
     const en = R.T1, sl = R.sl, dist = en - sl;
     if (!(dist > 0)) { skip(); continue }
     if (cfg.weekend && nyClosed(tT)) { skip(); continue }
+    const F = passes(P, opt, otQ(d, R, tf, s, tT)); if (!F) { if (F === null) skip(); continue }
     const nw = cfg.newsMin > 0 && (opt.news || []).find(x => Math.abs(x.t - tT) <= cfg.newsMin * 6e4);
     if (nw) { skip(`📰 Paper: ${TFL[tf]} OT ${s > 0 ? 'BUY' : 'SELL'} entry алгаслаа — мэдээний шүүлтүүр: <b>${nw.title}</b> (${new Date(nw.t).toLocaleTimeString('mn-MN', { timeZone: UBTZ, hour: '2-digit', minute: '2-digit', hour12: false })} УБ, ±${cfg.newsMin} мин).`); continue }
     const D = day(P, tT);
@@ -219,7 +230,8 @@ function step(C, P, cfg, d, tf, now, opt = {}) {
       `• Entry (1): <b>${f2(T.en)}</b>\n• SL (Ш0): ${f2(T.sl0)}\n• TP1 ${f2(T.tp1)} · TP2 ${f2(T.tp2)} · TP3 <b>${f2(T.tp)}</b> · RR 1:${rr.toFixed(2)}\n` +
       `• Lot <b>${lot.toFixed(2)}</b> · бүх TP = <b>+$${f2(lot * D3 * k * 100)}</b>${capped ? ` <i>(${cfg.risk}% эрсдэлээр хязгаарласан)</i>` : ''}\n• Эрсдэл (SL): $${f2(T.risk$)} (${(T.risk$ / P.bal * 100).toFixed(1)}%) · шимтгэл $${f2(cost)}\n` +
       `• Удирдлага: ${{ part: '⅓ TP1 · ⅓ TP2 · ⅓ TP3 · TP1 дээр SL→entry, TP2 дээр SL→TP1', be: 'TP1 дээр SL→entry, TP2 дээр SL→TP1, TP3 хүртэл', full: 'TP3 эсвэл SL хүртэл' }[P.cfg.mode]}\n` +
-      (lz.text ? `🧠 <b>Өмнөх SL-ийн сургамж</b>${lz.half ? ' — эрсдэлийг хагаслав' : ''}:\n${lz.text}\n` : '') + `💼 Данс: <b>$${f2(P.bal)}</b>`);
+      (lz.text ? `🧠 <b>Өмнөх SL-ийн сургамж</b>${lz.half ? ' — эрсдэлийг хагаслав' : ''}:\n${lz.text}\n` : '') + `💼 Данс: <b>$${f2(P.bal)}</b>` + (F.c ? '\n' + FL.text(F) : ''));
+    if (F.c) T.flt = { ok: F.c.ok, tot: F.c.tot, len: r2(F.len) };
     // Нээгдсэн лаанаас хойш аль хэдийн болсон TP/SL-ийг шууд тусгана
     msgs.push(...step(C, P, { ...cfg, tfs: ['__none__'] }, d, tf, now, opt));
   }
@@ -253,11 +265,12 @@ function stepSe(C, P, cfg, d, tf, now, opt = {}) {
   };
   manage();
   if (!cfg.se || !opt.se) return { msgs, notes };
-  for (const { id, t, E } of SH.scan(C, d, tf, opt.se, now - win - ms)) {
+  for (const { id, t, E, q } of SH.scan(C, d, tf, opt.se, now - win - ms)) {
     if (P.open.some(x => x.id === id) || P.closed.some(x => x.id === id) || (P.skip || {})[id]) continue;
     if (now - (t + ms) >= win) continue;
     const skip = why => { (P.skip = P.skip || {})[id] = now; notes[id] = `🧪 Paper алгаслаа: ${why}` };
     if (cfg.weekend && nyClosed(t)) { skip('зах хаалттай'); continue }
+    const F = passes(P, opt, { ...q, tf, s: E.s, T: t + ms, start: 1 }); if (!F) { if (F === null) skip('шүүлтүүр'); continue }
     const nw = cfg.newsMin > 0 && (opt.news || []).find(x => Math.abs(x.t - t) <= cfg.newsMin * 6e4);
     if (nw) { skip(`мэдээний шүүлтүүр (${nw.title}, ±${cfg.newsMin} мин)`); continue }
     const D = day(P, t);
@@ -271,6 +284,7 @@ function stepSe(C, P, cfg, d, tf, now, opt = {}) {
       en: r2(E.e), sl0: r2(E.sl), sl: r2(E.sl), tp: r2(E.tp), lot, risk$: r2(lot * dist * 100), rem: 1, pnl: -cost,
       ev: [{ k: 'open', t, p: r2(E.e), usd: -cost }],
     });
+    if (F.c) P.open[P.open.length - 1].flt = { ok: F.c.ok, tot: F.c.tot, len: r2(F.len) };
     P.bal = r2(P.bal - cost); D.n++; D.pnl = r2(D.pnl - cost);
     notes[id] = `🧪📥 <b>Paper данс энэ entry-г нээлээ</b> · lot ${lot.toFixed(2)}${lot < E.lot ? ` (${cfg.risk}% эрсдэлээр багасгасан)` : ''} · шимтгэл $${f2(cost)} · данс $${f2(P.bal)}`;
     manage();                                                      // нээгдсэнээс хойш аль хэдийн болсон TP / SL / BE
@@ -432,6 +446,8 @@ function openScale(C, P, cfg, d, tf, now, opt, AT, manage) {
     const tF = r.legs[0].t;
     const skip = why => { (P.skip = P.skip || {})[id] = now; if (why) msgs.push(why) };
     if (now - (tF + ms) >= win) { skip(); continue }              // хуучин setup-ыг нөхөж нээхгүй
+    if (cfg.weekend && nyClosed(tF)) { skip(); continue }
+    const F = passes(P, opt, otQ(d, R, tf, s, tF)); if (!F) { if (F === null) skip(); continue }
     if (!gate(P, cfg, tf, s, tF, opt, skip)) continue;
     const cx = AU.ctx(C, f, f.findIndex(b => b.t === tF), tF, tf), lz = lesson(P, cfg, cx);
     if (lz.skip) { skip(`🧠 Paper: ${TFL[tf]} OT ${s > 0 ? 'BUY' : 'SELL'} entry алгаслаа — өмнөх SL-ийн сургамж:\n${lz.text}`); continue }
@@ -439,8 +455,10 @@ function openScale(C, P, cfg, d, tf, now, opt, AT, manage) {
     if (lz.text) msgs.push(`🧠 <b>Өмнөх SL-ийн сургамж</b> · OT ${s > 0 ? 'BUY' : 'SELL'} ${TFL[tf] || tf}${lz.half ? ' — эрсдэлийг хагаслав' : ''}:\n${lz.text}`);
     T.cx = cx; T.t = tF; T.en = r2(s * r.legs[0].p); T.e = r.legs[0].p;
     if (T.ru) { const h = HT.info(C, d, tf, s, d[R.C.i].t, d[R.D.i].t, tF); T.htf = h && { H: h.H, cross: h.cross, ok: h.ok, L: h.L }; T.dl = r.dl }
+    if (F.c) T.flt = { ok: F.c.ok, tot: F.c.tot, len: r2(F.len) };
     P.open.push(T);
-    msgs.push(...manage());
+    const m = manage(); if (m.length && F.c) m[0] += '\n' + FL.text(F);
+    msgs.push(...m);
   }
   return msgs;
 }
@@ -564,6 +582,7 @@ function dailySummary(P, now) {
   const rows = closedY.slice(-12).map(x => `${RES[x.res] || x.res} ${x.dir > 0 ? 'BUY' : 'SELL'} ${TFL[x.tf] || x.tf} ${usd(x.pnl)}`).join('\n');
   return `🧪📊 <b>Paper trading — өдрийн тайлан</b> (${yd})\n` +
     `Нээсэн: ${D.n} · хаасан: ${closedY.length} (✅${closedY.filter(isW).length} ⛔${closedY.filter(isL).length} ↩️${closedY.filter(x => !isW(x) && !isL(x)).length})\n` +
+    (D.flt ? `Шүүлтүүрээр алгассан: ${D.flt} (богино шилжүүлэгч / нөхцөл / чиглэл)\n` : '') +
     `Өдрийн үр дүн: <b>${usd(D.pnl)}</b> (${(D.pnl / (D.start || P.start) * 100).toFixed(2)}%)\n` +
     (rows ? rows + '\n' : '') +
     `7 хоног: ${wk.N} арилжаа · win ${(wk.wr * 100).toFixed(0)}% · ${usd(wk.net)}\n` +

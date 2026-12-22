@@ -13,6 +13,7 @@ const C = loadCore();
 const SH = require('./lib/shift');
 const PAPER = require('./lib/paper');
 const HT = require('./lib/htf');
+const FT = require('./lib/filter');
 
 const ENV = process.env;
 const TOKEN = (ENV.TELEGRAM_BOT_TOKEN || '').trim().replace(/^['"]|['"]$/g, '').replace(/^bot(?=\d)/i, '').replace(/^.*api\.telegram\.org\/bot/i, '').split('/')[0].trim();
@@ -33,7 +34,7 @@ async function syncTd(S) {
   if (!TDKEY || !['auto', 'td'].includes(SRC.toLowerCase())) return;
   S.td = S.td || {};
   if (S.td.at && Date.now() - S.td.at < 110e3) { TDC = S.td; return }   // --loop горимд хүсэлт хэмнэнэ (≤ 1 хүсэлт / 2 мин)
-  try { await DATA.tdSync(S.td, [...new Set([...RUN_TFS, ...(PCFG.tfs || []), ...APP_TFS])], TDKEY, Date.now(), log); TDC = S.td }
+  try { await DATA.tdSync(S.td, [...new Set([...RUN_TFS, ...(PCFG.tfs || []), ...APP_TFS, ...(FCFG.on ? FT.VTFS : [])])], TDKEY, Date.now(), log); TDC = S.td }
   catch (e) { log('⚠️ Twelve Data:', e.message + (/401|apikey/i.test(e.message) ? ` [${tdShape(TDKEY)}]` : '')); if (S.td.at && Date.now() - S.td.at < 15 * 6e4) TDC = S.td }
 }
 const APP = ENV.BOT_APP_URL || 'https://umtdssurgalt-boop.github.io/s-trader-app/';
@@ -47,6 +48,10 @@ const SE = {
   o: { seUsd: numEnv('BOT_SE_USD', 90), seSl: numEnv('BOT_SE_SL', 30), seM: numEnv('BOT_SE_M', 0), seRR: numEnv('BOT_SE_RR', 0.5), seBe: numEnv('BOT_SE_BE', 3) }
 };
 const RUN_TFS = SE.on && !TFS.includes(SE.tf) ? [...TFS, SE.tf] : TFS;
+// Entry шүүлтүүр: богино шилжүүлэгч, 5 нөхцөл ≥ 75%, өдөр / олон цаг / scalp чиглэл — signal, paper хоёуланд (lib/filter.js)
+const FCFG = FT.cfgFrom(ENV);
+let VB = {};
+const flt = FCFG.on ? FT.make(FCFG, () => VB) : null;
 const TFL = { '1m': '1м', '5m': '5м', '15m': '15м', '30m': '30м', '1h': '1ц', '4h': '4ц' };
 
 const SOURCES = Object.fromEntries(Object.entries(DATA.NAMES).map(([k, nm]) => [k, { nm }]));
@@ -130,18 +135,19 @@ function checks(f) { return f ? Object.keys(FL).map(k => `${f[k] ? '✓' : '✗'
 
 function analyse(d, tf) {
   const n = d.length, atr = C.atrAdx(d).atr[n - 1], ev = [];
-  const tOf = i => d[Math.min(n - 1, Math.max(0, i))].t;
+  const tOf = i => d[Math.min(n - 1, Math.max(0, i))].t, end = d[n - 1].t + C.TFMS[tf];
+  // q = шүүлтүүрийн асуулга: T агшинд (limit entry — хүрэх лаа нээгдэхээс өмнө) харагдаж байсан мэдээллээр шалгана
   for (const s of [1, -1]) {
     const dd = s > 0 ? d : C.negD(d), F = v => v == null ? v : s * v, side = s > 0 ? 'BUY' : 'SELL', arrow = s > 0 ? '🟢▲' : '🔴▼';
     // 1) Шилжүүлэгч (үндсэн хөдөлгөөн дуусах үе)
     const S = C.shCore0(dd, atr, 1.0) || C.shCore0(dd, atr, 0.65);
     if (S) {
-      const id = `${tf}|${s}|${tOf(S.C.i)}`;
-      if (S.s1i != null) ev.push({ type: 'start', key: id + '|start', t: tOf(S.s1i), text:
+      const id = `${tf}|${s}|${tOf(S.C.i)}`, q = { tf, s, T: end, tC: tOf(S.C.i), tD: tOf(S.hi.i), tr: S.tr, main: S.main, start: 1 };
+      if (S.s1i != null) ev.push({ type: 'start', key: id + '|start', q, t: tOf(S.s1i), text:
         `⚡ <b>OT эхэлж байна — ${side} шилжүүлэгч</b> · ${TFL[tf]}\nҮндсэн хөдөлгөөний дараах pullback-аас ${s > 0 ? 'өсөх' : 'буурах'} шилжүүлэгч эхэлсэн (${S.run} лаа дараалан).\nҮ0 ${f2(F(S.A.p))} · Ш0 ${f2(F(S.C.p))} · одоо ${f2(d[n - 1].c)}` });
       if (S.s2i != null) {
         const T1 = F(S.T1), sl = F(S.sl), tp = F(S.tS), rr = Math.abs(tp - T1) / Math.abs(T1 - sl);
-        ev.push({ type: 'signal', key: id + '|signal', t: tOf(S.s2i), text:
+        ev.push({ type: 'signal', key: id + '|signal', q, t: tOf(S.s2i), text:
           `📣 <b>OT арилжааны дохио — ${side}</b> ${arrow} · ${TFL[tf]}\nҮндсэн хөдөлгөөний ${s > 0 ? 'оргил' : 'ёроол'} (B ${f2(F(S.B.p))}) эвдэрлээ. Pullback-ийг хүлээ:\n` +
           `• ${side} limit (1): <b>${f2(T1)}</b> <i>(урьдчилсан)</i>\n• SL (Ш0): ${f2(sl)}\n• TP3 (Ү2): ${f2(tp)} · RR 1:${rr.toFixed(2)} · lot ≈ ${lotOf(T1, tp, sl).toFixed(2)}\n${HT.text(HT.info(C, d, tf, s, tOf(S.C.i), tOf(S.s2i), null), s)}` });
       }
@@ -150,17 +156,18 @@ function analyse(d, tf) {
     const R = C.otCore(dd, atr);
     if (!R || R.inv || R.missed) continue;
     const id = `${tf}|${s}|${tOf(R.C.i)}|${tOf(R.D.i)}`, en = F(R.entry), sl = F(R.sl), tp = F(R.tp), tp1 = F(R.tp1), tp2 = F(R.tp2);
+    const q = { tf, s, T: R.trig != null ? tOf(R.trig) : end, tC: tOf(R.C.i), tD: tOf(R.D.i), tr: R.tr, main: R.main };
     const lot = lotOf(en, tp, sl), risk$ = lot * Math.abs(en - sl) * 100, rr = Math.abs(tp - en) / Math.abs(en - sl);
     let f = null; try { f = C.otFeat(dd, R, atr, n, tf) } catch (e) { }
     const htfLine = R => { const I = HT.info(C, d, tf, s, tOf(R.C.i), tOf(R.D.i), R.trig != null ? tOf(R.trig) : null); return I ? `${HT.text(I, s)}\n${HT.endText(I, Date.now())}` : '' };
     const lv = `• Entry (1): <b>${f2(en)}</b>\n• SL (Ш0): ${f2(sl)}  <i>(−$${risk$.toFixed(0)})</i>\n• TP1 ${f2(tp1)} · TP2 ${f2(tp2)} · TP3 <b>${f2(tp)}</b>\n• RR 1:${rr.toFixed(2)} · lot <b>${lot.toFixed(2)}</b> (TP3 = +$${(lot * Math.abs(tp - en) * 100).toFixed(0)})\n` +
       htfLine(R);
     if (R.trig == null && !R.res) {
-      ev.push({ type: 'setup', key: id + '|setup', t: tOf(R.D.i), fresh: true, text:
+      ev.push({ type: 'setup', key: id + '|setup', q, t: tOf(R.D.i), fresh: true, text:
         `📌 <b>OT ${side} limit бэлэн</b> ${arrow} · ${TFL[tf]} · "${R.mdl}" загвар\n${lv}\n${checks(f)}` });
       continue;
     }
-    if (R.trig != null) ev.push({ type: 'entry', key: id + '|entry', id, lot, t: tOf(R.trig), text:
+    if (R.trig != null) ev.push({ type: 'entry', key: id + '|entry', id, lot, q, side, t: tOf(R.trig), text:
       `🎯 <b>OT ${side} — entry идэвхжлээ</b> ${arrow} · ${TFL[tf]} · "${R.mdl}" загвар\n${lv}\n${checks(f)}` });
     const res = (i, k, mk) => ev.push({ type: 'result', key: id + '|' + k, t: tOf(i), needs: id + '|entry', id, mk });
     const usd = (L, p) => `$${(L * Math.abs(p - en) * 100).toFixed(0)}`;
@@ -177,10 +184,10 @@ function analyse(d, tf) {
 
 function seEvents(d, tf, now = Date.now()) {
   const ms = C.TFMS[tf];
-  return SH.scan(C, d, tf, SE.o, now - Math.max(3 * ms, 40 * 6e4) - ms).map(({ id, t, E }) => {
+  return SH.scan(C, d, tf, SE.o, now - Math.max(3 * ms, 40 * 6e4) - ms).map(({ id, t, E, q }) => {
     const side = E.s > 0 ? 'BUY' : 'SELL', arrow = E.s > 0 ? '🟢▲' : '🔴▼';
     const beTxt = E.beT == null ? 'BE унтраалттай' : `лаа entry-ээс $${E.beT.toFixed(2)} цааш хаагдвал SL → ${f2(E.beP)} (BE)`;
-    return { type: 'seentry', key: id + '|entry', id, t, tr: { id, tf, s: E.s, side, t, e: E.e, sl: E.sl, tp: E.tp, lot: E.lot, beT: E.beT, beP: E.beP, stop: E.sl, be: 0 }, text:
+    return { type: 'seentry', key: id + '|entry', id, t, q: { ...q, tf, s: E.s, T: t + ms, start: 1 }, tr: { id, tf, s: E.s, side, t, e: E.e, sl: E.sl, tp: E.tp, lot: E.lot, beT: E.beT, beP: E.beP, stop: E.sl, be: 0 }, text:
       `⚡ <b>Шилжүүлэгчийн эхэнд entry — ${side}</b> ${arrow} · ${TFL[tf]}\nШилжүүлэгч үндсэн хөдөлгөөнийг эвдлээ. Breakout лааны хаалтаар:\n` +
       `• Entry: <b>${f2(E.e)}</b>\n• SL (Ш0): ${f2(E.sl)}  <i>(−$${E.loss.toFixed(0)})</i>\n• TP${E.m > 0 ? ' (шилж. төгсгөл)' : ''}: <b>${f2(E.tp)}</b>  <i>(+$${E.profit.toFixed(0)})</i>\n` +
       `• RR 1:${E.rr.toFixed(2)} · lot <b>${E.lot.toFixed(2)}</b> (SL ≤ $${E.slUsd})\n• ${beTxt}` };
@@ -232,10 +239,13 @@ async function once(S, first) {
   NEWS = await loadNews(S).catch(() => []);
   if (P && P._reset) pmsg.push(P._reset);
   await syncTd(S);
+  // Бүх хүрээг эхэлж татна — шүүлтүүр нь 7 хүрээний чиглэлийг нэг дор хардаг
+  const DD = {}; VB = {};
+  for (const tf of RUN_TFS) try { DD[tf] = VB[tf] = await klines(tf) } catch (e) { log('⚠️', tf, e.message) }
+  if (FCFG.on && SRC_OK) for (const k of FT.VTFS) if (!VB[k]) try { VB[k] = (await DATA.load(k, 1000, { source: SRC_OK, ...OANDA, td: TDC, min: 80 })).d } catch (e) { log('⚠️ чиглэлийн өгөгдөл', k, e.message) }
   for (const tf of RUN_TFS) {
     const main = TFS.includes(tf);   // BOT_TFS-д ороогүй 1м-ийг зөвхөн ⚡ shift entry-д ашиглана
-    let d;
-    try { d = await klines(tf) } catch (e) { log('⚠️', tf, e.message); continue }
+    const d = DD[tf]; if (!d) continue;
     if (main) BARS[tf] = d.slice(-500).map(b => [b.t, b.o, b.h, b.l, b.c]);
     // OANDA түр унаад Binance руу шилжсэн бол paper-ийг энэ удаа алгасна (нээлттэй арилжааг худал үнээр хаахгүй).
     // Эх үүсвэрийг OANDA руу (эсвэл BOT_SOURCE-оор тодорхой) сольсон үед л хуучин арилжааг хааж шилжинэ.
@@ -243,10 +253,10 @@ async function once(S, first) {
     const pk = P && (main || seP) && PAPER.srcKey(P.src), hold = P && (pk === 'oanda' || pk === 'td') && (SRC_OK === 'xau' || SRC_OK === 'paxg') && SRC === 'auto';
     if (hold) log(`⚠️ ${pk} татаж чадсангүй — paper энэ удаа алгасав`);
     if ((main || seP) && P && !hold && !P._sw) { P._sw = 1; pmsg.push(...PAPER.switchSource(P, SOURCES[SRC_OK].nm, Date.now())) }
-    if (main && P && !hold) try { pmsg.push(...PAPER.step(C, P, PCFG, d, tf, Date.now(), { news: NEWS })); lastPx = d[d.length - 1].c } catch (e) { log('paper алдаа:', tf, e.message) }
+    if (main && P && !hold) try { pmsg.push(...PAPER.step(C, P, PCFG, d, tf, Date.now(), { news: NEWS, flt })); lastPx = d[d.length - 1].c } catch (e) { log('paper алдаа:', tf, e.message) }
     let seN = {};
     if (P && !hold && tf === SE.tf) try {   // дохио унтарсан ч нээлттэй ⚡ арилжааг дуустал нь удирдана
-      const r = PAPER.stepSe(C, P, PCFG, d, tf, Date.now(), { news: NEWS, se: SE.on ? SE.o : null }); pmsg.push(...r.msgs); seN = r.notes; lastPx = d[d.length - 1].c;
+      const r = PAPER.stepSe(C, P, PCFG, d, tf, Date.now(), { news: NEWS, flt, se: SE.on ? SE.o : null }); pmsg.push(...r.msgs); seN = r.notes; lastPx = d[d.length - 1].c;
     } catch (e) { log('paper ⚡ алдаа:', e.message) }
     const ms = C.TFMS[tf], win = Math.max(3 * ms, 40 * 6e4), now = Date.now();
     const evs = TOKEN && main ? analyse(d, tf).filter(e => EVENTS.has(e.type)) : [];
@@ -265,6 +275,16 @@ async function once(S, first) {
       // Шинэ үйл явдал л: сүүлийн хэдэн лаанд болсон (анх асаахад хуучныг цацахгүй)
       const recent = e.fresh ? now - (e.t + ms) < 6 * ms + win : now - (e.t + ms) < win;
       if (!recent || (e.needs && !S.sent[e.needs] && e.type === 'result')) { if (first) S.sent[e.key] = now; continue }
+      if (flt && e.q) {                                            // шүүлтүүр хангаагүй бол илгээхгүй (дараагийн ажиллалтад дахин шалгана)
+        const F = flt(e.q);
+        if (!F.ok) {
+          // Limit-ийг өмнө нь илгээсэн ч entry-ийн үед нөхцөл алдагдсан бол нэг удаа анхааруулна (paper нээсэн бол тэр өөрөө мэдэгдэнэ)
+          if (e.type === 'entry' && !F.wait && S.sent[e.id + '|setup'] && !S.sent[e.id + '|cancel'] && !(P && [...P.open, ...P.closed].some(x => x.id === e.id)))
+            try { await send(`🚫 <b>OT ${e.side} limit-ийг цуцал</b> · ${TFL[tf]}\nҮнэ 1-ийн цэгт хүрсэн ч шүүлтүүр хангахаа больсон: ${esc(F.why.join(' · '))}.`); S.sent[e.id + '|cancel'] = now; sent++ } catch (er) { log('Telegram алдаа:', er.message) }
+          log('⏭', e.key, F.why.join(' · ')); continue;
+        }
+        e.text += '\n' + FT.text(F);
+      }
       if (bt == null && (e.type === 'setup' || e.type === 'entry' || e.type === 'signal')) bt = await btLine(d, tf);
       if (e.mk) e.text = e.mk((S.lots || {})[e.id] || e.lot);
       const src = SOURCES[SRC_OK] ? SOURCES[SRC_OK].nm : '';

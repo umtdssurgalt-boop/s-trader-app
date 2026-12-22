@@ -21,7 +21,7 @@ function scan(C, d, tf, o, since) {
     if (!S || S.stage < 2 || S.s2i !== w.length - 1) continue;      // зөвхөн яг энэ лаагаар эвдсэн бол
     const E = C.seOf(S, { d: w }, o), id = `se|${tf}|${S.dir}|${w[S.C.i].t}`;
     if (!E || !E.ok || seen.has(id)) continue;
-    seen.add(id); out.push({ id, t: d[j].t, E });
+    seen.add(id); out.push({ id, t: d[j].t, E, q: { tC: w[S.C.i].t, tD: d[j].t, tr: S.tr, main: S.main } });
   }
   return out;
 }
