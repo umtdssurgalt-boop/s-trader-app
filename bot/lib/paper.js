@@ -150,6 +150,16 @@ function passes(P, opt, q) {
   if (F.wait) return undefined;                                  // чиглэлийн өгөгдөл түр дутуу — дараагийн ажиллалтад дахин шалгана
   const D = day(P, q.T); D.flt = (D.flt || 0) + 1; return null;
 }
+// Үндсэн 2 оролтыг 1м лаагаар дагах боломжтой эсэх. Том цагийн лаанд дуусдаг (≤ 4ц) хүрээнд л: 1м-ийн түүх арилжааны туршид хүрэлцэнэ.
+const canFine = (T, d, m1) => !!(T.ru && T.ms > 6e4 && T.hms > 0 && T.hms <= 144e5 && m1 && m1.length && m1[m1.length - 1].t + 6e4 >= d[d.length - 1].t + T.ms);
+// Setup-ыг симуляц хийх лаанууд (f = чиглэлд нормчилсон d). Нээлттэй арилжаа нээгдсэн горимоороо (T.fine) үргэлжилнэ.
+// null = 1м түр дутуу, энэ удаа алгасна (том лаагаар дахин тооцвол бүртгэгдсэн үйл явдалтай зөрнө); хугацаа нь өнгөрсөн бол том лаагаар дуусгана
+function series(C, T, d, f, m1) {
+  const ok = canFine(T, d, m1);
+  if (T.fine && !(ok && m1[0].t <= T.t)) return d[d.length - 1].t + T.ms > (T.dl || 0) + 36e5 ? f : null;
+  return ok && (T.fine || !T.ev.length) ? SC.fine(f, T.dir > 0 ? m1 : C.negD(m1), T.ms, T.vT) : f;
+}
+const barOf = (T, t) => T.fine ? Math.floor(t / T.ms) * T.ms : t;   // 1м-ийн цаг → өөрийн хүрээний лаа
 const otQ = (d, R, tf, s, T) => ({ tf, s, T, tC: d[R.C.i].t, tD: d[R.D.i].t, tr: R.tr, main: R.main });
 
 // Нэг хүрээний лаан дээр paper данс шинэчилнэ. Telegram-д илгээх мессежүүдийг буцаана.
@@ -160,7 +170,8 @@ function step(C, P, cfg, d, tf, now, opt = {}) {
 
   // 1) Нээлттэй арилжаануудыг удирдах
   for (const T of P.open.filter(x => x.tf === tf && !x.se)) {
-    const f = T.dir > 0 ? d : C.negD(d), r = T.re ? AU.simFixed(f, T, P.cfg.mode, P.cfg.maxBars) : T.ru ? SC.simTwo(f, T, P.cfg) : T.sc ? SC.simScale(f, T, { ...P.cfg, risk: T.riskPct || P.cfg.risk, profit: T.profit || P.cfg.profit }) : simulate(f, T, P.cfg.mode, P.cfg.maxBars);
+    const f0 = T.dir > 0 ? d : C.negD(d), f = T.ru && !T.re ? series(C, T, d, f0, opt.m1) : f0; if (!f) continue;
+    const r = T.re ? AU.simFixed(f, T, P.cfg.mode, P.cfg.maxBars) : T.ru ? SC.simTwo(f, T, P.cfg) : T.sc ? SC.simScale(f, T, { ...P.cfg, risk: T.riskPct || P.cfg.risk, profit: T.profit || P.cfg.profit }) : simulate(f, T, P.cfg.mode, P.cfg.maxBars);
     if (!r) continue;
     T.tp = r2(px(T, r.tp)); T.tp1 = r2(px(T, r.tp1)); T.tp2 = r2(px(T, r.tp2)); T.sl = r2(px(T, r.stop));
     if (T.sc) { msgs.push(...scaleEv(P, cfg, T, r, tf)); if (T.res) { P.open = P.open.filter(x => x !== T); P.closed.push(T) } continue }
@@ -451,7 +462,7 @@ function setupOf(C, P, cfg, d, tf, s, f, R, AT, vT) {
   const T = { id: otId(d, R, tf, s), tf, dir: s, sc: 1, lg: cfg.legs, mdl: R.mdl, dT: d[R.D.i].t, vT, ...plan, bal0: P.bal, riskPct: cfg.risk, profit: cfg.profit,
     sl0: r2(s * plan.s0), sl: r2(s * plan.s0), legs: [], lot: 0, risk$: 0, rem: 1, pnl: 0, ev: [] };
   if (P.cfg.entry === 'two') Object.assign(T, { lg: plan.z != null ? ['f3', 'f2'] : ['f3'], ms: C.TFMS[tf], hms: cfg.htfExit.includes(tf) ? HT.htfMs(C, tf) : 0,
-    ru: { profit: cfg.profit, loss: Math.min(cfg.loss, P.bal * cfg.risk / 100), part: cfg.part2 / 100, beOff: cfg.twoBe, cost: cfg.cost } });
+    ru: { profit: cfg.profit, loss: Math.min(cfg.loss, P.bal * cfg.risk / 100), part: cfg.part2 / 100, beOff: cfg.twoBe, cost: cfg.cost, plan: 1 } });
   return T;
 }
 function openScale(C, P, cfg, d, tf, now, opt, AT, manage) {
@@ -461,18 +472,19 @@ function openScale(C, P, cfg, d, tf, now, opt, AT, manage) {
     if (!R || R.inv || R.missed || R.ei == null) continue;
     const id = otId(d, R, tf, s);
     if (P.open.some(x => x.id === id) || P.closed.some(x => x.id === id) || (P.skip || {})[id]) continue;
-    const vi = firstSeen(C, f, R, AT, n - 1);
-    if (vi >= n) continue;
-    const T = setupOf(C, P, cfg, d, tf, s, f, R, AT, d[vi].t);
-    const r = T.ru ? SC.simTwo(f, T, P.cfg) : SC.simScale(f, T, { ...P.cfg, risk: cfg.risk, profit: cfg.profit });
+    const vi = firstSeen(C, f, R, AT, n);
+    if (vi > n) continue;
+    const T = setupOf(C, P, cfg, d, tf, s, f, R, AT, vi < n ? d[vi].t : d[n - 1].t + ms);   // vi = n: дөнгөж харагдсан, дараагийн 1м-ээс орж болно
+    if (canFine(T, d, opt.m1)) T.fine = 1; else if (vi >= n) continue;
+    const r = T.ru ? SC.simTwo(T.fine ? SC.fine(f, s > 0 ? opt.m1 : C.negD(opt.m1), ms, T.vT) : f, T, P.cfg) : SC.simScale(f, T, { ...P.cfg, risk: cfg.risk, profit: cfg.profit });
     if (!r || !r.legs.length) continue;                          // оролт хараахан бөглөгдөөгүй
-    const tF = r.legs[0].t;
+    const tF = r.legs[0].t, tB = barOf(T, tF);                   // tB = оролтын лааны эхлэл (шүүлтүүр түүнээс өмнөх мэдээллээр)
     const skip = why => { (P.skip = P.skip || {})[id] = now; if (why) msgs.push(why) };
     if (now - (tF + ms) >= win) { skip(); continue }              // хуучин setup-ыг нөхөж нээхгүй
     if (cfg.weekend && nyClosed(tF)) { skip(); continue }
-    const F = passes(P, opt, otQ(d, R, tf, s, tF)); if (!F) { if (F === null) skip(); continue }
+    const F = passes(P, opt, otQ(d, R, tf, s, tB)); if (!F) { if (F === null) skip(); continue }
     if (!gate(P, cfg, tf, s, tF, opt, skip)) continue;
-    const cx = AU.ctx(C, f, f.findIndex(b => b.t === tF), tF, tf), lz = lesson(P, cfg, cx);
+    const cx = AU.ctx(C, f, (i => i < 0 ? n : i)(f.findIndex(b => b.t >= tB)), tF, tf), lz = lesson(P, cfg, cx);
     if (lz.skip) { skip(`🧠 Paper: ${TFL[tf]} OT Setup ${s > 0 ? 'BUY' : 'SELL'} entry алгаслаа — өмнөх SL-ийн сургамж:\n${lz.text}`); continue }
     if (lz.half) { T.riskPct = cfg.risk / 2; T.profit = cfg.profit / 2; if (T.ru) { T.ru.loss /= 2; T.ru.profit /= 2 } }
     if (lz.text) msgs.push(`🧠 <b>Өмнөх SL-ийн сургамж</b> · OT Setup ${s > 0 ? 'BUY' : 'SELL'} ${TFL[tf] || tf}${lz.half ? ' — эрсдэлийг хагаслав' : ''}:\n${lz.text}`);
@@ -500,7 +512,7 @@ function lesson(P, cfg, cx) {
 function afterSL(C, P, cfg, d, tf, now, opt) {
   const msgs = [], ms = C.TFMS[tf], win = Math.max(3 * ms, 40 * 6e4), dirNm = s => s > 0 ? 'BUY 🟢▲' : 'SELL 🔴▼';
   for (const T of P.closed.filter(x => x.tf === tf && (x.auW || x.reW || (x.reS && !x.reV)))) {
-    const f = T.dir > 0 ? d : C.negD(d), xi = d.findIndex(b => b.t === T.tx), s = T.dir, px = p => r2(s * p);
+    const f = T.dir > 0 ? d : C.negD(d), xi = d.findIndex(b => b.t === barOf(T, T.tx)), s = T.dir, px = p => r2(s * p);
     if (xi < 0) { if (T.tx < d[0].t || now - T.tx > 7 * 864e5) { delete T.auW; delete T.reW; if (T.reS && !T.reV) T.reV = { res: 'na' } } continue }  // лаа хүрэлцэхгүй болсон
     const l1 = T.sc ? T.t1 : T.e, L = { en: l1, sl: T.s0, tp1: s * T.tp1, tp: s * T.tp };
     const head = `${dirNm(s)} · ${TFL[tf] || tf} · "${T.mdl || '—'}"${T.re ? ' (дахин оролт)' : ''}`;
@@ -532,7 +544,7 @@ function afterSL(C, P, cfg, d, tf, now, opt) {
       const a = AU.post(f, xi, L);
       if (!a) continue;
       delete T.auW; T.au = a;
-      const ti = f.findIndex(b => b.t === T.t); T.au.pre = ti >= 0 ? r2(AU.pre(f, ti, xi, { ...L, en: T.e })) : null;
+      const ti = f.findIndex(b => b.t === barOf(T, T.t)); T.au.pre = ti >= 0 ? r2(AU.pre(f, ti, xi, { ...L, en: T.e })) : null;
       const v = AU.verdict(a, T.cx), ad = T.cx ? AU.advise(P.closed.filter(x => x !== T && !x.se), T.cx) : null;
       const cx = T.cx ? `${{ Asia: 'Ази', London: 'Лондон', 'NY AM': 'NY өглөө', 'NY PM': 'NY орой' }[T.cx.ses] || T.cx.ses} сешн · EMA50 ${T.cx.tr > 0 ? 'талдаа ✅' : T.cx.tr < 0 ? 'эсрэг ❌' : 'хавтгай'} · EMA200 ${T.cx.big > 0 ? 'талдаа ✅' : T.cx.big < 0 ? 'эсрэг ❌' : 'хавтгай'}` : '';
       const reTxt = { shadow: `👻 Үнэ 1-ийн цэгт буцаж ирсэн — дахин орсон бол${T.reV && T.reV.R != null ? `: ${RES[T.reV.res] || T.reV.res} ${T.reV.R >= 0 ? '+' : ''}${T.reV.R}R` : ' (үр дүнг хүлээж байна)'}.`, rr: 'Үнэ 1-ийн цэгт буцаж ирсэн ч SL-ийн дараах оргил хэт хол (RR бага) тул дахин орохгүй.', fill: '🔁 1-ийн цэгт буцаж ирэхэд дахин орсон.', cancel: 'Дахин оролт: үнэ 1-ийн цэгт буцаж ирэхээс өмнө эсрэг 1R явсан тул хийгээгүй.', exp: 'Дахин оролт: үнэ хугацаандаа 1-ийн цэгт буцаж ирээгүй.', gate: 'Дахин оролт: шүүлтүүр (мэдээ/өдрийн лимит/нээлттэй тоо) -ээр хийгээгүй.', late: '' }[T.reK] || '';
@@ -646,4 +658,4 @@ function switchSource(P, name, now) {
   return msgs;
 }
 
-module.exports = { firstSeen, setupOf, otId, otQ, day, switchSource, srcKey, byTf, tfLines, cfgFrom, seCfg, load, save, step, stepSe, simulate, dailySummary, stats, maxDD, prune, dayOf, nyClosed };
+module.exports = { series, firstSeen, setupOf, otId, otQ, day, switchSource, srcKey, byTf, tfLines, cfgFrom, seCfg, load, save, step, stepSe, simulate, dailySummary, stats, maxDD, prune, dayOf, nyClosed };

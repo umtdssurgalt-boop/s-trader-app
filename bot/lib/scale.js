@@ -154,11 +154,30 @@ function twoLot(p, s0, tp2, tp3, n, ru) {
   const cut = lot < 0.02 ? lot : Math.min(r2(lot - 0.01), Math.max(0.01, r2(lot * q)));   // 0.01 lot хуваагдахгүй → TP2 дээр бүтнээрээ
   return { lot, cut, capped };
 }
+// 5м, 15м арилжааг 1м лаагаар дагах цуваа (хэрэглэгч 2026-12-22: paper нь MT5-аас 15 минут хүртэл хоцрохгүй).
+// from-оос хойшхи хаагдсан лаа бүрийг 1м лаануудаар нь солиж, бүрэлдэж буй лааны хаагдсан 1м-үүдийг араас нь нэмнэ (ms = тухайн лааны урт).
+// 1м нь дутуу (high/low таарахгүй) бол тэр лааг хэвээр үлдээнэ.
+const M1 = 6e4;
+function fine(f, m1, ms, from) {
+  if (!m1 || !m1.length || !f.length || ms <= M1) return f;
+  const a = Math.max(from || 0, Math.ceil(m1[0].t / ms) * ms), end = f[f.length - 1].t + ms, out = [];
+  let i = 0;
+  for (const b of f) {
+    if (b.t < a) { out.push(b); continue }
+    while (i < m1.length && m1[i].t < b.t) i++;
+    const q = []; let h = -Infinity, l = Infinity;
+    for (; i < m1.length && m1[i].t < b.t + ms; i++) { q.push({ ...m1[i], ms: M1 }); h = Math.max(h, m1[i].h); l = Math.min(l, m1[i].l) }
+    if (q.length && Math.abs(h - b.h) < 0.011 && Math.abs(l - b.l) < 0.011) out.push(...q); else out.push(b);
+  }
+  for (; i < m1.length; i++) if (m1[i].t >= end) out.push({ ...m1[i], ms: M1 });
+  return out;
+}
 function simTwo(f, T, o) {
   const n = f.length, di = f.findIndex(b => b.t === T.dT);
   if (di < 0) return null;
   const v0 = T.vT ? f.findIndex(b => b.t >= T.vT) : di + 1, vi = v0 < 0 ? n : Math.max(di + 1, v0);   // vT ирээдүйд = setup дөнгөж харагдсан, оролт хараахан боломжгүй
   const { a: A, c: Cp, dp: Dp, t1, s0, z, ru, ms, hms } = T, on = z != null ? ['f3', 'f2'] : ['f3'];
+  const barT = b => b.ms ? Math.floor(b.t / ms) * ms : b.t, len = b => b.ms || ms;   // b.ms = 1м-ээр солигдсон лаа (fine)
   const out = [], legs = [];
   let E = Infinity, tp, tp1, tp2, hit = 0, f0 = null, dl = null, dead = false, done = false, off = false;
   const th = () => { tp = Math.min(E, t1) + (t1 - A); tp1 = t1 + (tp - t1) / 3; tp2 = t1 + 2 * (tp - t1) / 3 };
@@ -168,8 +187,8 @@ function simTwo(f, T, o) {
   const lv = () => ({ tp, tp1, tp2, dl, stop: stop(), avg: avg(), lg: legs.map(x => ({ k: x.k, tp: tp, stop: x.stop, be: x.be, x: x.x || null })) });
   const fill = (k, p, j) => {
     if (legs.some(x => x.k === k) || !(p < tp1) || !(p > s0)) return;
-    if (hms && Math.floor((f[j].t + ms) / hms) > Math.floor(f[j].t / hms)) return;   // том цагийн сүүлийн лаан дээр орохгүй (тэр дороо хаагдана)
-    const q = twoLot(p, s0, tp2, tp, on.length, ru); if (!q) return;
+    if (hms && Math.floor((barT(f[j]) + ms) / hms) > Math.floor(f[j].t / hms)) return;   // том цагийн сүүлийн лаан дээр орохгүй (тэр дороо хаагдана)
+    const q = ru.plan ? plan[k] : twoLot(p, s0, tp2, tp, on.length, ru); if (!q) return;
     legs.push({ k, p, t: f[j].t, ...q, left: q.lot, stop: s0, be: false, j });
     if (f0 == null) { f0 = j; if (hms) dl = Math.floor(f[j].t / hms) * hms + hms }
     out.push({ k, t: f[j].t, p, lot: q.lot, cut: q.cut, cap: q.capped, ...lv() });
@@ -180,13 +199,17 @@ function simTwo(f, T, o) {
     const res = W.includes('to') ? 'to' : W.includes('ht') ? 'ht' : all('tp') ? 'tp' : all('sl') ? 'sl' : hit >= 2 ? 'pt' : all('be') ? 'be' : 'mx';
     out.push({ k: res, t, p, ...lv() }); done = true;
   };
+  // ru.plan (шинэ арилжаа): lot нь limit тавигдсан үеийнх (MT5-д илгээсэнтэй ижил), бөглөгдсөн үнэ, тэр лааны үзүүрээс хамаарахгүй
+  let plan = {};
+  const plans = () => { for (const [k, p] of [['f3', t1], ['f2', z]]) plan[k] = p != null && p < tp1 && p > s0 ? twoLot(p, s0, tp2, tp, on.length, ru) : null };
   const flat = (why, p, t) => { open().forEach(L => close(L, why, p, t)); end(t, p) };
   th();
   for (let j = di + 1; j < n; j++) {
     const b = f[j];
     if (dl != null && b.t >= dl) { flat('ht', b.o, b.t); break }    // том цагийн сүүлийн лаа дутуу (завсар) → дараагийн нээлтээр
-    if (f0 != null && j > f0 + o.maxBars) { flat('to', b.o, b.t); break }
+    if (f0 != null && (b.ms ? b.t > barT(f[f0]) + o.maxBars * ms + ms - 1 : j > f0 + o.maxBars)) { flat('to', b.o, b.t); break }
     if (!legs.length && (b.h > Dp || b.c < Cp || b.l < s0)) { off = true; break }   // missed / setup хүчингүй
+    if (ru.plan && !legs.length) plans();
     if (!legs.length && b.l < E) { E = b.l; th() }                    // түвшин эхний оролт хүртэл л шинэчлэгдэнэ
     if (!hit && !dead && j >= vi) {
       const lim = [];
@@ -219,9 +242,9 @@ function simTwo(f, T, o) {
       if (hit && !h0) out.push({ k: 'tp1', t: b.t, p: tp1, be: 1, ...lv() });
     }
     if (!open().length && (hit || dead)) { end(b.t, out.filter(e => e.k.startsWith('x:')).pop().p); break }
-    if (dl != null && b.t + ms >= dl) { flat('ht', b.c, b.t); break }
+    if (dl != null && b.t + len(b) >= dl) { flat('ht', b.c, b.t); break }
   }
   return { ev: out, legs, done, off, hit, dead, ...lv() };
 }
 
-module.exports = { LEGS, LEG_TP, legTpOf, beOf, planOf, simScale, simTwo, twoLot };
+module.exports = { LEGS, LEG_TP, legTpOf, beOf, planOf, simScale, simTwo, fine, twoLot };
