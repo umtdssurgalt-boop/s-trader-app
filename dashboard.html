@@ -155,7 +155,7 @@ tr:hover td{background:rgba(255,255,255,.025)}
       <small id="oaMsg" class="mute"></small></div>
     <div class="lcg"><div><div id="lcBox"></div><div id="tvBox" class="tradingview-widget-container" style="display:none"></div>
       <div class="note" id="lcTvNote" style="display:none">TradingView-ийн албан ёсны widget (OANDA:XAUUSD, бодит алт). TradingView widget дээр ботын Entry/SL/TP-г зурах боломжгүй тул арилжааны түвшинг "S Trader chart" горимоос харна.</div>
-      <div class="note">Chart: <a href="https://www.tradingview.com/lightweight-charts/" target="_blank" rel="noopener">TradingView Lightweight Charts</a> · <span id="lcSrcNote">ботын арилжаалдаг үнийн лаа</span>, УБ цагаар, live шинэчлэгдэнэ · ▲▼ = entry, ● = TP1/TP2, ■ = гарсан цэг · ⭐ OT: 1 Үндсэн хөдөлгөөн → 2 Pullback → 3 Шилжүүлэгч → 4 Pullback → 5 Хэмжээсийн гүйцээлт, Ү0/Ш0/1/Ш2/Ү2 түвшин, Entry Zone (үндсэн chart-тай ижил otCore дүрэм).</div></div>
+      <div class="note">Chart: <a href="https://www.tradingview.com/lightweight-charts/" target="_blank" rel="noopener">TradingView Lightweight Charts</a> · <span id="lcSrcNote">ботын арилжаалдаг үнийн лаа</span>, УБ цагаар, live шинэчлэгдэнэ · 🔵 ENTRY · 🔴 SL · 🟠 BE · 🟢 TP тэмдэг · ▲▼ = бусад арилжааны entry, ● = TP1/TP2, ■ = гарсан цэг · ⭐ OT: 1 Үндсэн хөдөлгөөн → 2 Pullback → 3 Шилжүүлэгч → 4 Pullback → 5 Хэмжээсийн гүйцээлт, Ү0/Ш0/1/Ш2/Ү2 түвшин, Entry Zone (үндсэн chart-тай ижил otCore дүрэм).</div></div>
       <aside id="lcSide"></aside></div></section>
 
   <section class="panel" style="margin-bottom:12px"><div class="ph"><h2>🟢 Нээлттэй арилжаа</h2><small id="openNote"></small></div><div id="openBox"></div></section>
@@ -186,7 +186,7 @@ const URL_RUNS='https://api.github.com/repos/umtdssurgalt-boop/s-trader-app/acti
 const URL_PX='https://data-api.binance.vision/api/v3/ticker/price?symbol=PAXGUSDT';
 const UB='Asia/Ulaanbaatar',NY='America/New_York';
 const TL={'1m':'1м','5m':'5м','15m':'15м','30m':'30м','1h':'1ц','4h':'4ц'},TFS=Object.keys(TL);
-const RS={tp:'🏆 TP3',sl:'⛔ SL',be:'↩️ BE',tr:'🔒 TP1',to:'⌛ Хугацаа'};
+const RS={tp:'🏆 TP3',sl:'⛔ SL',be:'↩️ BE',tr:'🔒 TP1',to:'⌛ Хугацаа',mx:'✂️ Холимог',pt:'✅ TP2 (хэсэг)',ht:'⏰ Том цаг'};
 const MD={part:'⅓ TP1 · ⅓ TP2 · ⅓ TP3 · TP1 дээр SL→entry, TP2 дээр SL→TP1',be:'TP1 дээр SL→entry, TP2 дээр SL→TP1, TP3 хүртэл бүтнээр',full:'TP3 эсвэл SL хүртэл'};
 const WD=['Ням','Даваа','Мягмар','Лхагва','Пүрэв','Баасан','Бямба'];
 const $=id=>document.getElementById(id);
@@ -230,7 +230,7 @@ function passBase(x,tKey){if(F.tf&&x.tf!==F.tf)return false;if(F.dir&&x.dir!==+F
 const closedF=()=>(P.closed||[]).filter(x=>passBase(x,'tx'));
 const openF=()=>(P.open||[]).filter(x=>passBase(x,'t'));
 const livePx=()=>PX&&Date.now()-PXt<120e3?PX:null;
-const flo=x=>{const p=livePx()??P.px;return p?x.lot*x.rem*(p-x.en)*x.dir*100:0};
+const flo=x=>{const p=livePx()??P.px;return p?(x.ru?(x.legs||[]).reduce((a,l)=>a+(l.x?0:l.left*(p-l.p)*x.dir*100),0):x.lot*x.rem*(p-x.en)*x.dir*100):0};
 
 // ---------- SVG туслах ----------
 function niceTicks(lo,hi,n=4){const sp=hi-lo||1,st=Math.pow(10,Math.floor(Math.log10(sp/n))),m=[1,2,2.5,5,10].find(k=>sp/(k*st)<=n)*st,a=Math.ceil(lo/m)*m,o=[];for(let v=a;v<=hi+1e-9;v+=m)o.push(+v.toFixed(6));return o}
@@ -366,8 +366,8 @@ function renderOpen(O){
       <div class="prog" style="--e:${dirPos(x.en)}%">
         ${[['SL',x.sl0],['E',x.en],['TP1',x.tp1],['TP2',x.tp2],[x.se?'TP':'TP3',x.tp]].filter(m=>m[1]!=null).map(([a,v])=>`<div class="m" style="left:${dirPos(v)}%"><span>${a}</span></div>`).join('')}
         ${pp!=null?`<div class="px" style="left:${pp}%" title="Одоогийн үнэ ${n2(px)}"></div>`:''}</div>
-      <div class="kv"><div><small>Entry${x.legs?` · ${x.legs.length}/3 дундаж`:''}</small>${n2(x.en)}${x.sc?`<small class="mute" style="display:block">${(legsOf(x)||[]).map(l=>`${l.n} ${LGS[l.k]} ${legTxt(l)}`).join('<br>')}</small>`:x.legs?`<small class="mute" style="display:block">${x.legs.map(l=>LGS[l.k]+' '+n2(l.p)).join(' · ')}</small>`:''}</div><div><small>SL${slTag}</small>${n2(x.sl)}</div>${x.se?'':`<div><small>TP1 / TP2</small>${n2(x.tp1)} / ${n2(x.tp2)}</div>`}<div><small>${x.se?'TP':'TP3'}</small>${n2(x.tp)}</div>
-        <div><small>Эрсдэл</small>$${n2(x.risk$)}</div><div><small>Бэлэн болсон</small>${us(x.pnl)}</div><div><small>Хөвөгч</small>${us(f)}</div><div><small>Одоо R</small>${fR(tot/(x.risk$||1))}</div></div></div>`}).join('')+'</div>';
+      <div class="kv"><div><small>Entry${x.legs?` · ${x.legs.length}/${lgKeys(x).length} дундаж`:''}</small>${n2(x.en)}${x.sc?`<small class="mute" style="display:block">${(legsOf(x)||[]).map(l=>`${l.n} ${LGS[l.k]} ${legTxt(l)}`).join('<br>')}</small>`:x.legs?`<small class="mute" style="display:block">${x.legs.map(l=>LGS[l.k]+' '+n2(l.p)).join(' · ')}</small>`:''}</div><div><small>SL${slTag}</small>${n2(x.sl)}</div>${x.se?'':`<div><small>TP1 / TP2</small>${n2(x.tp1)} / ${n2(x.tp2)}</div>`}<div><small>${x.se?'TP':'TP3'}</small>${n2(x.tp)}</div>
+        <div><small>Эрсдэл</small>$${n2(x.risk$)}</div><div><small>Бэлэн болсон</small>${us(x.pnl)}</div><div><small>Хөвөгч</small>${us(f)}</div><div><small>Одоо R</small>${fR(tot/(x.risk$||1))}</div></div>${x.htf?`<div class="note" style="margin-top:6px">${htfTxt(x)}</div>`:''}</div>`}).join('')+'</div>';
 }
 function logRows(C){
   let T=[...C].sort((a,b)=>b.tx-a.tx);
@@ -386,11 +386,11 @@ function renderLog(C){
 function renderCfg(){
   const c=P.cfg||{},sk=Object.keys(P.skip||{}).length;
   const it=[['Нэг арилжааны дээд эрсдэл',`${c.risk??10}% данс`,'PAPER_RISK_PCT'],['Бүх TP хүрвэл ашиг',`$${c.profit??100}`,'PAPER_PROFIT_USD'],['Өдрийн алдагдлын хязгаар',`−${c.daily??30}%`,'PAPER_DAILY_LOSS_PCT'],
-    ['Нэг дор нээлттэй',`≤ ${c.maxOpen??3}`,'PAPER_MAX_OPEN'],c.entry==='single'?['Удирдлага',MD[c.mode]||MD.part,'PAPER_MODE']:['Удирдлага (3 хэсэг)',`Эргэлт → TP2 · Zone → TP3 · 1 → TP2 · BE ${c.be&&c.be.pct?Math.round(c.be.pct*100)+'%':'$'+(c.be&&c.be.usd||3)}`,'PAPER_LEG_TP / PAPER_BE'],['Spread + шимтгэл',`$${c.cost??0.3} / oz`,'PAPER_COST'],
+    ['Нэг дор нээлттэй',`≤ ${c.maxOpen??3}`,'PAPER_MAX_OPEN'],c.entry==='single'?['Удирдлага',MD[c.mode]||MD.part,'PAPER_MODE']:c.entry==='two'?['Үндсэн 2 оролт',`SL нийт ≤ $${c.loss} · TP1 → BE +$${c.twoBe} · TP2 → ${c.part2}% · TP3 → үлдсэн${c.htfExit?' · том цагийн лаанд дуусгана':''}`,'PAPER_MAX_LOSS_USD / PAPER_TP2_PCT']:['Удирдлага (3 хэсэг)',`Эргэлт → TP2 · Zone → TP3 · 1 → TP2 · BE ${c.be&&c.be.pct?Math.round(c.be.pct*100)+'%':'$'+(c.be&&c.be.usd||3)}`,'PAPER_LEG_TP / PAPER_BE'],['Spread + шимтгэл',`$${c.cost??0.3} / oz`,'PAPER_COST'],
     ['Мэдээний шүүлтүүр',c.newsMin?`USD High ±${c.newsMin} мин`:'унтраалттай','PAPER_NEWS_MIN'],['Хугацааны хязгаар',`${c.maxBars??400} лаа`,'PAPER_MAX_BARS'],
     ['Эхлэл данс',`$${n2(P.start)}`,'PAPER_BALANCE'],['Өгөгдлийн эх үүсвэр',esc(P.src||'PAXG/USDT'),'BOT_SOURCE']];
   $('cfgBox').innerHTML=`<div class="cfg">${it.map(([a,b,k])=>`<div><small>${a}</small><b>${b}</b><br><code>${k}</code></div>`).join('')}</div>
-   <div class="note">${c.entry==='single'?'Entry = OT-ийн "1" түвшний limit':'Entry = 3 хэсэгчилсэн: pullback эргэх лаа · ⭐ Entry Zone-ийн гол · "1" түвшин (оролт бүр ашгийн ⅓, TP1 хүрвэл бөглөгдөөгүйг цуцална; Entry = дундаж)'} · SL = Ш0 · lot нь бүх TP хүрвэл $${c.profit??150} ашиг гарахаар тооцогдож, SL-ийн эрсдэл ${c.risk??5}%-аас хэтэрвэл багасгана · амралтын өдөр (Баасан 17:00 – Ням 18:00 NY) нээхгүй · сүүлийн 3 хоногт алгассан setup: <b>${sk}</b>. Хуурамч мөнгө — бодит арилжаа биш.</div>`;
+   <div class="note">${c.entry==='single'?'Entry = OT-ийн "1" түвшний limit':c.entry==='two'?'Entry 1 = "1" түвшний limit · Entry 2 = ⭐ Entry Zone-ийн гол (TP1 хүрвэл бөглөгдөөгүйг цуцална)':'Entry = 3 хэсэгчилсэн: pullback эргэх лаа · ⭐ Entry Zone-ийн гол · "1" түвшин (оролт бүр ашгийн ⅓, TP1 хүрвэл бөглөгдөөгүйг цуцална; Entry = дундаж)'} · SL = Ш0 · lot нь бүх TP хүрвэл $${c.profit??150} ашиг гарахаар тооцогдож, SL-ийн эрсдэл ${c.entry==='two'?'$'+c.loss:(c.risk??5)+'%'}-аас хэтэрвэл багасгана · амралтын өдөр (Баасан 17:00 – Ням 18:00 NY) нээхгүй · сүүлийн 3 хоногт алгассан setup: <b>${sk}</b>. Хуурамч мөнгө — бодит арилжаа биш.</div>`;
 }
 function renderRuns(){
   const b=$('runBox');
@@ -453,7 +453,7 @@ function csv(){if(!P)return;const T=logRows(closedF());const head=['opened_ub','
 // ---------- 📺 Live chart + арилжааны шинжилгээ (TradingView Lightweight Charts) ----------
 const LC={tf:'15m',mode:'lw',chart:null,cs:null,vs:null,mk:null,lines:[],bars:[],sel:null,ws:null,live:true,key:'',poll:null,tok:0,lastSide:0};
 const TFMS={'1m':6e4,'5m':3e5,'15m':9e5,'30m':18e5,'1h':36e5,'4h':144e5},TVI={'1m':'1','5m':'5','15m':'15','30m':'30','1h':'60','4h':'240'};
-const RSs={tp:'🏆 TP',sl:'⛔ SL',be:'↩️ BE',tr:'🔒 TP1',to:'⌛',mx:'✂️ Холимог'},RSm={tp:'TP',sl:'SL',be:'BE',tr:'TP1🔒',to:'⌛',mx:'✂️'};
+const RSs={tp:'🏆 TP',sl:'⛔ SL',be:'↩️ BE',tr:'🔒 TP1',to:'⌛',mx:'✂️ Холимог',pt:'✅ TP2 (хэсэг)',ht:'⏰ Том цаг'},RSm={tp:'TP',sl:'SL',be:'BE',tr:'TP1🔒',to:'⌛',mx:'✂️',pt:'TP2✓',ht:'⏰'};
 const toS=t=>Math.floor(t/1e3)+8*3600; // УБ цаг (UTC+8, DST-гүй) — графикийн тэнхлэг УБ цагаар
 const barT=(t,tf)=>Math.floor(t/TFMS[tf])*TFMS[tf];
 let LWP=null;
@@ -525,36 +525,45 @@ function lcPush(b){const L=LC.bars[LC.bars.length-1];if(!L||b.t<L.t)return;if(b.
 function lcState(){const e=$('lcState');if(!e)return;if(LC.mode==='tv'){e.innerHTML='<span class="dot on"></span>TradingView · OANDA:XAUUSD';return}
   const L=LC.bars[LC.bars.length-1];e.innerHTML=LC.live?`<span class="dot ${LC.src==='bot'?(BB&&Date.now()-BB.at<6e5?'on':'warn'):LC.lastTick&&Date.now()-LC.lastTick<3e4?'on':'warn'}"></span>${LC.src==='bot'?'БОТ':'LIVE'} · ${LC.src==='oanda'?'OANDA XAU/USD':LC.src==='bot'?(BB&&BB.src||'бот'):'PAXG'} ${L?'$'+n2(L.c):''} · ${LC.src==='bot'?'бот '+(BB?Math.round((Date.now()-BB.at)/6e4)+' мин өмнө':''):LC.ws?'websocket':LC.poll?(LC.src==='oanda'?'2':'5')+' сек тутам':'…'}`:`📜 Түүх горим · ${dt(LC.bars[0]?.t)} – ${dt(L?.t)}`}
 // ---------- 🪜 3 хэсэгт оролт (f1 Эргэлт · f2 Entry Zone · f3 1-ийн цэг): бөглөгдсөн / хүлээж буй / цуцалсан ----------
-const TPN={tp1:'TP1',tp2:'TP2',tp:'TP3'},LGX={tp:'✅ TP',sl:'⛔ SL',be:'↩️ BE',to:'⌛'},LGK=['f1','f2','f3'],LGN={f1:'Эргэлт',f2:'Entry Zone',f3:'1-ийн цэг'},LGS={f1:'Эргэлт',f2:'Zone',f3:'1'},LGC={f1:'#ffb84d',f2:'#2fd3a8',f3:'#c9a6ff'};
+const TPN={tp1:'TP1',tp2:'TP2',tp:'TP3'},LGX={tp:'✅ TP',sl:'⛔ SL',be:'↩️ BE',to:'⌛',ht:'⏰ Том цаг'},LGK=['f1','f2','f3'],LGN={f1:'Эргэлт',f2:'Entry Zone',f3:'1-ийн цэг'},LGS={f1:'Эргэлт',f2:'Zone',f3:'1'},LGC={f1:'#ffb84d',f2:'#2fd3a8',f3:'#c9a6ff'};
 // limit оролт (Zone / 1) түвшнээсээ өөр үнээр бөглөгдсөн бол: setup харагдах үед үнэ аль хэдийн limit-ийг давсан → лааны нээлтээр
 function legGap(T,l){if(!l||l.st!=='fill'||l.k==='f1')return null;const lv=l.k==='f3'?T.t1:T.z;if(lv==null)return null;const L=T.dir*lv;return Math.abs(L-l.p)>=.005?L:null}
+// Үндсэн 2 оролт (T.ru): 1 = 1-ийн цэг, 2 = Entry Zone
+const lgKeys=T=>T&&T.ru?(T.lg||['f3','f2']):LGK,lgN=(T,k)=>T&&T.ru?(k==='f3'?1:2):LGK.indexOf(k)+1;
 function legsOf(T){if(!T||!T.sc)return null;const s=T.dir,fl=T.legs||[],tp1=(T.ev||[]).find(e=>e.k==='tp1'),off=T.tx||tp1,
     pb25=T.dp!=null&&T.c!=null?s*(T.dp-.25*(T.dp-T.c)):null,lim={f1:pb25,f2:T.z!=null?s*T.z:null,f3:T.t1!=null?s*T.t1:null};
-  return LGK.map((k,i)=>{const f=fl.find(x=>x.k===k);if(f)return{k,n:i+1,st:'fill',p:f.p,lot:f.lot,t:f.t,tpK:f.tpK,tp:f.tp,sl:f.sl,be:f.be,x:f.x,xp:f.xp,xt:f.xt,pnl:f.pnl};
+  return lgKeys(T).map((k,i)=>{const f=fl.find(x=>x.k===k);if(f)return{k,pt:f.pt,left:f.left,cut:f.cut,n:i+1,st:'fill',p:f.p,lot:f.lot,t:f.t,tpK:f.tpK,tp:f.tp,sl:f.sl,be:f.be,x:f.x,xp:f.xp,xt:f.xt,pnl:f.pnl};
     if(k==='f2'&&T.z==null)return{k,n:i+1,st:'na',p:null};
     return{k,n:i+1,st:off?'cx':'wait',p:lim[k],why:off?(T.tx?'арилжаа хаагдсан':'TP1 хүрсэн тул цуцалсан'):k==='f1'?'pullback ≥25% болоод эргэлтийн лаа хаагдахад (зах зээлийн үнээр)':'limit — үнэ хүрэхэд'}})}
 const legTxt=l=>l.st==='fill'?`✓ ${n2(l.p)} · ${l.lot.toFixed(2)} lot`:l.st==='wait'?(l.k==='f1'?'⏳ эргэлт хүлээж байна':`⏳ limit ${n2(l.p)}`):l.st==='cx'?'✕ цуцалсан':'— zone байхгүй';
 function legsHTML(T){const L=legsOf(T);if(!L)return'';const F=L.filter(l=>l.st==='fill'),lot=F.reduce((a,l)=>a+l.lot,0);
-  return`<div class="sl-h">🪜 3 хэсэгт оролт · ${F.length}/3 бөглөгдсөн</div><table class="sd-t"><tr><th>#</th><th>Оролт</th><th>Үнэ</th><th>Lot</th><th>TP</th><th>SL</th><th>Төлөв</th></tr>${L.map(l=>`<tr><td>${l.n}</td><td>${LGN[l.k]}</td><td>${l.p==null?'—':(l.st==='fill'?'':'≈')+n2(l.p)}${legGap(T,l)!=null?`<small class="mute" style="display:block">түвшин ${n2(legGap(T,l))}</small>`:''}</td><td>${l.st==='fill'?l.lot.toFixed(2):'—'}</td><td>${l.tpK?`${TPN[l.tpK]}<small class="mute" style="display:block">${n2(l.tp)}</small>`:'—'}</td><td>${l.tpK?`${n2(l.sl)}${l.be?' <span class="up">🛡BE</span>':''}`:'—'}</td><td title="${esc(l.why||'')}">${l.st==='fill'&&l.x?`${LGX[l.x]||l.x} ${us(l.pnl||0)}`:l.st==='fill'?'<span class="up">✓ '+dt(l.t)+'</span>':l.st==='wait'?'<span style="color:#a99cff">⏳ хүлээж байна</span>':l.st==='cx'?'<span class="mute">✕ цуцалсан</span>':'<span class="mute">zone байхгүй</span>'}</td></tr>`).join('')}
-    <tr><td></td><td><b>Дундаж entry</b></td><td><b>${F.length?n2(T.en):'—'}</b></td><td><b>${lot.toFixed(2)}</b></td><td></td><td></td><td class="mute">${F.length}/3</td></tr></table>
-    <div class="note" style="margin-top:4px">Эргэлт = pullback ≥25% болоод ${T.dir>0?'ногоон лаа өмнөх лааны high-ыг':'улаан лаа өмнөх лааны low-ыг'} давж хаагдахад · Zone / 1 = limit. TP1 хүрмэгц бөглөгдөөгүй оролт цуцлагдана.${F.some(l=>l.tpK)?` Оролт бүр өөрийн TP-дээ бүтнээрээ хаагдана; лаа entry-ээс TP чиглэлд ${P&&P.cfg&&P.cfg.be&&P.cfg.be.usd!=null?'$'+P.cfg.be.usd:(P&&P.cfg&&P.cfg.be&&P.cfg.be.pct?Math.round(P.cfg.be.pct*100)+'%':'$3')} явж хаагдвал тэр оролтын SL entry-ийн дэргэд (🛡BE) шилжинэ.`:''}${L.some(l=>legGap(T,l)!=null)?`<br>ℹ️ ${L.filter(l=>legGap(T,l)!=null).map(l=>`${l.n} ${LGN[l.k]}`).join(', ')}: setup харагдах лаа (${dt(T.vT||T.t)}) нээгдэхэд үнэ аль хэдийн тэр түвшнээс ${T.dir>0?'доор':'дээр'} байсан тул limit тэр лааны нээлтийн үнээр бөглөгдсөн (түвшнээс ${T.dir>0?'хямд':'өндөр'} — илүү сайн үнэ).`:''}</div>`}
+  return`<div class="sl-h">${T.ru?'🎯 Үндсэн 2 оролт':'🪜 3 хэсэгт оролт'} · ${F.length}/${L.length} бөглөгдсөн</div><div style="overflow-x:auto"><table class="sd-t"><tr><th>#</th><th>Оролт</th><th>Үнэ</th><th>Lot</th><th>TP</th><th>SL</th><th>Төлөв</th></tr>${L.map(l=>`<tr><td>${l.n}</td><td>${LGN[l.k]}</td><td>${l.p==null?'—':(l.st==='fill'?'':'≈')+n2(l.p)}${legGap(T,l)!=null?`<small class="mute" style="display:block">түвшин ${n2(legGap(T,l))}</small>`:''}</td><td>${l.st==='fill'?l.lot.toFixed(2):'—'}</td><td>${T.ru&&l.tpK?`<small style="display:block;white-space:nowrap">TP2 × ${l.cut.toFixed(2)}</small><small style="display:block;white-space:nowrap">TP3 × ${(l.lot-l.cut).toFixed(2)}</small>`:l.tpK?`${TPN[l.tpK]}<small class="mute" style="display:block">${n2(l.tp)}</small>`:'—'}</td><td>${l.tpK?`${n2(l.sl)}${l.be?' <span class="up">🛡BE</span>':''}`:'—'}</td><td title="${esc(l.why||'')}">${l.st==='fill'&&l.x?`${LGX[l.x]||l.x} ${us(l.pnl||0)}`:l.st==='fill'?'<span class="up">✓ '+dt(l.t)+'</span>':l.st==='wait'?'<span style="color:#a99cff">⏳ хүлээж байна</span>':l.st==='cx'?'<span class="mute">✕ цуцалсан</span>':'<span class="mute">zone байхгүй</span>'}</td></tr>`).join('')}
+    <tr><td></td><td><b>Дундаж entry</b></td><td><b>${F.length?n2(T.en):'—'}</b></td><td><b>${lot.toFixed(2)}</b></td><td></td><td></td><td class="mute">${F.length}/${L.length}</td></tr></table></div>
+    <div class="note" style="margin-top:4px">${T.ru?ruTxt(T):`Эргэлт = pullback ≥25% болоод ${T.dir>0?'ногоон лаа өмнөх лааны high-ыг':'улаан лаа өмнөх лааны low-ыг'} давж хаагдахад · Zone / 1 = limit. TP1 хүрмэгц бөглөгдөөгүй оролт цуцлагдана.${F.some(l=>l.tpK)?` Оролт бүр өөрийн TP-дээ бүтнээрээ хаагдана; лаа entry-ээс TP чиглэлд ${P&&P.cfg&&P.cfg.be&&P.cfg.be.usd!=null?'$'+P.cfg.be.usd:(P&&P.cfg&&P.cfg.be&&P.cfg.be.pct?Math.round(P.cfg.be.pct*100)+'%':'$3')} явж хаагдвал тэр оролтын SL entry-ийн дэргэд (🛡BE) шилжинэ.`:''}`}${L.some(l=>legGap(T,l)!=null)?`<br>ℹ️ ${L.filter(l=>legGap(T,l)!=null).map(l=>`${l.n} ${LGN[l.k]}`).join(', ')}: setup харагдах лаа (${dt(T.vT||T.t)}) нээгдэхэд үнэ аль хэдийн тэр түвшнээс ${T.dir>0?'доор':'дээр'} байсан тул limit тэр лааны нээлтийн үнээр бөглөгдсөн (түвшнээс ${T.dir>0?'хямд':'өндөр'} — илүү сайн үнэ).`:''}</div>`}
+const HTL={'15m':'15м','1h':'1ц','4h':'4ц','1d':'1өдөр'};
+function htfTxt(T){const h=T.htf;if(!h)return'';const w=T.dir>0?'ногоон-ногоон':'улаан-улаан',q=h.L.map(c=>`${h.H==='1d'?'':fmt(c.t,{hour:'2-digit',minute:'2-digit'})+' '}${c.s>0?'🟢':c.s<0?'🔴':'⚪'}`).join(' → ');
+  return`🕯 Том цаг (${HTL[h.H]||h.H}): ${!h.cross?'❌ шилжүүлэгч лаа дамнаагүй':h.ok?`✅ ${w} дамнаж шилжсэн`:`⚠️ дамнасан ч ${w} биш`} (${q})${T.dl?` · ⏰ ${T.tx?'хязгаар ':''}${dt(T.dl)}${T.tx?'':' хүртэл дуусгана'}`:''}`}
+function ruTxt(T){const u=T.ru;return`Алдагдал нийт ≤ $${n2(u.loss)} · бүх TP зорилт $${n2(u.profit)}. TP1 → бүх оролтын SL entry ${T.dir>0?'+':'−'}$${n2(u.beOff)} (🛡BE) · TP2 → ашгийн ${Math.round(u.part*100)}%-ийг авна · TP3 → үлдсэн lot${T.dl?' · том цагийн лаа хаагдахад дуусгана':''}.`}
+// Chart дээр Entry / SL / BE тэмдгийг бүрэн зурах арилжаа: сонгосон → нээлттэй → саяхан хаагдсан
+function markT(){if(LC.sel)return LC.sel;if(!P)return null;const q=(P.open||[]).filter(x=>x.tf===LC.tf),o=q.find(x=>!x.se)||q[0];if(o)return o;const n=LC.bars.length;if(!n||!LC.live)return null;
+  const from=LC.bars[Math.max(0,n-80)].t;return closedF().filter(x=>x.tf===LC.tf&&x.t>=from).sort((a,b)=>b.tx-a.tx)[0]||null}
 function lcTrades(){if(!P)return[];return[...(P.open||[]),...closedF()].filter(x=>x.tf===LC.tf)}
 function lcOverlay(){if(!LC.cs)return;LC.lines.forEach(l=>{try{LC.cs.removePriceLine(l)}catch(e){}});LC.lines=[];
   const ms=TFMS[LC.tf],first=LC.bars[0]?.t||0,last=(LC.bars[LC.bars.length-1]?.t||0)+ms,inR=t=>t&&t>=first&&t<last,sel=LC.sel;
   const list=lcTrades().sort((a,b)=>a.t-b.t).slice(-80);if(sel&&!list.includes(sel))list.push(sel);const M=[],few=list.length<=8;
-  list.forEach(x=>{const on=sel===x,up=x.dir>0;
+  const mt=markT();list.forEach(x=>{const on=sel===x,up=x.dir>0;if(x===mt)return;   // mt-г tmDraw тод тэмдгээр зурна
     const lgM=x.sc&&x.legs&&x.legs.length&&(on||few);
     if(inR(x.t))M.push({time:toS(barT(x.t,LC.tf)),position:up?'belowBar':'aboveBar',shape:up?'arrowUp':'arrowDown',color:up?'#2fbf71':'#ef4d4d',text:on||few?`${up?'BUY':'SELL'}${on?(lgM?' ⌀'+n2(x.en):' '+n2(x.en)):''}`:'',size:on?1.6:.9});
     // 🪜 бөглөгдсөн оролт бүр өөрийн лаан дээр тусдаа сумтай (Эргэлт / Zone / 1)
-    if(lgM)x.legs.forEach(l=>{if(!inR(l.t))return;const k=LGK.indexOf(l.k)+1;M.push({time:toS(barT(l.t,LC.tf)),position:up?'belowBar':'aboveBar',shape:up?'arrowUp':'arrowDown',color:LGC[l.k]||'#c9a54a',text:on?`${k} ${LGS[l.k]} ${n2(l.p)}`:String(k),size:on?1.1:.7})});
+    if(lgM)x.legs.forEach(l=>{if(!inR(l.t))return;const k=lgN(x,l.k);M.push({time:toS(barT(l.t,LC.tf)),position:up?'belowBar':'aboveBar',shape:up?'arrowUp':'arrowDown',color:LGC[l.k]||'#c9a54a',text:on?`${k} ${LGS[l.k]} ${n2(l.p)}`:String(k),size:on?1.1:.7})});
     else if(x.legs&&x.legs.length>1&&(on||few))x.legs.forEach((l,i)=>{if(i&&inR(l.t))M.push({time:toS(barT(l.t,LC.tf)),position:up?'belowBar':'aboveBar',shape:'circle',color:'#c9a54a',text:on?`${LGK.indexOf(l.k)+1} ${LGS[l.k]}`:'',size:.8})});
     if(on)(x.ev||[]).filter(e=>e.k==='tp1'||e.k==='tp2').forEach(e=>{if(inR(e.t))M.push({time:toS(barT(e.t,LC.tf)),position:up?'aboveBar':'belowBar',shape:'circle',color:'#7bd389',text:e.k.toUpperCase()+(e.usd?' '+usd(e.usd):''),size:1})});
     if(x.tx&&inR(x.tx))M.push({time:toS(barT(x.tx,LC.tf)),position:up?'aboveBar':'belowBar',shape:'square',color:isW(x)?'#2fbf71':isL(x)?'#ef4d4d':'#c9b98a',text:on||few?`${RSm[x.res]||x.res} ${usd(x.pnl)}`:'',size:on?1.3:.8})});
   M.sort((a,b)=>a.time-b.time);LC.mk.setMarkers(M);otCalc();otReq();
-  const T=sel||(P&&(P.open||[]).find(x=>x.tf===LC.tf));
+  const T=mt;
   if(T){const L=(p,c,t,st,w=1)=>{if(p!=null&&isFinite(p))LC.lines.push(LC.cs.createPriceLine({price:p,color:c,lineWidth:w,lineStyle:st,axisLabelVisible:true,title:t}))};
-    if(!T.sc||(T.legs||[]).length)L(T.en,'#ffd970',T.legs?`Entry (дундаж ${(T.legs||[]).length}/3)`:'Entry',0,2);const LG=legsOf(T);if(LG)LG.forEach(l=>{if(l.p==null||l.st==='na'||l.st==='cx')return;if(l.st==='fill'){L(l.p,LGC[l.k],`✓${l.n} ${LGN[l.k]} · ${l.lot.toFixed(2)}`,1,1);if(!l.x&&l.be&&l.sl!=null)L(l.sl,'#ff9f43',`${l.n} SL→BE`,2,1)}else L(l.p,'#a99cff',l.k==='f1'?`⏳${l.n} Эргэлт (25%)`:`⏳${l.n} ${LGS[l.k]} limit`,3,1)});else if(T.legs&&T.legs.length>1)T.legs.forEach((l,i)=>L(l.p,'#c9a54a',`${i+1}: ${LGS[l.k]}`,1,1));L(T.sl0,'#ef4d4d','SL',2,1);if(!T.tx&&!T.sc&&T.sl!==T.sl0)L(T.sl,'#ff9f43',T.se||T.sl===T.en?'SL→BE':'SL→TP1',0,2);
-    const tpL=k=>{const q=(LG||[]).filter(l=>l.tpK===k&&l.st==='fill').map(l=>l.n);return q.length?` ← ${q.join(',')}`:''};L(T.tp1,'#9be3b0','TP1',2);L(T.tp2,'#5fd38d','TP2'+tpL('tp2'),2);L(T.tp,'#2fbf71',(T.se?'TP':'TP3')+tpL('tp'),0,2);if(T.tx&&T.xp!=null)L(T.xp,'#c9b98a','Гарсан',1)}}
+    if(!T.ru&&(!T.sc||(T.legs||[]).length))L(T.en,'#ffd970',T.legs?`Entry (дундаж ${(T.legs||[]).length}/3)`:'ENTRY',0,2);const LG=legsOf(T);if(LG)LG.forEach(l=>{if(l.p==null||l.st==='na'||l.st==='cx')return;if(l.st==='fill'){L(l.p,TMC.en,`ENTRY ${l.n}`,0,1);if(!l.x&&l.be&&l.sl!=null)L(l.sl,TMC.be,`BE ${l.n}`,0,2)}else L(l.p,'#a99cff',l.k==='f1'?`⏳${l.n} Эргэлт (25%)`:`⏳${l.n} ${LGS[l.k]} limit`,3,1)});else if(T.legs&&T.legs.length>1)T.legs.forEach((l,i)=>L(l.p,'#c9a54a',`${i+1}: ${LGS[l.k]}`,1,1));L(T.sl0,TMC.sl,'SL',0,2);if(!T.tx&&!T.sc&&T.sl!==T.sl0)L(T.sl,'#ff9f43',T.se||T.sl===T.en?'SL→BE':'SL→TP1',0,2);
+    const tpL=k=>{if(T.ru)return k==='tp2'?` ${Math.round(T.ru.part*100)}%`:' үлдсэн';const q=(LG||[]).filter(l=>l.tpK===k&&l.st==='fill').map(l=>l.n);return q.length?` ← ${q.join(',')}`:''};L(T.tp1,'#9be3b0','TP1',2);L(T.tp2,'#5fd38d','TP2'+tpL('tp2'),2);L(T.tp,'#2fbf71',T.se?'TP':'TP3'+tpL('tp'),0,2);if(T.tx&&T.xp!=null)L(T.xp,'#c9b98a','Гарсан',1)}}
 function lcFocus(){if(!LC.chart||!LC.bars.length)return;const T=LC.sel,ts=LC.chart.timeScale(),n=LC.bars.length;
   if(!T||!(T.t>=LC.bars[0].t)){ts.setVisibleLogicalRange({from:n-140,to:n+8});return}
   const ms=TFMS[LC.tf],i0=LC.bars.findIndex(b=>b.t>=barT(T.t,LC.tf)-50*ms),i1=T.tx?LC.bars.findIndex(b=>b.t>=barT(T.tx,LC.tf)):n-1;
@@ -580,9 +589,9 @@ function lcSide(){const b=$('lcSide');if(!b)return;if(!P){b.innerHTML='<div clas
   if(open){const toSL=(px-T.sl)*T.dir,toTP=(T.tp-px)*T.dir,nx=T.se?['TP',T.tp]:!hit('tp1')?['TP1',T.tp1]:!hit('tp2')?['TP2',T.tp2]:['TP3',T.tp];
     say.push(`Үнэ entry-ээс <b class="${(px-T.en)*T.dir>=0?'up':'dn'}">${((px-T.en)*T.dir>=0?'+':'−')}$${n2(Math.abs(px-T.en))}</b> (${fR((px-T.en)*T.dir/d)}) — ${tN} хүртэлх замын ${Math.round(Math.max(0,prog)*100)}%.`);
     say.push(`Дараагийн зорилт <b>${nx[0]}</b> ${n2(nx[1])} хүртэл $${n2(Math.max(0,(nx[1]-px)*T.dir))}; SL хүртэл $${n2(Math.max(0,toSL))}.`);
-    if(T.se&&T.beOn)say.push('🛡 BE боллоо — SL entry-ийн дэргэд, арилжаа эрсдэлгүй.');else if(T.sc&&(T.legs||[]).some(l=>l.tpK)){const lg=T.legs;say.push('🪜 Оролт бүр өөрийн TP-тэй: '+lg.map(l=>`${LGN[l.k]} → ${TPN[l.tpK]} ${n2(l.tp)}${l.x?' '+(LGX[l.x]||l.x):l.be?' 🛡BE':''}`).join(' · ')+'.')}else if(hit('tp2'))say.push('🔒 TP2 авсан — SL TP1 дээр, үлдсэн ⅓ ашигтай хамгаалагдсан.');else if(hit('tp1'))say.push('🛡 TP1 авсан — SL entry дээр, арилжаа эрсдэлгүй.');else say.push(`⚠️ SL Ш0 дээр — алдвал −$${n2(T.risk$)} (−1R).`);
+    if(T.se&&T.beOn)say.push('🛡 BE боллоо — SL entry-ийн дэргэд, арилжаа эрсдэлгүй.');else if(T.ru)say.push('🎯 '+ruTxt(T));else if(T.sc&&(T.legs||[]).some(l=>l.tpK)){const lg=T.legs;say.push('🪜 Оролт бүр өөрийн TP-тэй: '+lg.map(l=>`${LGN[l.k]} → ${TPN[l.tpK]} ${n2(l.tp)}${l.x?' '+(LGX[l.x]||l.x):l.be?' 🛡BE':''}`).join(' · ')+'.')}else if(hit('tp2'))say.push('🔒 TP2 авсан — SL TP1 дээр, үлдсэн ⅓ ашигтай хамгаалагдсан.');else if(hit('tp1'))say.push('🛡 TP1 авсан — SL entry дээр, арилжаа эрсдэлгүй.');else say.push(`⚠️ SL Ш0 дээр — алдвал −$${n2(T.risk$)} (−1R).`);
     if(toTP<0)say.push(tN+' түвшинг давсан — бот дараагийн ажиллалтаар хаана.')}
-  else{if(T.sc&&(T.legs||[]).some(l=>l.tpK))say.push('🪜 '+T.legs.map(l=>`${LGN[l.k]}: ${LGX[l.x]||'—'} ${us(l.pnl||0)}`).join(' · '));say.push(T.se?({tp:'🏆 TP хүрсэн.',be:'↩️ Entry-ээс BE зайд хүрсний дараа буцаж, entry-ийн дэргэд хаагдсан.',sl:'⛔ BE болохоос өмнө SL (Ш0)-д хүрсэн.',to:'⌛ 3 хоногт шийдэгдээгүй тул зах зээлийн үнээр хаасан.'}[T.res]||T.res):{mx:'✂️ Зарим оролт TP-даа, зарим нь BE/SL-ээр хаагдсан.',tp:T.sc&&(T.legs||[]).some(l=>l.tpK)?'🏆 Бүх оролт өөрийн TP-дээ хүрсэн.':'🏆 Бүх TP (TP1→TP2→TP3) биелсэн — төлөвлөгөө бүрэн гүйцсэн.',tr:'🔒 TP1, TP2 авсны дараа үнэ буцаж, TP1 дээрх хамгаалсан SL-ээр хаагдсан.',be:'↩️ TP1 авсны дараа үнэ entry рүү буцаж, BE-ээр хаагдсан.',sl:'⛔ TP1-д хүрэлгүй SL (Ш0)-д хүрсэн.',to:`⌛ ${P.cfg?.maxBars||400} лааны дотор шийдэгдээгүй тул зах зээлийн үнээр хаасан.`}[T.res]||T.res);
+  else{if(T.sc&&(T.legs||[]).some(l=>l.tpK))say.push('🪜 '+T.legs.map(l=>`${LGN[l.k]}: ${LGX[l.x]||'—'} ${us(l.pnl||0)}`).join(' · '));say.push(T.se?({tp:'🏆 TP хүрсэн.',be:'↩️ Entry-ээс BE зайд хүрсний дараа буцаж, entry-ийн дэргэд хаагдсан.',sl:'⛔ BE болохоос өмнө SL (Ш0)-д хүрсэн.',to:'⌛ 3 хоногт шийдэгдээгүй тул зах зээлийн үнээр хаасан.'}[T.res]||T.res):{mx:'✂️ Зарим оролт TP-даа, зарим нь BE/SL-ээр хаагдсан.',pt:'✅ TP2 дээр ашгаа авсан, үлдсэн lot BE-ээр хаагдсан.',ht:'⏰ Том цагийн лаа хаагдсан тул дүрмээр дуусгасан.',tp:T.sc&&(T.legs||[]).some(l=>l.tpK)?'🏆 Бүх оролт өөрийн TP-дээ хүрсэн.':'🏆 Бүх TP (TP1→TP2→TP3) биелсэн — төлөвлөгөө бүрэн гүйцсэн.',tr:'🔒 TP1, TP2 авсны дараа үнэ буцаж, TP1 дээрх хамгаалсан SL-ээр хаагдсан.',be:'↩️ TP1 авсны дараа үнэ entry рүү буцаж, BE-ээр хаагдсан.',sl:'⛔ TP1-д хүрэлгүй SL (Ш0)-д хүрсэн.',to:`⌛ ${P.cfg?.maxBars||400} лааны дотор шийдэгдээгүй тул зах зээлийн үнээр хаасан.`}[T.res]||T.res);
     if(ex&&!T.se&&T.res==='sl'&&ex.mfe>=.5*Math.abs(T.tp1-T.en)/d&&ex.mfe<Math.abs(T.tp1-T.en)/d)say.push(`Нэг хэсэгтээ ${fR(ex.mfe)} хүртэл ашигт гарч байсан — TP1 (${fR(Math.abs(T.tp1-T.en)/d)})-ийн ойролцоо очоод буцсан.`);
     if(ex&&T.res==='tp'&&ex.mae>.6)say.push(`${tN}-д хүрэхээсээ өмнө SL-ийн ${Math.round(ex.mae*100)}% хүртэл эсрэг явсан — гүн татралттай байсан.`);
     if(T.re)say.push('🔁 SL-ийн дараа үнэ 1-ийн цэгт буцаж ирэхэд хийсэн дахин оролт (TP = анхны түвшин).');
@@ -590,6 +599,7 @@ function lcSide(){const b=$('lcSide');if(!b)return;if(!P){b.innerHTML='<div clas
     else if(T.auW)say.push('🔬 SL-ийн дараах хөдөлгөөнийг ажиглаж байна…');
     if(T.reV&&T.reV.R!=null)say.push(`👻 1-ийн цэгт дахин орсон бол: ${RSs[T.reV.res]||T.reV.res} ${fR(T.reV.R)}.`);
     say.push(`Хугацаа ${dur(T.tx-T.t)} · ${session(T.t)} сешн · ${ubWd(T.t)} гараг.`)}
+  if(T.htf)say.push(htfTxt(T));
   if(ex)say.push(`MFE ${fR(ex.mfe)} (хамгийн их ашигт тал) · MAE −${Math.max(0,ex.mae).toFixed(2)}R (хамгийн их эсрэг тал)${open?' — одоог хүртэл':''}.`);
   else if(T.tf===LC.tf)say.push('<span class="mute">MFE/MAE: энэ арилжааны лаа ачаалагдаагүй байна.</span>');
   b.innerHTML=`<div class="sd-h"><button data-nav="-1" ${ix>0?'':'disabled'} title="Өмнөх">‹</button><div style="flex:1;text-align:center"><b class="${up?'up':'dn'}">${up?'▲ BUY':'▼ SELL'} · ${TL[T.tf]||T.tf}</b> <span class="mute">"${esc(T.mdl||'—')}"</span><br><span class="pill ${open?'':isW(T)?'w':isL(T)?'l':''}">${open?'🟢 Нээлттэй':RSs[T.res]||T.res}</span> <span class="mute" style="font-size:12px">${ix+1}/${nav.length}</span></div><button data-nav="1" ${ix<nav.length-1?'':'disabled'} title="Дараах">›</button><button data-x="1" title="Сонголт цуцлах">✕</button></div>
@@ -598,7 +608,7 @@ function lcSide(){const b=$('lcSide');if(!b)return;if(!P){b.innerHTML='<div clas
     <table class="sd-t"><tr><th>Түвшин</th><th>Үнэ</th><th>Зай</th><th>Хүрсэн</th></tr>${rows}</table>
     <div class="sd-kv"><div><small>RR</small>1:${rr.toFixed(2)}</div><div><small>Lot</small>${T.lot.toFixed(2)}</div><div><small>Эрсдэл</small>$${n2(T.risk$)}</div><div><small>Бэлэн болсон</small>${us(T.pnl)}</div><div><small>Хөвөгч</small>${open?us(f):'—'}</div><div><small>Нээсэн</small>${dt(T.t)}</div></div>
     ${legsHTML(T)}${otSideHTML()}<div class="sl-h">🧠 Шинжилгээ</div><ul class="sd-say">${say.map(s=>`<li>${s}</li>`).join('')}</ul>
-    <div class="sl-h">🕒 Явц</div><div class="sd-ev">${(T.ev||[]).map(e=>`<div><span class="mute">${dt(e.t)}</span> ${({open:'📥 Нээсэн',tp1:T.sc&&(T.legs||[]).some(l=>l.tpK)?'· TP1 түвшин':'✅ TP1 · ⅓',tp2:T.sc&&(T.legs||[]).some(l=>l.tpK)?'· TP2 түвшин':'✅ TP2 · ⅓','b:se':'🛡 SL→BE',tp:'🏆 '+tN,sl:'⛔ SL',be:'↩️ BE',tr:'🔒 TP1 SL',to:'⌛ Хугацаа',mx:'✂️ Дууссан',f1:'📥 Эргэлт',f2:'📥 Zone',f3:'📥 1-ийн цэг'}[e.k]||(e.k.startsWith('b:')?`🛡 ${LGN[e.k.slice(2)]} SL→BE`:e.k.startsWith('x:')?`${LGN[e.k.slice(2)]} хаагдсан`:e.k))}${e.p!=null?' @ '+n2(e.p):''} ${e.usd!=null?us(e.usd):''}</div>`).join('')}${open?'<div class="mute">… явагдаж байна</div>':''}</div>`;}
+    <div class="sl-h">🕒 Явц</div><div class="sd-ev">${(T.ev||[]).map(e=>`<div><span class="mute">${dt(e.t)}</span> ${({open:'📥 Нээсэн',tp1:T.sc&&(T.legs||[]).some(l=>l.tpK)?'· TP1 түвшин':'✅ TP1 · ⅓',tp2:T.sc&&(T.legs||[]).some(l=>l.tpK)?'· TP2 түвшин':'✅ TP2 · ⅓','b:se':'🛡 SL→BE',tp:'🏆 '+tN,sl:'⛔ SL',be:'↩️ BE',tr:'🔒 TP1 SL',to:'⌛ Хугацаа',mx:'✂️ Дууссан',pt:'✅ Дууссан',ht:'⏰ Том цагийн лаа хаагдсан',f1:'📥 Эргэлт',f2:'📥 Zone',f3:'📥 1-ийн цэг'}[e.k]||(e.k.startsWith('b:')?`🛡 ${LGN[e.k.slice(2)]} SL→BE`:e.k.startsWith('p:')?`✂️ ${LGN[e.k.slice(2)]} TP2 хэсэг`:e.k.startsWith('x:')?`${LGN[e.k.slice(2)]} хаагдсан`:e.k))}${e.p!=null?' @ '+n2(e.p):''} ${e.usd!=null?us(e.usd):''}</div>`).join('')}${open?'<div class="mute">… явагдаж байна</div>':''}</div>`;}
 function lcSelect(id,scroll){const all=[...(P.open||[]),...(P.closed||[])],T=id&&all.find(x=>x.id===id)||null;LC.sel=T;
   if(T&&T.tf!==LC.tf){LC.tf=T.tf;lcTfBtns()}if(LC.mode!=='lw')lcMode('lw');lcSide();lcLoad();
   document.querySelectorAll('[data-id]').forEach(e=>e.classList.toggle('sel',!!T&&e.dataset.id===T.id));
@@ -706,20 +716,44 @@ function otDraw(){const cv=OTL.cv;if(!cv)return;const box=$('lcBox'),W=box.clien
     g.fillStyle='#f3ecd9';g.font='800 12px Inter,sans-serif';g.fillText(t1,cx+12,cy+18);g.fillStyle=done?'#2fbf71':'#c9b98a';g.font='600 11px Inter,sans-serif';g.fillText(t2,cx+12,cy+35);
     if(R.trig!=null||tr){const bw=cw-24,p=Math.max(0,Math.min(1,pct/100));g.fillStyle='rgba(255,255,255,.08)';g.fillRect(cx+12,cy+39,bw,2);g.fillStyle='#2fd3a8';g.fillRect(cx+12,cy+39,bw*p,2)}});
   g.restore();lgDraw(g,H)}
-// 🪜 бөглөгдсөн оролт бүрийг яг бөглөгдсөн лаа + үнэ дээр дугаартай тойрог, шошготой зурна (OT давхарга асаалттай/унтраалттай аль алинд)
-function lgDraw(g,H){if(!LC.chart||!LC.cs||!P)return;const T=LC.sel||(P.open||[]).find(x=>x.tf===LC.tf);if(!T||!T.sc||T.tf!==LC.tf||!(T.legs||[]).length)return;
-  const ts=LC.chart.timeScale(),pw=ts.width(),ph=H-ts.height(),LG=legsOf(T)||[];g.save();g.beginPath();g.rect(0,0,pw,ph);g.clip();
-  const lab=[];LG.forEach(l=>{if(l.st!=='fill')return;const bt=barT(l.t,LC.tf),i=LC.bars.findIndex(b=>b.t===bt);if(i<0)return;const x=ts.logicalToCoordinate(i),y=LC.cs.priceToCoordinate(l.p);if(x==null||y==null)return;
-    const c=LGC[l.k],gap=legGap(T,l);
-    if(gap!=null){const yl=LC.cs.priceToCoordinate(gap);if(yl!=null){g.strokeStyle=c;g.globalAlpha=.8;g.setLineDash([2,3]);g.lineWidth=1;g.beginPath();g.moveTo(x-14,yl);g.lineTo(x+14,yl);g.moveTo(x,yl);g.lineTo(x,y);g.stroke();g.setLineDash([]);g.globalAlpha=1}}
-    g.strokeStyle=c;g.lineWidth=2;g.beginPath();g.moveTo(x-12,y);g.lineTo(x+12,y);g.stroke();
-    g.fillStyle=c;g.beginPath();g.arc(x,y,6,0,7);g.fill();g.strokeStyle='#0b0e17';g.lineWidth=1.5;g.stroke();g.fillStyle='#0b0e17';g.font='800 9px Inter,sans-serif';const ns=String(l.n);g.fillText(ns,x-g.measureText(ns).width/2,y+3.2);
-    lab.push({x,y,c,t:`${l.n} · ${LGN[l.k]} ${n2(l.p)}${gap!=null?` (түвшин ${n2(gap)} → нээлтээр)`:''}`})});
-  lab.sort((a,b)=>a.y-b.y);let ly=-99;g.font='700 10px Inter,sans-serif';lab.forEach(o=>{const yy=Math.max(o.y,ly+15);ly=yy;const w=g.measureText(o.t).width+10,x0=Math.min(pw-w-2,o.x+16);
-    g.fillStyle='rgba(11,14,23,.88)';g.beginPath();g.roundRect?g.roundRect(x0,yy-7.5,w,15,7):g.rect(x0,yy-7.5,w,15);g.fill();g.strokeStyle=o.c;g.lineWidth=1;g.stroke();g.fillStyle=o.c;g.fillText(o.t,x0+5,yy+3.5)});
+// 🎯 Арилжааны тэмдэг: ENTRY (цэнхэр, дугаартай) · SL (улаан ✕) · BE (улбар шар бамбай) · TP (ногоон ✓).
+// Шугам нь тухайн түвшин хүчинтэй болсон лаанаас гарсан лаа (эсвэл одоо) хүртэл; шошгууд entry-ийн зүүн талд давхцахгүй жагсана.
+const TMC={en:'#4da3ff',sl:'#ff4d5e',be:'#ffa63d',tp:'#2fd07a'};
+function tmIcon(g,k,x,y,n){const c=TMC[k];g.save();g.fillStyle=c;g.strokeStyle='#0b0e17';g.lineWidth=2;g.beginPath();
+  if(k==='be'){g.moveTo(x,y-9);g.lineTo(x+8,y-6);g.lineTo(x+7,y+3);g.lineTo(x,y+10);g.lineTo(x-7,y+3);g.lineTo(x-8,y-6);g.closePath()}
+  else if(k==='sl'){for(let i=0;i<8;i++){const a=Math.PI/8+i*Math.PI/4;g[i?'lineTo':'moveTo'](x+9*Math.cos(a),y+9*Math.sin(a))}g.closePath()}
+  else g.arc(x,y,9,0,7);
+  g.stroke();g.fill();g.fillStyle=g.strokeStyle='#0b0e17';g.lineWidth=2.2;g.lineCap='round';
+  if(k==='sl'){g.beginPath();g.moveTo(x-3.5,y-3.5);g.lineTo(x+3.5,y+3.5);g.moveTo(x+3.5,y-3.5);g.lineTo(x-3.5,y+3.5);g.stroke()}
+  else if(k==='tp'){g.beginPath();g.moveTo(x-4,y);g.lineTo(x-1,y+3.5);g.lineTo(x+4.5,y-3.5);g.stroke()}
+  else{g.font='800 11px Inter,sans-serif';g.textAlign='center';g.fillText(n||'E',x,y+4)}g.restore()}
+function lgDraw(g,H){if(!LC.chart||!LC.cs||!P)return;const T=markT();if(!T||T.tf!==LC.tf||(T.sc&&!(T.legs||[]).length))return;
+  const ts=LC.chart.timeScale(),pw=ts.width(),ph=H-ts.height(),ix=t=>LC.bars.findIndex(b=>b.t===barT(t,LC.tf)),X=t=>{const i=ix(t);return i<0?null:ts.logicalToCoordinate(i)},Y=p=>LC.cs.priceToCoordinate(p);
+  const ev=T.ev||[],L=T.sc?(legsOf(T)||[]).filter(l=>l.st==='fill'):[{k:'',n:'',p:T.en,lot:T.lot,t:T.t,xt:T.tx,xp:T.xp,x:T.res}],x0=X(T.t);if(x0==null)return;
+  const xE=T.tx?X(T.tx)??pw:pw-74,sg=T.dir>0?'+':'−',lab=[];g.save();g.beginPath();g.rect(0,0,pw,ph);g.clip();
+  const line=(k,p,a,b,w,dash)=>{const y=Y(p);if(y==null||a==null)return null;g.strokeStyle=TMC[k];g.lineWidth=w;g.setLineDash(dash||[]);g.beginPath();g.moveTo(a,y);g.lineTo(Math.max(b,a+14),y);g.stroke();g.setLineDash([]);return y};
+  const add=(k,y,t,n,dim)=>{if(y!=null)lab.push({k,y,t,n,dim})},ic=[];
+  const loss=L.reduce((a,l)=>a+Math.abs(l.p-T.sl0)*l.lot*100,0);
+  add('sl',line('sl',T.sl0,x0,xE,2.5),`SL · ${n2(T.sl0)} · −$${loss.toFixed(0)}`);
+  if(T.res==='sl')ic.push(['sl',xE,Y(T.sl0)]);
+  L.forEach(l=>{const xf=X(l.t),xo=l.xt?X(l.xt)??xE:xE,y=line('en',l.p,xf,xo,2);if(y==null)return;add('en',y,`ENTRY${l.n?' '+l.n:''} · ${n2(l.p)} · ${l.lot.toFixed(2)} lot`,l.n);ic.push(['en',xf,y,l.n]);
+    const b=ev.find(e=>e.k==='b:'+l.k);
+    if(b){const xb=X(b.t),yb=line('be',b.p,xb,xo,2.5);if(yb!=null){add('be',yb,`BE${l.n?' '+l.n:''} · ${n2(b.p)} (${sg}$${Math.abs(b.p-l.p).toFixed(2)})`,l.n);ic.push(['be',xb,yb,l.n])}}
+    else if(T.ru&&!T.tx&&!l.x){const pb=l.p+T.dir*T.ru.beOff;add('be',line('be',pb,xf,xE,1,[3,4]),`BE ${l.n} · ${n2(pb)} · TP1 хүрвэл`,l.n,1)}
+    if(l.pt)ic.push(['tp',X(l.pt.t),Y(l.pt.p)]);if(l.x==='tp')ic.push(['tp',X(l.xt),Y(l.xp)])});
+  if(!T.sc&&T.sl!==T.sl0){const b=ev.find(e=>e.k===(T.se?'b:se':'tp1')),xb=b&&X(b.t);add('be',line('be',T.sl,xb??x0,xE,2.5),`BE ${n2(T.sl)}`,'');if(xb!=null)ic.push(['be',xb,Y(T.sl)])}
+  ic.forEach(([k,x,y,n])=>{if(x!=null&&y!=null)tmIcon(g,k,x,y,n)});
+  // шошго: entry-ийн зүүн талд, доод/дээд зайг тэнцүүлж давхцуулахгүй
+  lab.sort((a,b)=>a.y-b.y);g.font='800 11px Inter,sans-serif';const hh=20;let ly=-99;lab.forEach(o=>{o.yy=Math.max(o.y,ly+hh+2);ly=o.yy});
+  const sh=lab.length?lab.reduce((a,o)=>a+o.yy-o.y,0)/lab.length:0,over=Math.max(0,(lab.length?lab[lab.length-1].yy-sh:0)-(ph-12));
+  lab.forEach(o=>{const y=o.yy-sh-over,w=g.measureText(o.t).width+30,xl=Math.max(4,x0-w-26),c=TMC[o.k];g.globalAlpha=o.dim?.8:1;
+    if(xl+w<x0-4){g.strokeStyle=c;g.lineWidth=1;g.beginPath();g.moveTo(xl+w,y);g.lineTo(x0-10,o.y);g.lineTo(x0,o.y);g.stroke()}
+    g.fillStyle=o.dim?'#1b1626':c;g.beginPath();g.roundRect?g.roundRect(xl,y-hh/2,w,hh,6):g.rect(xl,y-hh/2,w,hh);g.fill();if(o.dim){g.strokeStyle=c;g.setLineDash([3,3]);g.stroke();g.setLineDash([])}
+    g.fillStyle=o.dim?c:'#0b0e17';g.fillText(o.t,xl+22,y+4);g.globalAlpha=1;g.save();g.translate(xl+11,y);g.scale(.72,.72);tmIcon(g,o.k,0,0,o.n);g.restore()});
+  if(T.tx){const tx=`${RSs[T.res]||T.res} ${usd(T.pnl)}`,w=g.measureText(tx).width+14,y=Math.max(12,Math.min(ph-12,(Y(T.xp)??0)-26)),xl=Math.min(pw-w-2,xE+10);g.fillStyle='rgba(11,14,23,.92)';g.beginPath();g.roundRect?g.roundRect(xl,y-11,w,22,6):g.rect(xl,y-11,w,22);g.fill();g.strokeStyle=g.fillStyle=T.pnl>=0?TMC.tp:TMC.sl;g.lineWidth=1.5;g.stroke();g.fillText(tx,xl+7,y+4)}
   g.restore()}
 // Сонгосон арилжааны OT бүтцийн хүснэгт (баруун самбарт)
-function otSideHTML(){if(!OTL.on||!LC.sel)return'';const o=OTL.list.find(x=>x.kind==='trade');if(!o)return OTL.C?'<div class="note">⭐ OT бүтэц: энэ арилжааны лаа ачаалагдаагүй тул бүтцийг зурж чадсангүй.</div>':'';
+function otSideHTML(){if(!OTL.on||!LC.sel||LC.sel.se)return'';const o=OTL.list.find(x=>x.kind==='trade');if(!o)return OTL.C?'<div class="note">⭐ OT бүтэц: энэ арилжааны лаа ачаалагдаагүй тул бүтцийг зурж чадсангүй.</div>':'';
   const R=o.R,s=o.s,p=v=>n2(s*v),r=[['Ү0 · үндсэн хөдөлгөөний эхлэл',R.A.p],['Үндсэн хөдөлгөөний '+(s>0?'оргил':'ёроол'),R.B.p],['Ш0 · шилжүүлэгчийн эхлэл',R.C.p],['Ш2 · шилжүүлэгчийн төгсгөл',R.D.p],['1 · entry цэг',R.T1],['Pullback-ийн төгсгөл (E)',R.E],['Ү2 · бүтэн хэмжээ',R.tS]];
   return`<div class="sl-h">⭐ OT бүтэц · "${esc(R.mdl||'—')}" загвар</div><table class="sd-t">${r.map(([a,v])=>`<tr><td>${a}</td><td>${p(v)}</td></tr>`).join('')}<tr><td>Шилжүүлэгч / үндсэн хөдөлгөөн</td><td>${((R.D.p-R.C.p)/Math.max(1e-9,R.B.p-R.A.p)).toFixed(2)}×</td></tr></table>`}
 function otToggle(){OTL.on=!OTL.on;localStorage.setItem('sTraderLcOt',OTL.on?'1':'0');const b=$('lcOtBtn');if(b){b.classList.toggle('on',OTL.on);b.textContent=OTL.on?'⭐ OT хөдөлгөөн':'☆ OT хөдөлгөөн'}OTL.key='';if(OTL.on)otLib().then(()=>otCalc(true));otDraw();lcSide()}

@@ -12,13 +12,15 @@ const { loadCore } = require('./lib/core');
 const C = loadCore();
 const SH = require('./lib/shift');
 const PAPER = require('./lib/paper');
+const HT = require('./lib/htf');
 
 const ENV = process.env;
 const TOKEN = (ENV.TELEGRAM_BOT_TOKEN || '').trim().replace(/^['"]|['"]$/g, '').replace(/^bot(?=\d)/i, '').replace(/^.*api\.telegram\.org\/bot/i, '').split('/')[0].trim();
 let CHAT = (ENV.TELEGRAM_CHAT_ID || '').trim();
 const TFS = (ENV.BOT_TFS || '1m,5m,15m,30m,1h').split(',').map(s => s.trim()).filter(Boolean);
 const EVENTS = new Set((ENV.BOT_EVENTS || 'start,signal,setup,entry,result').split(',').map(s => s.trim()));
-const USD = +ENV.BOT_PROFIT_USD || 150;            // TP3 хүрэхэд олох ашиг ($) — аппын OT lot дүрэм
+const USD = +ENV.BOT_PROFIT_USD || 100;            // TP3 хүрэхэд олох ашиг ($)
+const MAXL = +ENV.BOT_MAX_LOSS_USD || 50;          // SL хүрэхэд алдах дээд хязгаар ($) — lot үүнээс хэтрэхгүй
 const SRC = (ENV.BOT_SOURCE || 'auto').trim();      // auto | oanda | xau | paxg
 const DATA = require('./lib/data');
 const OANDA = { token: ENV.OANDA_TOKEN || '', env: ENV.OANDA_ENV || '' };
@@ -122,7 +124,7 @@ function newsNear(t) { return NEWS.find(x => Math.abs(x.t - t) <= NEWS_MIN * 6e4
 const hmUB = t => new Date(t).toLocaleTimeString('mn-MN', { timeZone: 'Asia/Ulaanbaatar', hour: '2-digit', minute: '2-digit', hour12: false });
 
 // ---------- шинжилгээ ----------
-const lotOf = (e, tp) => Math.max(0.01, Math.round(USD / (Math.abs(tp - e) * 100) * 100) / 100);
+const lotOf = (e, tp, sl) => Math.max(0.01, Math.min(Math.round(USD / (Math.abs(tp - e) * 100) * 100) / 100, Math.floor(MAXL / (Math.abs(e - sl) * 100) * 100) / 100));
 const FL = { trend: 'Трендийн дагуу', span: 'Том лаа дамнасан', kz: 'Killzone', run: '≥3 лаа', disp: 'Хүчтэй шилж.', zone: 'Zone-д хүрсэн', fib: 'PB 38–62%' };
 function checks(f) { return f ? Object.keys(FL).map(k => `${f[k] ? '✓' : '✗'} ${FL[k]}`).join(' · ') : '' }
 
@@ -141,16 +143,18 @@ function analyse(d, tf) {
         const T1 = F(S.T1), sl = F(S.sl), tp = F(S.tS), rr = Math.abs(tp - T1) / Math.abs(T1 - sl);
         ev.push({ type: 'signal', key: id + '|signal', t: tOf(S.s2i), text:
           `📣 <b>OT арилжааны дохио — ${side}</b> ${arrow} · ${TFL[tf]}\nҮндсэн хөдөлгөөний ${s > 0 ? 'оргил' : 'ёроол'} (B ${f2(F(S.B.p))}) эвдэрлээ. Pullback-ийг хүлээ:\n` +
-          `• ${side} limit (1): <b>${f2(T1)}</b> <i>(урьдчилсан)</i>\n• SL (Ш0): ${f2(sl)}\n• TP3 (Ү2): ${f2(tp)} · RR 1:${rr.toFixed(2)} · lot ≈ ${lotOf(T1, tp).toFixed(2)}` });
+          `• ${side} limit (1): <b>${f2(T1)}</b> <i>(урьдчилсан)</i>\n• SL (Ш0): ${f2(sl)}\n• TP3 (Ү2): ${f2(tp)} · RR 1:${rr.toFixed(2)} · lot ≈ ${lotOf(T1, tp, sl).toFixed(2)}\n${HT.text(HT.info(C, d, tf, s, tOf(S.C.i), tOf(S.s2i), null), s)}` });
       }
     }
     // 2) OT setup (1-ийн цэгийн limit) → entry → TP/SL
     const R = C.otCore(dd, atr);
     if (!R || R.inv || R.missed) continue;
     const id = `${tf}|${s}|${tOf(R.C.i)}|${tOf(R.D.i)}`, en = F(R.entry), sl = F(R.sl), tp = F(R.tp), tp1 = F(R.tp1), tp2 = F(R.tp2);
-    const lot = lotOf(en, tp), risk$ = lot * Math.abs(en - sl) * 100, rr = Math.abs(tp - en) / Math.abs(en - sl);
+    const lot = lotOf(en, tp, sl), risk$ = lot * Math.abs(en - sl) * 100, rr = Math.abs(tp - en) / Math.abs(en - sl);
     let f = null; try { f = C.otFeat(dd, R, atr, n, tf) } catch (e) { }
-    const lv = `• Entry (1): <b>${f2(en)}</b>\n• SL (Ш0): ${f2(sl)}  <i>(−$${risk$.toFixed(0)})</i>\n• TP1 ${f2(tp1)} · TP2 ${f2(tp2)} · TP3 <b>${f2(tp)}</b>\n• RR 1:${rr.toFixed(2)} · lot <b>${lot.toFixed(2)}</b> (TP3 = $${USD})`;
+    const htfLine = R => { const I = HT.info(C, d, tf, s, tOf(R.C.i), tOf(R.D.i), R.trig != null ? tOf(R.trig) : null); return I ? `${HT.text(I, s)}\n${HT.endText(I, Date.now())}` : '' };
+    const lv = `• Entry (1): <b>${f2(en)}</b>\n• SL (Ш0): ${f2(sl)}  <i>(−$${risk$.toFixed(0)})</i>\n• TP1 ${f2(tp1)} · TP2 ${f2(tp2)} · TP3 <b>${f2(tp)}</b>\n• RR 1:${rr.toFixed(2)} · lot <b>${lot.toFixed(2)}</b> (TP3 = +$${(lot * Math.abs(tp - en) * 100).toFixed(0)})\n` +
+      htfLine(R);
     if (R.trig == null && !R.res) {
       ev.push({ type: 'setup', key: id + '|setup', t: tOf(R.D.i), fresh: true, text:
         `📌 <b>OT ${side} limit бэлэн</b> ${arrow} · ${TFL[tf]} · "${R.mdl}" загвар\n${lv}\n${checks(f)}` });

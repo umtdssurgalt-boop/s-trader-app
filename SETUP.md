@@ -70,7 +70,8 @@ Settings → Secrets and variables → Actions → **Variables**. Хоосон �
 |---|---|---|
 | `BOT_TFS` | `1m,5m,15m,30m,1h` | Шалгах хүрээ (2026-12-19 сонгосон) |
 | `BOT_EVENTS` | `start,signal,setup,entry,result` | Илгээх дохионы төрөл |
-| `BOT_PROFIT_USD` | `150` | TP3 хүрэхэд олох ашиг → lot |
+| `BOT_PROFIT_USD` | `100` | TP3 хүрэхэд олох ашиг → lot |
+| `BOT_MAX_LOSS_USD` | `50` | Дохионы lot: SL хүрэхэд алдах дээд хязгаар ($) |
 | `BOT_SOURCE` | `auto` | `auto` = Twelve Data → OANDA → Binance PAXG. Бусад: `td`, `oanda`, `xau`, `paxg` |
 | `OANDA_ENV` | автомат | `practice` / `live` |
 
@@ -90,8 +91,11 @@ Settings → Secrets and variables → Actions → **Variables**. Хоосон �
 | `PAPER_MODE` | `part` | (single горим) ⅓·⅓·⅓; TP1 → SL entry, TP2 → SL TP1 |
 | `PAPER_LEG_TP` | `f1:tp2,f2:tp3,f3:tp2` | (scale) оролт бүрийн TP: Эргэлт → TP2, Zone → TP3, 1 → TP2 |
 | `PAPER_BE` | `3` | (scale) лаа оролтоос TP чиглэлд $3 (эсвэл `50%` = замын хагас) явж хаагдвал SL → entry-ийн дэргэд · `off` |
-| `PAPER_BE_OFF` | шимтгэл | BE SL-ийг entry-ээс хэдэн $ ашигт талд тавих |
-| `PAPER_ENTRY` | `scale` | **3 хэсэгчилсэн оролт** (эргэлт · Entry Zone · 1-ийн цэг, оролт бүр ⅓); `single` = зөвхөн 1-ийн цэгт |
+| `PAPER_BE_OFF` | `1` (two), шимтгэл (scale) | BE SL-ийг entry-ээс хэдэн $ ашигт талд тавих |
+| `PAPER_ENTRY` | `two` | `two` = **үндсэн 2 оролт**: Entry 1 = 1-ийн цэг, Entry 2 = Entry Zone; TP $100, SL нийт ≤ $50; TP1 → 2 оролтын SL entry +$1 (BE), TP2 → ашгийн 70%, TP3 → үлдсэн; том цагийн лаанд дуусгана · `scale` = 3 хэсэгчилсэн оролт · `single` = зөвхөн 1-ийн цэгт |
+| `PAPER_MAX_LOSS_USD` | `50` | (two) нэг арилжааны алдагдлын дээд хязгаар ($, шимтгэлтэй, 2 оролт нийлээд). Lot үүгээр багасна; 0.01 lot ч хэтэрвэл тэр оролтыг хийхгүй |
+| `PAPER_TP2_PCT` | `70` | (two) TP2 дээр авах ашгийн хувь, үлдсэн lot TP3 хүртэл. 0.01 lot хуваагдахгүй тул TP2 дээр бүтнээрээ хаагдана |
+| `PAPER_HTF_EXIT` | `on` | (two) оролт хийсэн том цагийн лаа (1м→15м, 5м→1ц, 15м/30м→4ц, 1ц→1өдөр, UTC) хаагдахад арилжааг дуусгана · `off` = унтраах |
 | `PAPER_COST` | `0.3` | Spread/шимтгэл ($ үнэ) |
 | `PAPER_TFS` | ботын бүх хүрээ | Жишээ `15m,30m,1h` |
 | `PAPER_FILTERS` | — | ⏳ PR #13 (нээлттэй, merge хийгдээгүй) нэмнэ: `htf` (1ц+4ц EMA50 чиг), `kz` (killzone), `break`. 2026-12-26 хүртэл paper-ийг ажиглаад шийдэхээр тохиролцсон. Одоогийн `main` дээр байхгүй |

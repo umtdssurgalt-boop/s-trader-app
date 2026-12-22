@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Paper trading-ийн хоёр оролтын аргыг түүхэн өгөгдөл дээр харьцуулна (paper ботын яг ижил кодоор, лаа лаагаар):
-//   single = зөвхөн 1-ийн цэгт нэг оролт · scale = 3 хэсэгчилсэн оролт (эргэлт · Entry Zone · 1-ийн цэг)
+// Paper trading-ийн оролтын аргуудыг түүхэн өгөгдөл дээр харьцуулна (paper ботын яг ижил кодоор, лаа лаагаар):
+//   two = үндсэн 2 оролт (1-ийн цэг + Entry Zone, SL ≤ $50, TP $100, анхдагч) · single = зөвхөн 1-ийн цэгт нэг оролт · scale = 3 хэсэгчилсэн оролт (эргэлт · Entry Zone · 1-ийн цэг)
 //   node bot/paper-bt.js [tfs=5m,15m] [days=60] [source=paxg]
 'use strict';
 const fs = require('fs');
@@ -34,9 +34,9 @@ function replay(d, tf, entry) {
     const need = Math.ceil(+days * 864e5 / C.TFMS[tf]) + WIN;
     let d;
     try { d = (await DATA.load(tf, need, { source, min: WIN + 50 })).d } catch (e) { lines.push(`| ${tf} | ⚠️ ${e.message} |`); continue }
-    for (const entry of ['single', 'scale']) {
+    for (const entry of (process.env.BT_ENTRY || 'two,scale,single').split(',')) {
       const t0 = Date.now(), r = replay(d, tf, entry);
-      lines.push(`| ${tf} | ${entry === 'scale' ? '3 хэсэгчилсэн' : 'Нэг (1-ийн цэг)'} | ${r.N} | ${(r.wr * 100).toFixed(0)}% | ${r.pf === Infinity ? '∞' : r.pf.toFixed(2)} | ${r.net >= 0 ? '+' : ''}${r.net.toFixed(0)} | ${r.avg.toFixed(1)} | ${r.R.toFixed(1)} | ${(r.dd * 100).toFixed(1)}% | ${r.tp3} (${r.tp3$.toFixed(0)}) | ${entry === 'scale' ? r.legs.join('/') : '—'} |`);
+      lines.push(`| ${tf} | ${{ two: 'Үндсэн 2 оролт', scale: '3 хэсэгчилсэн' }[entry] || 'Нэг (1-ийн цэг)'} | ${r.N} | ${(r.wr * 100).toFixed(0)}% | ${r.pf === Infinity ? '∞' : r.pf.toFixed(2)} | ${r.net >= 0 ? '+' : ''}${r.net.toFixed(0)} | ${r.avg.toFixed(1)} | ${r.R.toFixed(1)} | ${(r.dd * 100).toFixed(1)}% | ${r.tp3} (${r.tp3$.toFixed(0)}) | ${entry !== 'single' ? r.legs.join('/') : '—'} |`);
       console.error(`${tf} ${entry}: ${((Date.now() - t0) / 1000).toFixed(0)} сек, ${d.length} лаа`);
     }
   }
