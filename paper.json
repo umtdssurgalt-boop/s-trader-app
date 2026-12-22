@@ -2065,6 +2065,10 @@
  ],
  "created": 1797851439467,
  "cfg": {
+  "loss": 50,
+  "part2": 70,
+  "twoBe": 1,
+  "htfExit": true,
   "legs": "f1,f2,f3",
   "legTp": {
    "f1": "tp2",
@@ -2080,7 +2084,7 @@
   "reMinRR": 0.5,
   "reBars": 60,
   "learn": "note",
-  "entry": "scale",
+  "entry": "two",
   "risk": 10,
   "profit": 100,
   "newsMin": 30,
