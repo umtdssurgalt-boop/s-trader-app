@@ -135,23 +135,74 @@ function tdBars(cache, tf) {
   return a.map(b => ({ t: b[0], o: b[1], h: b[2], l: b[3], c: b[4], v: 0, x: true }));
 }
 
-const NAMES = { td: 'Twelve Data XAU/USD', oanda: 'OANDA XAU/USD', xau: BIN.xau.nm, paxg: BIN.paxg.nm };
+// ---------- MT5 (OANDA Global) EA-ийн bid лаа (mt5/OT_Feed.mq5 → workflow_dispatch input "mt5") ----------
+// EA 1м лаа хаагдах бүрт бот-ын workflow-ийг өөрийн лаатай нь дуудна. Мөрүүд (CSV):
+//   V,1,<at UTC сек>,<сервер−GMT сек>,<symbol>,<bid>,<ask>,<server>
+//   B,<tf>,<лааны нээлт, СЕРВЕРИЙН цагаар сек>,o,h,l,c      (зөвхөн хаагдсан лаа)
+//   END
+// Ихэнх MT5 брокер (OANDA орно) сервер цаг = Нью-Йорк + 7ц (17:00 NY = 00:00) тул зуны цагийн шилжилтийг
+// лаа бүрт тусад нь тооцно. Сервер өөр бүстэй бол EA-гийн одоогийн зөрүүг тогтмолоор хэрэглэнэ.
+const NYO = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', timeZoneName: 'shortOffset' });
+const nyOff = t => { const m = (NYO.formatToParts(t).find(x => x.type === 'timeZoneName') || {}).value.match(/GMT([+-]\d+)/); return (m ? +m[1] : -5) * 3600 };
+const MT5_CAP = { '1m': 1500 };
+function mt5Ingest(cache, csv, now = Date.now()) {
+  const L = String(csv || '').split(/\r?\n|\\n|;/).map(s => s.trim()).filter(Boolean);
+  const v = (L.find(l => l.startsWith('V,')) || '').split(',');
+  if (v[1] !== '1' || !L.includes('END')) throw new Error('MT5 feed буруу хэлбэр (V,1 … END алга)');
+  const at = +v[2] * 1000, off = +v[3];
+  if (!(at > 1.6e12) || at > now + 3e5 || !isFinite(off)) throw new Error('MT5 feed цаг буруу');
+  const ny7 = Math.abs(off - (nyOff(at) + 7 * 3600)) < 60;   // сервер = NY+7 эсэх
+  const toUtc = ts => ny7 ? ts - (nyOff((ts - off) * 1000) + 7 * 3600) : ts - off;
+  const add = {};
+  for (const l of L) {
+    if (!l.startsWith('B,')) continue;
+    const [, tf, ts, o, h, lo, c] = l.split(','), ms = TFMS[tf];
+    if (!ms || !(+c > 0)) continue;
+    const t = toUtc(+ts) * 1000;
+    if (t + ms > at + 5e3) continue;                             // хаагдаагүй лаа
+    (add[tf] = add[tf] || []).push([t, +o, +h, +lo, +c]);
+  }
+  cache.tf = cache.tf || {};
+  let n = 0;
+  for (const tf in add) { n += add[tf].length; cache.tf[tf] = mergeBars(cache.tf[tf] || [], add[tf]).slice(-(MT5_CAP[tf] || 1100)) }
+  if (at >= (cache.at || 0)) Object.assign(cache, { at, off, ny7, sym: v[4] || '', bid: +v[5] || null, ask: +v[6] || null, srv: v[7] || '' });
+  return n;
+}
+// Ашиглаж болох эсэх: EA сүүлийн 3 минутад ирсэн (зах хаалттай үед 3 хоног) бөгөөд хүрээ бүрт ≥ min лаа.
+function mt5Fresh(cache, tfs, now = Date.now(), min = 300) {
+  if (!cache || !cache.at) return { ok: false, why: 'MT5 feed ирээгүй' };
+  const age = now - cache.at;
+  if (age > (goldClosed(now) ? 3 * 864e5 : 3 * 6e4)) return { ok: false, why: `MT5 feed ${Math.round(age / 6e4)} мин хуучирсан` };
+  const short = tfs.filter(tf => ((cache.tf || {})[tf] || []).length < min);
+  return { ok: true, age, short };
+}
+function mt5Bars(cache, tf) {
+  const a = ((cache || {}).tf || {})[tf];
+  if (!a || !a.length) throw new Error('MT5 кэш хоосон (' + tf + ')');
+  return a.map(b => ({ t: b[0], o: b[1], h: b[2], l: b[3], c: b[4], v: 0, x: true }));
+}
+
+const NAMES = { mt5: 'MT5 OANDA XAUUSD (bid)', td: 'Twelve Data XAU/USD', oanda: 'OANDA XAU/USD', xau: BIN.xau.nm, paxg: BIN.paxg.nm };
 
 // Эх үүсвэрийн дараалал: OANDA_TOKEN байвал OANDA (TradingView-тэй ижил), үгүй бол Binance.
-function order(src, hasTok, ok, hasTd) {
+// MT5 feed шинэ бол үргэлж эхэнд (TradingView OANDA-тай яг ижил bid); MT5 унтарсан үед Twelve Data нөөц.
+function order(src, hasTok, ok, hasTd, hasMt5) {
   src = (src || 'auto').trim().toLowerCase();
+  if (src === 'mt5') return hasTd ? ['mt5', 'td'] : ['mt5'];
   if (src !== 'auto') return [src];
   const base = [...(hasTd ? ['td'] : []), ...(hasTok ? ['oanda'] : []), 'xau', 'paxg'];
-  return ok ? [ok, ...base.filter(x => x !== ok)] : base;
+  const b = ok && ok !== 'mt5' ? [ok, ...base.filter(x => x !== ok)] : base;
+  return hasMt5 ? ['mt5', ...b] : b;
 }
 
 // limit лаа (хамгийн сүүлийн хаагдсан лаа хүртэл) буцаана. { d, src }
 async function load(tf, limit, o = {}) {
   let err; const fails = [];
-  for (const key of order(o.source, !!cleanTok(o.token), o.ok, !!o.td)) {
+  for (const key of order(o.source, !!cleanTok(o.token), o.ok, !!o.td, !!o.mt5)) {
     try {
       if (key === 'td' && !o.td) throw new Error('TWELVEDATA_KEY алга');
-      let d = key === 'td' ? tdBars(o.td, tf) : key === 'oanda' ? await oandaKlines(tf, limit + 1, o) : await binanceKlines(key, tf, limit + 1, o.endTime);
+      if (key === 'mt5' && !o.mt5) throw new Error('MT5 feed алга эсвэл хуучирсан');
+      let d = key === 'mt5' ? mt5Bars(o.mt5, tf) : key === 'td' ? tdBars(o.td, tf) : key === 'oanda' ? await oandaKlines(tf, limit + 1, o) : await binanceKlines(key, tf, limit + 1, o.endTime);
       if (o.closedOnly !== false) d = d.filter(b => b.x && b.t + TFMS[tf] <= Date.now());
       const seen = new Set(); d = d.filter(b => !seen.has(b.t) && seen.add(b.t)).sort((a, b) => a.t - b.t);
       d = d.slice(-limit).map(({ x, ...b }) => b);
@@ -162,4 +213,4 @@ async function load(tf, limit, o = {}) {
   throw err;
 }
 
-module.exports = { goldClosed, tdSync, tdFetch, aggregate, load, oandaKlines, binanceKlines, NAMES, GRAN, order, cleanTok };
+module.exports = { mt5Ingest, mt5Fresh, mt5Bars, goldClosed, tdSync, tdFetch, aggregate, load, oandaKlines, binanceKlines, NAMES, GRAN, order, cleanTok };

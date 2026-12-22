@@ -42,7 +42,7 @@
 | `BOT_MAX_LOSS_USD` | `50` | Дохионы lot: SL хүрэхэд алдах дээд хязгаар ($) |
 | `BOT_SE` | `on` | ⚡ 1м шилжүүлэгчийн эхэнд entry дохио. `off` = унтраах |
 | `BOT_SE_USD` / `BOT_SE_SL` / `BOT_SE_M` / `BOT_SE_RR` / `BOT_SE_BE` | `90` / `30` / `0` / `0.5` / `3` | TP хүрэхэд $ · SL-ийн дээд алдагдал $ · TP-ийн байрлал: `0` = яг $ дүнгээр, `1` / `1.27` = Ш0 + үндсэн × M · хамгийн бага RR (зөвхөн M > 0 үед) · BE: лаа entry-ээс $X цааш хаагдвал SL → entry ± 0.3 (`0` = унтраах, `-50` = TP-ийн 50%) |
-| `BOT_SOURCE` | `auto` | `auto` = `TWELVEDATA_KEY` → `OANDA_TOKEN` → Binance дарааллаар · `td` · `oanda` · `xau` = Binance XAU/USDT futures · `paxg` = PAXG/USDT |
+| `BOT_SOURCE` | `auto` | `auto` = MT5 EA feed (`mt5/OT_Feed.mq5`, сүүлийн 3 мин дотор ирсэн бол) → `TWELVEDATA_KEY` → `OANDA_TOKEN` → Binance дарааллаар · `td` · `oanda` · `xau` = Binance XAU/USDT futures · `paxg` = PAXG/USDT |
 | `OANDA_ENV` | (автомат) | `practice` (demo данс) эсвэл `live`. Хоосон бол token-оор нь өөрөө танина |
 
 ## Бодит XAU/USD spot үнэ (Twelve Data) — санал болгох

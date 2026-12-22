@@ -588,10 +588,12 @@ function prune(P, now) { if (P.skip) for (const k in P.skip) if (P.skip[k] < now
 
 // Үнийн эх үүсвэр солигдоход (жишээ нь PAXG → Twelve Data) хуучин эх үүсвэрийн түвшинтэй нээлттэй арилжааг
 // шинэ үнээр дахин тооцвол худал үр дүн гарна → entry үнээр (үлдсэн хэсэг 0 P/L) хааж, тэмдэглэнэ.
-const srcKey = s => /twelve/i.test(s || '') ? 'td' : /oanda/i.test(s || '') ? 'oanda' : /xau\/usdt/i.test(s || '') ? 'xau' : s ? 'paxg' : '';
+const srcKey = s => /mt5/i.test(s || '') ? 'mt5' : /twelve/i.test(s || '') ? 'td' : /oanda/i.test(s || '') ? 'oanda' : /xau\/usdt/i.test(s || '') ? 'xau' : s ? 'paxg' : '';
 function switchSource(P, name, now) {
   const msgs = [], was = srcKey(P.src), nw = srcKey(name);
-  if (was && nw && was !== nw) for (const T of P.open.splice(0)) {
+  // MT5 OANDA ↔ Twelve Data ↔ OANDA бол бүгд XAU/USD spot (зөрүү ихэвчлэн < $1) → арилжааг хаахгүй
+  const SPOT = ['mt5', 'td', 'oanda'];
+  if (was && nw && was !== nw && !(SPOT.includes(was) && SPOT.includes(nw))) for (const T of P.open.splice(0)) {
     T.res = 'to'; T.tx = now; T.xp = T.en; T.rem = 0; T.R = r2((T.pnl || 0) / T.risk$); T.why = 'src';
     T.ev.push({ k: 'to', t: now, p: T.en, usd: 0 });
     const D = day(P, now); if (isW(T)) D.w++; else if (isL(T)) D.l++; else D.be++;
