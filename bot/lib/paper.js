@@ -596,7 +596,7 @@ function dailySummary(P, now) {
   const rows = closedY.slice(-12).map(x => `${RES[x.res] || x.res} ${x.dir > 0 ? 'BUY' : 'SELL'} ${TFL[x.tf] || x.tf} ${usd(x.pnl)}`).join('\n');
   return `🧪📊 <b>Paper trading — өдрийн тайлан</b>${P.cfg.acc ? ' · ⚡ Шилжүүлэгчийн данс' : ''} (${yd})\n` +
     `Нээсэн: ${D.n} · хаасан: ${closedY.length} (✅${closedY.filter(isW).length} ⛔${closedY.filter(isL).length} ↩️${closedY.filter(x => !isW(x) && !isL(x)).length})\n` +
-    (D.flt ? `Шүүлтүүрээр алгассан: ${D.flt} (${P.cfg.acc ? 'богино шилжүүлэгч / чиглэл / цаг' : 'богино шилжүүлэгч / нөхцөл / чиглэл'})\n` : '') +
+    (D.flt ? `Шүүлтүүрээр алгассан: ${D.flt} (${P.cfg.acc ? 'богино шилжүүлэгч / чиглэл' : 'богино шилжүүлэгч / нөхцөл / чиглэл'})\n` : '') +
     `Өдрийн үр дүн: <b>${usd(D.pnl)}</b> (${(D.pnl / (D.start || P.start) * 100).toFixed(2)}%)\n` +
     (rows ? rows + '\n' : '') +
     `7 хоног: ${wk.N} арилжаа · win ${(wk.wr * 100).toFixed(0)}% · ${usd(wk.net)}\n` +

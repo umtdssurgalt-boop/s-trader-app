@@ -3,20 +3,15 @@
 //   2) "⭐ OT нөхцөл" самбарын 5 нөхцөлийн ≥ FILTER_COND % (75% → 5-аас 4). Шилжүүлэгчийн эхэнд entry-д шалгахгүй (FILTER_SE_COND, хэрэглэгч 2026-12-22)
 //   3) өдрийн, олон цагийн, scalp чиглэл entry-ийн талд
 // Зөвхөн шилжүүлэгчийн эхэнд entry-д нэмж (хэрэглэгч 2026-12-22):
-//   4) Лондон, Нью-Йоркийн идэвхтэй цаг (FILTER_SE_KZ, Нью-Йоркийн цагаар)
-//   5) 1ц, 4ц-ийн чиглэл (EMA50-ийн сүүлийн 5 хаагдсан лааны налуу) хоёулаа entry-ийн талд (FILTER_SE_HTF)
+//   4) 1ц, 4ц-ийн чиглэл (EMA50-ийн сүүлийн 5 хаагдсан лааны налуу) хоёулаа entry-ийн талд (FILTER_SE_HTF)
+//   5) сонголтоор: зөвшөөрөх цаг, Нью-Йоркийн цагаар (FILTER_SE_KZ, ж: 2-5,7-11 = Лондон, Нью-Йорк). Анхдагч = бүх цаг (хэрэглэгч 2026-12-22)
 'use strict';
 const { loadView } = require('./view');
 const VTFS = ['1m', '5m', '15m', '30m', '1h', '4h', '1d'];
 const off = v => /^(0|off|false|no)$/i.test(String(v == null ? '' : v).trim());
 const num = (v, d) => v != null && String(v).trim() !== '' && !isNaN(+v) ? +v : d;
 
-const KZ = '2-5,7-11';                                              // Лондон 02–05, Нью-Йорк 07–11 (NY цаг)
-const kzOf = v => {
-  if (off(v) && String(v == null ? '' : v).trim()) return [];
-  const p = s => String(s).split(',').map(x => /^\s*(\d{1,2})\s*-\s*(\d{1,2})\s*$/.exec(x)).filter(m => m && +m[1] < +m[2] && +m[2] <= 24).map(m => [+m[1], +m[2]]);
-  const a = p(v || ''); return a.length ? a : p(KZ);
-};
+const kzOf = v => String(v || '').split(',').map(x => /^\s*(\d{1,2})\s*-\s*(\d{1,2})\s*$/.exec(x)).filter(m => m && +m[1] < +m[2] && +m[2] <= 24).map(m => [+m[1], +m[2]]);
 const nyH = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: '2-digit', hourCycle: 'h23' });
 const hourNY = t => +nyH.format(t);
 const p2 = x => String(x).padStart(2, '0');
@@ -54,7 +49,7 @@ function make(cfg, bars) {
     if (cfg.dir !== 'off') for (const x of D) if (x.s == null || (cfg.dir === 'soft' ? x.s === -q.s : x.s !== q.s)) why.push(`${DN[x.k]} чиглэл ${x.s == null ? 'өгөгдөлгүй' : x.s ? 'эсрэг' : 'тодорхойгүй'}`);
     let hw = false; const H = [];
     if (q.start) {
-      if (cfg.kz.length) { const h = hourNY(q.T - 1); if (!cfg.kz.some(([a, b]) => h >= a && h < b)) why.push(`Лондон / Нью-Йоркийн идэвхтэй цаг биш (УБ ${kzUB(cfg.kz, q.T)})`) }
+      if (cfg.kz.length) { const h = hourNY(q.T - 1); if (!cfg.kz.some(([a, b]) => h >= a && h < b)) why.push(`зөвшөөрсөн цаг биш (УБ ${kzUB(cfg.kz, q.T)})`) }
       if (cfg.htf) for (const [k, ms, n] of [['1h', 36e5, '1ц'], ['4h', 144e5, '4ц']]) {
         const s = slope(bars()[k], ms, q.T); H.push({ n, s }); if (s == null) hw = true;
         if (s !== q.s) why.push(`${n} чиглэл ${s == null ? 'өгөгдөлгүй' : s ? 'эсрэг' : 'тодорхойгүй'}`);
