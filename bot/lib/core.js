@@ -7,7 +7,7 @@ const vm = require('vm');
 
 const NAMES = ['NYTZ', 'nyParts', 'HTFM', 'ema', 'atrAdx', 'pivN', 'zzATR', 'zzIdx', 'negD',
   'htfCandles', 'otTP', 'otMdl', 'otCore', 'otCore0', 'otQual', 'otFeat', 'otSnap', 'shCore0',
-  'btMdl', 'btSes', 'btSim', 'btScan', 'btStats', 'etDate', 'NEWS_FIXED', 'seOf'];
+  'btMdl', 'btSes', 'btSim', 'btScan', 'btStats', 'etDate', 'NEWS_FIXED', 'seTurn', 'seOf'];
 
 // "function NAME(" эсвэл "const NAME=" -ээс эхлэн хаалт тэнцэх хүртэл таслан авна
 function grab(src, name) {
