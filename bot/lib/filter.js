@@ -4,6 +4,7 @@
 //   3) өдрийн, олон цагийн, scalp чиглэл entry-ийн талд
 // Зөвхөн шилжүүлэгчийн эхэнд entry-д нэмж (хэрэглэгч 2026-12-22):
 //   4) 1ц, 4ц-ийн чиглэл (EMA50-ийн сүүлийн 5 хаагдсан лааны налуу) хоёулаа entry-ийн талд (FILTER_SE_HTF)
+//   Өмнөх өдрийн high/low-ийн liquidity авсны дараах эргэлт бол 3), 4)-ийг шалгахгүй (FILTER_SE_SWEEP)
 //   5) сонголтоор: зөвшөөрөх цаг, Нью-Йоркийн цагаар (FILTER_SE_KZ, ж: 2-5,7-11 = Лондон, Нью-Йорк). Анхдагч = бүх цаг (хэрэглэгч 2026-12-22)
 'use strict';
 const { loadView } = require('./view');
@@ -20,6 +21,20 @@ function kzUB(kz, t) {
   const d = (+new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Ulaanbaatar', hour: '2-digit', hourCycle: 'h23' }).format(t) - hourNY(t) + 24) % 24;
   return kz.map(([a, b]) => `${p2((a + d) % 24)}:00–${p2((b + d) % 24 || 24)}:00`).join(', ');
 }
+// Шилжүүлэгчийн бүтцийн эхлэл (Ү0 эсвэл Ш0) өмнөх өдрийн low (BUY) / high (SELL)-ийг сүүдрээр шүүрдээд 3 лааны дотор буцаж хаагдсан эсэх.
+// T-ээс хойших лаа ашиглахгүй. → { k: 'PDL' | 'PDH', p, t } эсвэл null
+function swept(B, q) {
+  const m = B['1m'], D = B['1d']; if (!m || !D) return null;
+  for (const t of [q.tA, q.tC]) {
+    const i = m.findIndex(b => b.t === t); if (i < 0) continue;
+    let n = D.length; while (n && D[n - 1].t + 864e5 > t) n--;
+    if (!n || t - D[n - 1].t > 5 * 864e5) continue;               // өмнөх өдрийн лаа алга
+    const p = q.s > 0 ? D[n - 1].l : D[n - 1].h, x = m[i];
+    if (!(q.s > 0 ? x.l < p : x.h > p)) continue;
+    if (m.slice(i, i + 3).some(b => b.t < q.T && (q.s > 0 ? b.c > p : b.c < p))) return { k: q.s > 0 ? 'PDL' : 'PDH', p, t };
+  }
+  return null;
+}
 // T агшинд хаагдсан лаагаар EMA50-ийн 5 лааны налуу: 1 өсөх, −1 буурах, null өгөгдөл хүрэхгүй
 function slope(a, ms, T) {
   if (!a) return null;
@@ -30,7 +45,7 @@ function slope(a, ms, T) {
 }
 
 function cfgFrom(env) {
-  return { on: !off(env.FILTER), shift: num(env.FILTER_SHIFT, 1.2), se: !off(env.FILTER_SE_SHIFT), kz: kzOf(env.FILTER_SE_KZ), htf: !(off(env.FILTER_SE_HTF) && env.FILTER_SE_HTF), cond: num(env.FILTER_COND, 75), seCond: num(env.FILTER_SE_COND, 0),
+  return { on: !off(env.FILTER), shift: num(env.FILTER_SHIFT, 1.2), se: !off(env.FILTER_SE_SHIFT), kz: kzOf(env.FILTER_SE_KZ), htf: !(off(env.FILTER_SE_HTF) && env.FILTER_SE_HTF), sweep: !(off(env.FILTER_SE_SWEEP) && env.FILTER_SE_SWEEP), cond: num(env.FILTER_COND, 75), seCond: num(env.FILTER_SE_COND, 0),
     dir: ['strict', 'soft', 'off'].includes(String(env.FILTER_DIR || '').trim().toLowerCase()) ? String(env.FILTER_DIR).trim().toLowerCase() : off(env.FILTER_DIR) && env.FILTER_DIR ? 'off' : 'strict' };
 }
 const DN = { day: 'Өдөр', mtf: 'Олон цаг', scalp: 'Scalp' };
@@ -46,23 +61,26 @@ function make(cfg, bars) {
     const D = Object.keys(DN).map(k => ({ k, s: M[k] ? M[k].s : null, p: M[k] ? M[k].p : null }));
     if (cfg.shift > 0 && (cfg.se || !q.start) && len < cfg.shift) why.push(`шилжүүлэгч богино (${len.toFixed(2)}× < ${cfg.shift}×)`);
     if (need > 0 && (!c || c.tot < 4 || c.pct < need)) why.push(`нөхцөл ${c ? `${c.ok}/${c.tot}` : '—'} < ${need}%`);
-    if (cfg.dir !== 'off') for (const x of D) if (x.s == null || (cfg.dir === 'soft' ? x.s === -q.s : x.s !== q.s)) why.push(`${DN[x.k]} чиглэл ${x.s == null ? 'өгөгдөлгүй' : x.s ? 'эсрэг' : 'тодорхойгүй'}`);
+    // Өмнөх өдрийн liquidity авсны дараах эргэлт (хэрэглэгч 2026-12-22): чиглэлийн шүүлтүүр хамаарахгүй, шилжүүлэгчийн урт хэвээр
+    const sw = q.start && cfg.sweep ? swept(bars(), q) : null;
+    if (cfg.dir !== 'off' && !sw) for (const x of D) if (x.s == null || (cfg.dir === 'soft' ? x.s === -q.s : x.s !== q.s)) why.push(`${DN[x.k]} чиглэл ${x.s == null ? 'өгөгдөлгүй' : x.s ? 'эсрэг' : 'тодорхойгүй'}`);
     let hw = false; const H = [];
     if (q.start) {
       if (cfg.kz.length) { const h = hourNY(q.T - 1); if (!cfg.kz.some(([a, b]) => h >= a && h < b)) why.push(`зөвшөөрсөн цаг биш (УБ ${kzUB(cfg.kz, q.T)})`) }
       if (cfg.htf) for (const [k, ms, n] of [['1h', 36e5, '1ц'], ['4h', 144e5, '4ц']]) {
-        const s = slope(bars()[k], ms, q.T); H.push({ n, s }); if (s == null) hw = true;
+        const s = slope(bars()[k], ms, q.T); H.push({ n, s }); if (sw) continue; if (s == null) hw = true;
         if (s !== q.s) why.push(`${n} чиглэл ${s == null ? 'өгөгдөлгүй' : s ? 'эсрэг' : 'тодорхойгүй'}`);
       }
     }
-    return { ok: !why.length, why, len, c, D, info: !(need > 0), H, wait: hw || (need > 0 && (!c || c.tot < 4)) || (cfg.dir !== 'off' && D.some(x => x.s == null)) };
+    return { ok: !why.length, why, len, c, D, info: !(need > 0), H, sw, wait: hw || (need > 0 && (!c || c.tot < 4)) || (cfg.dir !== 'off' && !sw && D.some(x => x.s == null)) };
   };
 }
 function text(F) {
   const pc = x => x.p == null ? '' : ` ${Math.round((x.s < 0 || (!x.s && x.p < 0.5) ? 1 - x.p : x.p) * 100)}%`;
-  return `🧭 Чиглэл: ${F.D.map(x => `${DN[x.k]} ${x.s == null ? '—' : ar(x.s)}${pc(x)}`).join(' · ')}\n` +
+  return (F.sw ? `💧 <b>${F.sw.k} liquidity авсны дараах эргэлт</b> (өмнөх өдрийн ${F.sw.k === 'PDL' ? 'low' : 'high'} ${F.sw.p.toFixed(2)}) — чиглэлийн шүүлтүүр хамаарахгүй\n` : '') +
+    `🧭 Чиглэл: ${F.D.map(x => `${DN[x.k]} ${x.s == null ? '—' : ar(x.s)}${pc(x)}`).join(' · ')}\n` +
     (F.H && F.H.length ? `⏫ Том цаг (EMA50): ${F.H.map(x => `${x.n} ${x.s == null ? '—' : ar(x.s)}`).join(' · ')}\n` : '') +
     (F.c ? `⭐ OT нөхцөл <b>${F.c.ok}/${F.c.tot}</b>${F.info ? ' (мэдээлэл, шүүлтэд ороогүй)' : ''}: ${F.c.I.map(i => `${i.ok ? '✓' : i.ok === false ? '✗' : '·'} ${i.n}`).join(' · ')}\n` : '') +
     `📏 Шилжүүлэгч = үндсэн хөдөлгөөний ${F.len.toFixed(2)}×`;
 }
-module.exports = { kzUB, cfgFrom, make, text, VTFS };
+module.exports = { swept, kzUB, cfgFrom, make, text, VTFS };

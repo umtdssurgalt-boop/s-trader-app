@@ -309,6 +309,7 @@ function stepSe(C, P, cfg, d, tf, now, opt = {}) {
       en: r2(E.e), sl0: r2(E.sl), sl: r2(E.sl), tp: r2(E.tp), lot, risk$: r2(lot * dist * 100), rem: 1, pnl: -cost,
       ev: [{ k: 'open', t, p: r2(E.e), usd: -cost }],
     });
+    if (F.sw) P.open[P.open.length - 1].sw = { k: F.sw.k, p: r2(F.sw.p), t: F.sw.t };
     if (F.c) P.open[P.open.length - 1].flt = { ok: F.c.ok, tot: F.c.tot, len: r2(F.len) };
     P.bal = r2(P.bal - cost); D.n++; D.pnl = r2(D.pnl - cost);
     notes[id] = `🧪📥 <b>Paper данс энэ entry-г нээлээ</b> · lot ${lot.toFixed(2)}${lot < E.lot ? ` (${cfg.risk}% эрсдэлээр багасгасан)` : ''} · шимтгэл $${f2(cost)} · ${P.cfg.acc ? 'A+ Setup ' : ''}данс $${f2(P.bal)}`;
