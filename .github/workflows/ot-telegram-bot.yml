@@ -76,6 +76,8 @@ jobs:
           PAPER_NEWS_MIN: ${{ vars.PAPER_NEWS_MIN }}
           PAPER_DAILY_LOSS_PCT: ${{ vars.PAPER_DAILY_LOSS_PCT }}
           PAPER_MAX_OPEN: ${{ vars.PAPER_MAX_OPEN }}
+          PAPER_SE: ${{ vars.PAPER_SE }}
+          PAPER_SE_MAX_OPEN: ${{ vars.PAPER_SE_MAX_OPEN }}
           PAPER_MODE: ${{ vars.PAPER_MODE }}
           PAPER_COST: ${{ vars.PAPER_COST }}
           PAPER_TFS: ${{ vars.PAPER_TFS }}

@@ -86,6 +86,8 @@ Settings → Secrets and variables → Actions → **Variables**. Хоосон �
 | `PAPER_DAILY_LOSS_PCT` | `30` | Өдрийн алдагдлын хязгаар **30%** (УБ цагаар) |
 | `PAPER_NEWS_MIN` | `30` | USD High мэдээний **±30 мин** шинэ арилжаа нээхгүй, `0` = унтраах |
 | `PAPER_MAX_OPEN` | `3` | Нэг дор нээлттэй арилжаа |
+| `PAPER_SE` | `on` | ⚡ Шилжүүлэгчийн эхэнд entry-г paper дансаар арилжаалах (`off` = зөвхөн дохио) |
+| `PAPER_SE_MAX_OPEN` | `3` | ⚡ арилжааны нэг дор нээлттэй тоо |
 | `PAPER_MODE` | `part` | (single горим) ⅓·⅓·⅓; TP1 → SL entry, TP2 → SL TP1 |
 | `PAPER_LEG_TP` | `f1:tp2,f2:tp3,f3:tp2` | (scale) оролт бүрийн TP: Эргэлт → TP2, Zone → TP3, 1 → TP2 |
 | `PAPER_BE` | `3` | (scale) лаа оролтоос TP чиглэлд $3 (эсвэл `50%` = замын хагас) явж хаагдвал SL → entry-ийн дэргэд · `off` |
