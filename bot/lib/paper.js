@@ -78,7 +78,7 @@ function cfgFrom(env) {
 }
 
 // ⚡ Шилжүүлэгчийн эхэнд entry-ийн тусдаа данс (хэрэглэгч 2026-12-22: $500, зөвхөн энэ entry). OT данс энэ entry-г нээхгүй.
-const seCfg = (cfg, env, o) => ({ ...cfg, acc: 'se', nm: '⚡ Шилжүүлэгчийн данс', start: +env.PAPER_SE_BALANCE || 500, maxOpen: cfg.seMax, profit: o.seUsd, loss: o.seSl, seO: { usd: o.seUsd, sl: o.seSl, m: o.seM, be: o.seBe, up: o.seUp } });
+const seCfg = (cfg, env, o) => ({ ...cfg, acc: 'se', nm: '⚡ Шилжүүлэгчийн данс', start: +env.PAPER_SE_BALANCE || 500, maxOpen: cfg.seMax, profit: o.seUsd, loss: o.seSl, seO: { usd: o.seUsd, sl: o.seSl, m: o.seM, be: o.seBe, hold: !!o.seHold && !(o.seM > 0) } });
 
 const dayOf = (t, tz = UBTZ) => new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(t);
 function nyClosed(t) { // Алтны зах: Баасан 17:00 NY → Ням 18:00 NY хаалттай
@@ -251,20 +251,16 @@ function step(C, P, cfg, d, tf, now, opt = {}) {
   return msgs;
 }
 
-// ⚡ Шилжүүлэгчийн эхэнд entry (1м): нэг оролт, нэг TP, SL = Ш0, BE — дүн нь seOf-ийн тохиргооноос (TP $90, 5м эвдэлтийн дараа $120 · SL ≤ $30 · BE ашиг ≈ $30).
+// ⚡ Шилжүүлэгчийн эхэнд entry (1м): нэг оролт, нэг TP, SL = Ш0, BE — дүн нь seOf-ийн тохиргооноос (ашиг $90 давсны дараа 5м лаа эргэтэл барина · SL ≤ $30 · BE ашиг ≈ $30).
 // Өөрийн тусдаа данстай (paper-se.json, seCfg); өдрийн алдагдлын хязгаар, мэдээ/амралтын шүүлтүүр нь OT-той ижил дүрэмтэй.
 // notes[id] = нээсэн / алгассан тухай мөр — ботын ⚡ дохионы мессежид хавсарна (давхар мессеж илгээхгүй).
 function stepSe(C, P, cfg, d, tf, now, opt = {}) {
   const msgs = [], notes = {}, ms = C.TFMS[tf], win = Math.max(3 * ms, 40 * 6e4);
   const manage = () => {
     for (const T of P.open.filter(x => x.se && x.tf === tf)) {
-      const A = { s: T.dir, t: T.t, last: T.last, e: T.e, tp: T.tpE, stop: T.stop, be: T.beOn, beT: T.beT, beP: T.beP, tpU: T.tpU, up: T.up };
-      let q = SH.advance(A, d, C.seBrk);
+      const A = { s: T.dir, t: T.t, last: T.last, e: T.e, tp: T.tpE, stop: T.stop, be: T.beOn, beT: T.beT, beP: T.beP, rew: T.hold ? T.dir * (T.tpE - T.e) : null };
+      let q = SH.advance(A, d, C.seTurn);
       if (A.be && !T.beOn) T.ev.push({ k: 'b:se', t: A.beAt, p: r2(A.stop) });
-      if (A.up && !T.up) {
-        T.up = 1; T.tpE = A.tp; T.tp = r2(A.tp); T.ev.push({ k: 'u:se', t: A.upAt, p: T.tp });
-        msgs.push(`🧪🎯 <b>Paper: шилжүүлэгч entry — TP нэмлээ</b> · ${T.dir > 0 ? 'BUY 🟢▲' : 'SELL 🔴▼'} · ${TFL[tf] || tf}\n5м лаа өмнөх 5м лааны ${T.dir > 0 ? 'high' : 'low'}-г хаалтаар эвдлээ. TP → <b>${f2(T.tp)}</b> (+$${(T.dir * (A.tp - T.e) * T.lot * 100).toFixed(0)}) · SL ${f2(A.stop)}`);
-      }
       T.last = A.last; T.stop = A.stop; T.beOn = A.be; T.sl = r2(A.stop);
       if (!q && now - T.t > 3 * 864e5) q = { st: 'to', xt: d[d.length - 1].t, px: d[d.length - 1].c };
       if (!q) continue;
@@ -275,7 +271,7 @@ function stepSe(C, P, cfg, d, tf, now, opt = {}) {
       if (isW(T)) D.w++; else if (isL(T)) D.l++; else D.be++;
       P.eq.push([q.xt, P.bal]);
       P.open = P.open.filter(x => x !== T); P.closed.push(T);
-      const ttl = { tp: '✅ TP хүрлээ', sl: '⛔ Stop loss', be: '↩️ BE дээр хаагдлаа', to: '⌛ Хугацаа дууссан тул хаалаа' }[q.st];
+      const ttl = { tp: T.hold ? '✅ 5м лаа эргэхэд ашигтай гарлаа' : '✅ TP хүрлээ', sl: '⛔ Stop loss', be: '↩️ BE дээр хаагдлаа', to: '⌛ Хугацаа дууссан тул хаалаа' }[q.st];
       msgs.push(`🧪⚡ <b>Paper: шилжүүлэгч entry — ${ttl}</b> · ${T.dir > 0 ? 'BUY 🟢▲' : 'SELL 🔴▼'} · ${TFL[tf] || tf}\n` +
         `${f2(T.en)} → ${f2(T.xp)} · lot ${T.lot.toFixed(2)} · шимтгэл хассан дүн <b>${usd(T.pnl)}</b>\n${seLine(P)}💼 ${P.cfg.acc ? '⚡ данс' : 'Данс'}: <b>$${f2(P.bal)}</b> (${usd(P.bal - P.start)} нийт)`);
     }
@@ -298,7 +294,7 @@ function stepSe(C, P, cfg, d, tf, now, opt = {}) {
     if (!(lot >= 0.01)) { skip(`данс хүрэлцэхгүй (эрсдэл ≤ ${cfg.risk}%)`); continue }
     const cost = r2(lot * cfg.cost * 100);
     P.open.push({
-      id, se: 1, tf, dir: E.s, mdl: 'Шилж. эхэнд', t, e: E.e, tpE: E.tp, tpU: E.tpU, s0: E.s * E.sl, stop: E.sl, beT: E.beT, beP: E.beP, beOn: 0,
+      id, se: 1, ...(E.hold ? { hold: 1 } : {}), tf, dir: E.s, mdl: 'Шилж. эхэнд', t, e: E.e, tpE: E.tp, s0: E.s * E.sl, stop: E.sl, beT: E.beT, beP: E.beP, beOn: 0,
       en: r2(E.e), sl0: r2(E.sl), sl: r2(E.sl), tp: r2(E.tp), lot, risk$: r2(lot * dist * 100), rem: 1, pnl: -cost,
       ev: [{ k: 'open', t, p: r2(E.e), usd: -cost }],
     });

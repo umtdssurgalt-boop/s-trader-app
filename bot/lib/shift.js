@@ -27,15 +27,15 @@ function scan(C, d, tf, o, since) {
 }
 
 // Нээлттэй entry-г T.last-аас хойших лаагаар урагшлуулна. Нэг лаанд SL, TP хоёулаа бол SL. { st, xt, px } эсвэл null
-// brk = аппын seBrk: 5м эвдэлт гарвал TP → T.tpU (дараагийн лаанаас)
-function advance(T, d, brk) {
+// T.rew (зөвхөн "барих" горимд): тогтсон TP-гүй, ашиг rew-ээс давсны дараа turn = аппын seTurn (5м лаа эсрэг хаагдах) хүртэл барина.
+function advance(T, d, turn) {
   for (let j = 0; j < d.length; j++) {
     const b = d[j];
     if (b.t <= (T.last || T.t)) continue;
     if (T.s > 0 ? b.l <= T.stop : b.h >= T.stop) return { st: T.be ? 'be' : 'sl', xt: b.t, px: T.stop };
-    if (T.s > 0 ? b.h >= T.tp : b.l <= T.tp) return { st: 'tp', xt: b.t, px: T.tp };
+    if (T.rew == null && (T.s > 0 ? b.h >= T.tp : b.l <= T.tp)) return { st: 'tp', xt: b.t, px: T.tp };
     if (T.beT != null && !T.be && T.s * (b.c - T.e) >= T.beT) { T.be = 1; T.beAt = b.t; T.stop = T.beP }
-    if (T.tpU != null && !T.up && brk(d, j, T.s)) { T.up = 1; T.upAt = b.t; T.tp = T.tpU }
+    if (T.rew != null && turn(d, j, T.s, T.e, T.rew)) return { st: 'tp', xt: b.t, px: b.c };
     T.last = b.t;
   }
   return null;

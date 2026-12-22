@@ -61,7 +61,7 @@ jobs:
           BOT_SE_M: ${{ vars.BOT_SE_M }}
           BOT_SE_RR: ${{ vars.BOT_SE_RR }}
           BOT_SE_BE: ${{ vars.BOT_SE_BE }}
-          BOT_SE_UP: ${{ vars.BOT_SE_UP }}
+          BOT_SE_HOLD: ${{ vars.BOT_SE_HOLD }}
           FILTER: ${{ vars.FILTER }}               # entry шүүлтүүр (off = унтраах)
           FILTER_SHIFT: ${{ vars.FILTER_SHIFT }}
           FILTER_SE_SHIFT: ${{ vars.FILTER_SE_SHIFT }}
