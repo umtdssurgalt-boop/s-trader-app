@@ -22,15 +22,33 @@ const TFS = (ENV.BOT_TFS || '1m,5m,15m,30m,1h').split(',').map(s => s.trim()).fi
 const EVENTS = new Set((ENV.BOT_EVENTS || 'start,signal,setup,entry,result').split(',').map(s => s.trim()));
 const USD = +ENV.BOT_PROFIT_USD || 100;            // TP3 хүрэхэд олох ашиг ($)
 const MAXL = +ENV.BOT_MAX_LOSS_USD || 50;          // SL хүрэхэд алдах дээд хязгаар ($) — lot үүнээс хэтрэхгүй
-const SRC = (ENV.BOT_SOURCE || 'auto').trim();      // auto | oanda | xau | paxg
+const SRC = (ENV.BOT_SOURCE || 'auto').trim();      // auto | mt5 | td | oanda | xau | paxg
 const DATA = require('./lib/data');
 const OANDA = { token: ENV.OANDA_TOKEN || '', env: ENV.OANDA_ENV || '' };
 // Хүмүүс ихэвчлэн бүтэн URL эсвэл "apikey=..." хуулдаг тул зөвхөн key-г нь салгаж авна.
 const TDKEY = (() => { let k = String(ENV.TWELVEDATA_KEY || '').trim(); const m = k.match(/apikey=([^&\s'"]+)/i); if (m) k = m[1]; return k.replace(/['"\s]/g, '') })();
 const tdShape = k => `key ${k.length} тэмдэгт${/^[0-9a-f]{32}$/i.test(k) ? ', хэлбэр зөв (32 hex)' : ', 32 hex тэмдэгт байх ёстой'}`;
 let TDC = null;   // Twelve Data лааны кэш (state.td) — энэ run-д амжилттай шинэчлэгдсэн бол л ашиглана
-async function syncTd(S) {
+// MT5 EA (mt5/OT_Feed.mq5) workflow-ийг дуудахдаа өөрийн bid лааг MT5_FEED-ээр дамжуулна → state.mt5 кэшид нэгтгэнэ.
+let MT5C = null;  // энэ run-д ашиглах MT5 кэш (шинэ байвал)
+function syncMt5(S, tfs) {
+  MT5C = null;
+  if (!['auto', 'mt5'].includes(SRC.toLowerCase())) return null;
+  const raw = ENV.MT5_FEED || (ENV.MT5_FEED_FILE && fs.existsSync(ENV.MT5_FEED_FILE) ? fs.readFileSync(ENV.MT5_FEED_FILE, 'utf8') : '');
+  if (raw.trim()) {
+    S.mt5 = S.mt5 || {};
+    try { const n = DATA.mt5Ingest(S.mt5, raw); log(`MT5 feed: ${n} лаа ирлээ (${S.mt5.srv || '?'} ${S.mt5.sym || ''}, bid ${S.mt5.bid}, ${Math.round((Date.now() - S.mt5.at) / 1000)} сек өмнө)`) }
+    catch (e) { log('⚠️ MT5 feed:', e.message) }
+  }
+  const f = DATA.mt5Fresh(S.mt5, tfs);
+  if (!f.ok) { if (S.mt5) log('MT5:', f.why, '→ нөөц эх үүсвэр'); return f }
+  MT5C = S.mt5;
+  if (f.short.length) log(`MT5: ${f.short.join(',')} хүрээнд түүх дутуу (EA ачаалж байна) → тэдгээрт нөөц эх үүсвэр`);
+  return f;
+}
+async function syncTd(S, need = true) {
   TDC = null;
+  if (!need) { if (S.td && S.td.at) log('Twelve Data: MT5 ажиллаж байгаа тул хүсэлт хэмнэв'); return }
   if (!TDKEY || !['auto', 'td'].includes(SRC.toLowerCase())) return;
   S.td = S.td || {};
   if (S.td.at && Date.now() - S.td.at < 110e3) { TDC = S.td; return }   // --loop горимд хүсэлт хэмнэнэ (≤ 1 хүсэлт / 2 мин)
@@ -100,7 +118,7 @@ async function findChat(S) {
 // ---------- өгөгдөл ----------
 let SRC_OK = null, FAIL_LOGGED = 0;
 async function klines(tf, limit = 1000) {
-  const r = await DATA.load(tf, limit, { source: SRC, ok: SRC_OK, ...OANDA, td: TDC });
+  const r = await DATA.load(tf, limit, { source: SRC, ok: SRC_OK, ...OANDA, td: TDC, mt5: MT5C });
   if (r.fails.length && !FAIL_LOGGED) { FAIL_LOGGED = 1; log('⚠️ үнийн эх үүсвэр алдаа:', r.fails.join(' | ')) }
   if (SRC_OK && SRC_OK !== r.src) log('⚠️ эх үүсвэр солигдлоо:', SRC_OK, '→', r.src);
   SRC_OK = r.src;
@@ -238,19 +256,22 @@ async function once(S, first) {
   let lastPx = null;
   NEWS = await loadNews(S).catch(() => []);
   if (P && P._reset) pmsg.push(P._reset);
-  await syncTd(S);
-  // Бүх хүрээг эхэлж татна — шүүлтүүр нь 7 хүрээний чиглэлийг нэг дор хардаг
-  const DD = {}; VB = {};
-  for (const tf of RUN_TFS) try { DD[tf] = VB[tf] = await klines(tf) } catch (e) { log('⚠️', tf, e.message) }
-  if (FCFG.on && SRC_OK) for (const k of FT.VTFS) if (!VB[k]) try { VB[k] = (await DATA.load(k, 1000, { source: SRC_OK, ...OANDA, td: TDC, min: 80 })).d } catch (e) { log('⚠️ чиглэлийн өгөгдөл', k, e.message) }
+  const mf = syncMt5(S, [...new Set([...RUN_TFS, ...APP_TFS, ...(FCFG.on ? FT.VTFS : [])])]);
+  // MT5 бүх хүрээгээр бүрэн бол Twelve Data-гийн өдрийн хүсэлтийг хэмнэнэ
+  await syncTd(S, !(mf && mf.ok && !mf.short.length));
+  // Бүх хүрээг эхэлж татна — шүүлтүүр нь 7 хүрээний чиглэлийг нэг дор хардаг. DS = хүрээ бүрийн бодит эх үүсвэр
+  const DD = {}, DS = {}; VB = {};
+  for (const tf of RUN_TFS) try { DD[tf] = VB[tf] = await klines(tf); DS[tf] = SRC_OK } catch (e) { log('⚠️', tf, e.message) }
+  if (FCFG.on && SRC_OK) for (const k of FT.VTFS) if (!VB[k]) try { VB[k] = (await DATA.load(k, 1000, { source: SRC_OK, ...OANDA, td: TDC, mt5: MT5C, min: 80 })).d } catch (e) { log('⚠️ чиглэлийн өгөгдөл', k, e.message) }
   for (const tf of RUN_TFS) {
     const main = TFS.includes(tf);   // BOT_TFS-д ороогүй 1м-ийг зөвхөн ⚡ shift entry-д ашиглана
     const d = DD[tf]; if (!d) continue;
+    SRC_OK = DS[tf];
     if (main) BARS[tf] = d.slice(-500).map(b => [b.t, b.o, b.h, b.l, b.c]);
     // OANDA түр унаад Binance руу шилжсэн бол paper-ийг энэ удаа алгасна (нээлттэй арилжааг худал үнээр хаахгүй).
     // Эх үүсвэрийг OANDA руу (эсвэл BOT_SOURCE-оор тодорхой) сольсон үед л хуучин арилжааг хааж шилжинэ.
     const seP = P && SE.on && tf === SE.tf;
-    const pk = P && (main || seP) && PAPER.srcKey(P.src), hold = P && (pk === 'oanda' || pk === 'td') && (SRC_OK === 'xau' || SRC_OK === 'paxg') && SRC === 'auto';
+    const pk = P && (main || seP) && PAPER.srcKey(P.src), hold = P && ['oanda', 'td', 'mt5'].includes(pk) && (SRC_OK === 'xau' || SRC_OK === 'paxg') && SRC === 'auto';
     if (hold) log(`⚠️ ${pk} татаж чадсангүй — paper энэ удаа алгасав`);
     if ((main || seP) && P && !hold && !P._sw) { P._sw = 1; pmsg.push(...PAPER.switchSource(P, SOURCES[SRC_OK].nm, Date.now())) }
     if (main && P && !hold) try { pmsg.push(...PAPER.step(C, P, PCFG, d, tf, Date.now(), { news: NEWS, flt })); lastPx = d[d.length - 1].c } catch (e) { log('paper алдаа:', tf, e.message) }
@@ -293,7 +314,7 @@ async function once(S, first) {
       try { await send(text); S.sent[e.key] = now; sent++; log('➜', e.key); if (e.type === 'entry') (S.lots = S.lots || {})[e.id] = e.lot; if (e.tr) (S.seOpen = S.seOpen || []).push(e.tr) } catch (er) { log('Telegram алдаа:', er.message) }
     }
   }
-  if (TDC) for (const tf of APP_TFS) if (!BARS[tf]) try { BARS[tf] = (await klines(tf, 500)).map(b => [b.t, b.o, b.h, b.l, b.c]) } catch (e) { }
+  if (TDC || MT5C) for (const tf of APP_TFS) if (!BARS[tf]) try { BARS[tf] = (await klines(tf, 500)).map(b => [b.t, b.o, b.h, b.l, b.c]) } catch (e) { }
   saveBars();
   if (P) {
     const now = Date.now(), sum = PAPER.dailySummary(P, now);
