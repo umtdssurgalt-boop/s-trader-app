@@ -60,6 +60,7 @@
    "sl": 30,
    "m": 0,
    "be": -33.33,
+   "hold": true,
    "shift": 1.2,
    "kz": [],
    "htf": true
