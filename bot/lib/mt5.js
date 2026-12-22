@@ -50,7 +50,8 @@ function setups(C, P, cfg, M, d, tf, now, opt = {}) {
     if (vi > n) continue;                                             // яг одоо ботын цонхонд харагдахгүй байна
     const T = have || PA.setupOf(C, P, cfg, d, tf, s, f, R, AT, vi < n ? d[vi].t : end);
     if (!T.ru) continue;
-    const r = SC.simTwo(f, T, P.cfg);
+    const g = PA.series(C, T, d, f, opt.m1); if (!g) continue;
+    const r = SC.simTwo(g, T, P.cfg);
     if (!r || r.off || r.done || r.hit || r.dead) continue;
     if (r.legs.length ? !have : P.open.filter(x => !x.se).length >= cfg.maxOpen) continue;   // бөглөгдсөн ч paper нээгээгүй = шүүлтүүрт хасагдсан
     if (!have && opt.flt && !opt.flt(PA.otQ(d, R, tf, s, end)).ok) continue;
@@ -63,10 +64,19 @@ function setups(C, P, cfg, M, d, tf, now, opt = {}) {
     }
     if (!lg.f3.lot && !lg.f2.lot) continue;
     const px = p => r2(s * p);
-    out.push(['S', idOf(d, R, tf, s), s > 0 ? 'B' : 'S', tf, ms / 1000, lg.f3.p, lg.f3.lot, lg.f3.cut, lg.f2.p, lg.f2.lot, lg.f2.cut, px(T.s0), px(r.tp1), px(r.tp2), px(r.tp), px(T.dp),
-      (T.hms || 0) / 1000, T.ru.beOff, T.ru.cost, P.cfg.maxBars * ms / 1000, r2(T.ru.loss), now + M.expMin * 6e4, fill, clean(T.mdl)]);
+    const row = ['S', idOf(d, R, tf, s), s > 0 ? 'B' : 'S', tf, ms / 1000, lg.f3.p, lg.f3.lot, lg.f3.cut, lg.f2.p, lg.f2.lot, lg.f2.cut, px(T.s0), px(r.tp1), px(r.tp2), px(r.tp), px(T.dp),
+      (T.hms || 0) / 1000, T.ru.beOff, T.ru.cost, P.cfg.maxBars * ms / 1000, r2(T.ru.loss), now + M.expMin * 6e4, fill, clean(T.mdl)];
+    row.pid = pid; row.fill = fill; out.push(row);
   }
   return out;
+}
+// Telegram-ийн "limit бэлэн" мессежийн түвшин, lot — MT5-д илгээсэн мөрөөс шууд (paper мөн ижил)
+function rowText(r) {
+  const [e1, l1, c1, e2, l2, c2, sl, tp1, tp2, tp3] = r.slice(5, 15), f = x => x.toFixed(2);
+  const L = [[1, '1-ийн цэг', e1, l1, c1], [2, 'Entry Zone', e2, l2, c2]].filter(x => x[3] > 0), sum = g => L.reduce((a, x) => a + g(x), 0) * 100;
+  const win = sum(x => x[4] * Math.abs(tp2 - x[2]) + (x[3] - x[4]) * Math.abs(tp3 - x[2])), loss = sum(x => x[3] * Math.abs(x[2] - sl));
+  return L.map(x => `• Entry ${x[0]} (${x[1]}): <b>${f(x[2])}</b> · lot <b>${f(x[3])}</b>`).join('\n') +
+    `\n• SL (Ш0): ${f(sl)}  <i>(−$${loss.toFixed(0)})</i>\n• TP1 ${f(tp1)} (SL → BE) · TP2 ${f(tp2)} · TP3 <b>${f(tp3)}</b>  <i>(+$${win.toFixed(0)})</i>`;
 }
 
 // ⚡ paper данс дөнгөж нээсэн entry-үүд
@@ -87,4 +97,4 @@ function render(M, rows, meta = {}) {
 }
 const write = (M, rows, meta) => fs.writeFileSync(M.file, render(M, rows, meta));
 
-module.exports = { cfgFrom, setups, starts, render, write };
+module.exports = { cfgFrom, setups, rowText, starts, render, write };

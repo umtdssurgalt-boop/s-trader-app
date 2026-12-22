@@ -187,7 +187,7 @@ function analyse(d, tf) {
     const lv = `• Entry (1): <b>${f2(en)}</b>\n• SL (Ш0): ${f2(sl)}  <i>(−$${risk$.toFixed(0)})</i>\n• TP1 ${f2(tp1)} · TP2 ${f2(tp2)} · TP3 <b>${f2(tp)}</b>\n• RR 1:${rr.toFixed(2)} · lot <b>${lot.toFixed(2)}</b> (TP3 = +$${(lot * Math.abs(tp - en) * 100).toFixed(0)})\n` +
       htfLine(R);
     if (R.trig == null && !R.res) {
-      ev.push({ type: 'setup', key: id + '|setup', q, t: tOf(R.D.i), fresh: true, text:
+      ev.push({ type: 'setup', key: id + '|setup', id, q, htf: htfLine(R) + '\n' + checks(f), own: `📌 <b>OT Setup ${side} limit бэлэн</b> ${arrow} · ${TFL[tf]} · "${R.mdl}" загвар\n`, t: tOf(R.D.i), fresh: true, text:
         `📌 <b>OT Setup ${side} limit бэлэн</b> ${arrow} · ${TFL[tf]} · "${R.mdl}" загвар\n${lv}\n${checks(f)}` });
       continue;
     }
@@ -271,6 +271,7 @@ async function once(S, first) {
   const DD = {}, DS = {}; VB = {};
   for (const tf of RUN_TFS) try { DD[tf] = VB[tf] = await klines(tf); DS[tf] = SRC_OK } catch (e) { log('⚠️', tf, e.message) }
   if (FCFG.on && SRC_OK) for (const k of FT.VTFS) if (!VB[k]) try { VB[k] = (await DATA.load(k, 1000, { source: SRC_OK, ...OANDA, td: TDC, mt5: MT5C, min: 80 })).d } catch (e) { log('⚠️ чиглэлийн өгөгдөл', k, e.message) }
+  const m1Of = tf => DD['1m'] && DS['1m'] === DS[tf] ? DD['1m'] : null;   // 5м, 15м paper арилжааг 1м лаагаар дагана (ижил эх үүсвэрээс л)
   for (const tf of RUN_TFS) {
     const main = TFS.includes(tf);   // BOT_TFS-д ороогүй 1м-ийг зөвхөн ⚡ shift entry-д ашиглана
     const d = DD[tf]; if (!d) continue;
@@ -282,11 +283,13 @@ async function once(S, first) {
     const pk = P && (main || seP) && PAPER.srcKey(P.src), hold = P && ['oanda', 'td', 'mt5'].includes(pk) && (SRC_OK === 'xau' || SRC_OK === 'paxg') && SRC === 'auto';
     if (hold) log(`⚠️ ${pk} татаж чадсангүй — paper энэ удаа алгасав`);
     if ((main || seP) && P && !hold && !P._sw) { P._sw = 1; for (const A of [P, PS]) if (A) pmsg.push(...PAPER.switchSource(A, SOURCES[SRC_OK].nm, Date.now())) }
-    if (main && P && !hold) try { pmsg.push(...PAPER.step(C, P, PCFG, d, tf, Date.now(), { news: NEWS, flt })); lastPx = d[d.length - 1].c } catch (e) { log('paper алдаа:', tf, e.message) }
+    if (main && P && !hold) try { pmsg.push(...PAPER.step(C, P, PCFG, d, tf, Date.now(), { news: NEWS, flt, m1: m1Of(tf) })); lastPx = d[d.length - 1].c } catch (e) { log('paper алдаа:', tf, e.message) }
     // MT5-ийн дохио: paper энэ хүрээг шинэчилсний дараа (хаагдсан, алгассан setup орохгүй)
-    if (P && !hold && MCFG.on && MCFG.file) {
+    // own = paper, MT5 энэ хүрээг арилжаална → Telegram-ийн OT Setup мессеж яг тэдний түвшин, lot-оор гарна
+    const own = !!(P && !hold && main && P.cfg.entry === 'two' && PCFG.tfs.includes(tf)); let plan = null;
+    if (P && !hold) {
       const e = d[d.length - 1], t = e.t + C.TFMS[tf]; if (!mPx || t > mPx.t) mPx = { c: e.c, t };
-      try { if (main) mRows.push(...MT5.setups(C, P, PCFG, MCFG, d, tf, Date.now(), { news: NEWS, flt })); mOk++ } catch (x) { log('MT5 дохио алдаа:', tf, x.message) }
+      try { if (main) { plan = MT5.setups(C, P, PCFG, MCFG, d, tf, Date.now(), { news: NEWS, flt, m1: m1Of(tf) }); if (!MCFG.tfs.length || MCFG.tfs.includes(tf)) mRows.push(...plan) } mOk++ } catch (x) { log('MT5 дохио алдаа:', tf, x.message) }
     }
     let seN = {};
     if (P && !hold && tf === SE.tf) try {   // дохио унтарсан ч нээлттэй ⚡ арилжааг дуустал нь удирдана
@@ -311,6 +314,12 @@ async function once(S, first) {
       // Шинэ үйл явдал л: сүүлийн хэдэн лаанд болсон (анх асаахад хуучныг цацахгүй)
       const recent = e.fresh ? now - (e.t + ms) < 6 * ms + win : now - (e.t + ms) < win;
       if (!recent || (e.needs && !S.sent[e.needs] && e.type === 'result')) { if (first) S.sent[e.key] = now; continue }
+      if (own && e.type === 'setup') {
+        const r = (plan || []).find(x => x.pid === e.id && !x.fill); if (!r) continue;   // MT5-д limit илгээгээгүй бол Telegram-д ч илгээхгүй
+        e.text = e.own + MT5.rowText(r) + '\n' + e.htf;
+      }
+      if (own && e.type === 'signal') e.text = e.text.replace(/ · lot ≈ [\d.]+/, '');   // бодит lot нь "limit бэлэн" мессежид гарна
+      if (P && !hold && !own && ['signal', 'setup', 'entry'].includes(e.type)) e.text += '\nℹ️ <i>Зөвхөн дохио: paper, MT5 энэ хүрээнд арилжаа хийхгүй.</i>';
       if (flt && e.q) {                                            // шүүлтүүр хангаагүй бол илгээхгүй (дараагийн ажиллалтад дахин шалгана)
         const F = flt(e.q);
         if (!F.ok) {
@@ -321,6 +330,7 @@ async function once(S, first) {
         }
         e.text += '\n' + FT.text(F);
       }
+      if (own && ['entry', 'result'].includes(e.type)) continue;     // entry, TP, SL-ийг paper данс өөрөө бодит үнэ, lot-оор мэдэгдэнэ
       if (bt == null && (e.type === 'setup' || e.type === 'entry' || e.type === 'signal')) bt = await btLine(d, tf);
       if (e.mk) e.text = e.mk((S.lots || {})[e.id] || e.lot);
       const src = SOURCES[SRC_OK] ? SOURCES[SRC_OK].nm : '';
