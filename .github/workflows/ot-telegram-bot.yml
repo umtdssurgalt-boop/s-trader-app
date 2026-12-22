@@ -51,6 +51,7 @@ jobs:
           BOT_SOURCE: ${{ vars.BOT_SOURCE }}
           BOT_SE: ${{ vars.BOT_SE }}
           BOT_SE_USD: ${{ vars.BOT_SE_USD }}
+          BOT_SE_SL: ${{ vars.BOT_SE_SL }}
           BOT_SE_M: ${{ vars.BOT_SE_M }}
           BOT_SE_RR: ${{ vars.BOT_SE_RR }}
           BOT_SE_BE: ${{ vars.BOT_SE_BE }}

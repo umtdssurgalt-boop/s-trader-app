@@ -43,7 +43,7 @@ const PAPER_FILE = ENV.PAPER_FILE || path.join(__dirname, 'paper.json');
 const numEnv = (k, def) => ENV[k] !== undefined && ENV[k] !== '' && !isNaN(+ENV[k]) ? +ENV[k] : def;
 const SE = {
   on: !/^(0|false|off|no)$/i.test(ENV.BOT_SE || ''), tf: '1m',
-  o: { seUsd: numEnv('BOT_SE_USD', 50), seM: numEnv('BOT_SE_M', 1), seRR: numEnv('BOT_SE_RR', 0.5), seBe: numEnv('BOT_SE_BE', 3) }
+  o: { seUsd: numEnv('BOT_SE_USD', 90), seSl: numEnv('BOT_SE_SL', 30), seM: numEnv('BOT_SE_M', 0), seRR: numEnv('BOT_SE_RR', 0.5), seBe: numEnv('BOT_SE_BE', 3) }
 };
 const RUN_TFS = SE.on && !TFS.includes(SE.tf) ? [...TFS, SE.tf] : TFS;
 const TFL = { '1m': '1м', '5m': '5м', '15m': '15м', '30m': '30м', '1h': '1ц', '4h': '4ц' };
@@ -187,8 +187,8 @@ function seEvents(d, tf) {
   const beTxt = E.beT == null ? 'BE унтраалттай' : `лаа entry-ээс $${E.beT.toFixed(2)} цааш хаагдвал SL → ${f2(E.beP)} (BE)`;
   const ev = [{ type: 'seentry', key: id + '|entry', t: d[S.s2i].t, tr: { id, tf, s: E.s, side, t: d[S.s2i].t, e: E.e, sl: E.sl, tp: E.tp, lot: E.lot, beT: E.beT, beP: E.beP, stop: E.sl, be: 0 }, text:
     `⚡ <b>Шилжүүлэгчийн эхэнд entry — ${side}</b> ${arrow} · ${TFL[tf]}\nШилжүүлэгч үндсэн хөдөлгөөнийг эвдлээ. Breakout лааны хаалтаар:\n` +
-    `• Entry: <b>${f2(E.e)}</b>\n• SL (Ш0): ${f2(E.sl)}  <i>(−$${E.loss.toFixed(0)})</i>\n• TP (шилж. төгсгөл): <b>${f2(E.tp)}</b>  <i>(+$${E.profit.toFixed(0)})</i>\n` +
-    `• RR 1:${E.rr.toFixed(2)} · lot <b>${E.lot.toFixed(2)}</b> (TP = $${E.usd})\n• ${beTxt}\n<i>Ажиглалт: бот арилжаа нээхгүй, үр дүнг бүртгэнэ.</i>` }];
+    `• Entry: <b>${f2(E.e)}</b>\n• SL (Ш0): ${f2(E.sl)}  <i>(−$${E.loss.toFixed(0)})</i>\n• TP${E.m > 0 ? ' (шилж. төгсгөл)' : ''}: <b>${f2(E.tp)}</b>  <i>(+$${E.profit.toFixed(0)})</i>\n` +
+    `• RR 1:${E.rr.toFixed(2)} · lot <b>${E.lot.toFixed(2)}</b> (SL ≤ $${E.slUsd})\n• ${beTxt}\n<i>Ажиглалт: бот арилжаа нээхгүй, үр дүнг бүртгэнэ.</i>` }];
   return ev;
 }
 // Илгээсэн entry-г (state.seOpen) лаа бүрээр хянаж TP / SL / BE-г тогтооно — аппын seOf-ийн дүрэмтэй ижил,
