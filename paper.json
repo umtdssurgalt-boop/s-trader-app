@@ -2189,7 +2189,7 @@
   "newsMin": 30,
   "daily": 30,
   "maxOpen": 3,
-  "se": true,
+  "se": false,
   "seMax": 3,
   "mode": "part",
   "cost": 0.3,

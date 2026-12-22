@@ -1,0 +1,75 @@
+{
+ "v": 1,
+ "start": 500,
+ "bal": 500,
+ "open": [],
+ "closed": [],
+ "days": {
+  "2026-12-22": {
+   "start": 500,
+   "pnl": 0,
+   "n": 0,
+   "w": 0,
+   "l": 0,
+   "be": 0,
+   "flt": 1
+  }
+ },
+ "eq": [],
+ "created": 1797926783913,
+ "cfg": {
+  "loss": 30,
+  "part2": 70,
+  "twoBe": 1,
+  "htfExit": [
+   "1m",
+   "5m",
+   "15m",
+   "1h",
+   "4h"
+  ],
+  "legs": "f1,f2,f3",
+  "legTp": {
+   "f1": "tp2",
+   "f2": "tp",
+   "f3": "tp2"
+  },
+  "be": {
+   "usd": 3
+  },
+  "beTp1": true,
+  "beOff": null,
+  "re": "off",
+  "reMinRR": 0.5,
+  "reBars": 60,
+  "learn": "note",
+  "entry": "two",
+  "risk": 10,
+  "profit": 90,
+  "newsMin": 30,
+  "daily": 30,
+  "maxOpen": 3,
+  "se": true,
+  "seMax": 3,
+  "mode": "part",
+  "cost": 0.3,
+  "maxBars": 400,
+  "acc": "se",
+  "seO": {
+   "usd": 90,
+   "sl": 30,
+   "m": 0,
+   "be": -33.33,
+   "shift": 1.2,
+   "kz": [],
+   "htf": true
+  }
+ },
+ "src": "Twelve Data XAU/USD",
+ "skip": {
+  "se|1m|1|1797926160000": 1797926784119
+ },
+ "sumDay": "2026-12-22",
+ "hb": 1797926784592,
+ "px": 3595.06855
+}
