@@ -68,6 +68,9 @@ function cfgFrom(env) {
   };
 }
 
+// ⚡ Шилжүүлэгчийн эхэнд entry-ийн тусдаа данс (хэрэглэгч 2026-12-22: $500, зөвхөн энэ entry). OT данс энэ entry-г нээхгүй.
+const seCfg = (cfg, env, o) => ({ ...cfg, acc: 'se', nm: '⚡ Шилжүүлэгчийн данс', start: +env.PAPER_SE_BALANCE || 500, maxOpen: cfg.seMax, profit: o.seUsd, loss: o.seSl, seO: { usd: o.seUsd, sl: o.seSl, m: o.seM, be: o.seBe } });
+
 const dayOf = (t, tz = UBTZ) => new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(t);
 function nyClosed(t) { // Алтны зах: Баасан 17:00 NY → Ням 18:00 NY хаалттай
   const p = {}; new Intl.DateTimeFormat('en-US', { timeZone: NYTZ, weekday: 'short', hour: '2-digit', hourCycle: 'h23' }).formatToParts(t).forEach(x => p[x.type] = x.value);
@@ -89,9 +92,10 @@ function load(file, cfg) {
   }
   if (!P || !P.v) P = { v: 1 };
   if (!P.open) Object.assign(P, { start: cfg.start, bal: cfg.start, open: [], closed: [], days: {}, eq: [], created: Date.now() });
-  if (reset) P._reset = `🧪🔄 <b>Paper данс шинээр эхэллээ</b> — эхлэх данс $${f2(reset.start)} → <b>$${f2(cfg.start)}</b>, бүх TP = $${f2(cfg.profit)}\n` +
+  if (reset) P._reset = `🧪🔄 <b>Paper данс шинээр эхэллээ</b>${cfg.nm ? ` · ${cfg.nm}` : ''} — эхлэх данс $${f2(reset.start)} → <b>$${f2(cfg.start)}</b>, бүх TP = $${f2(cfg.profit)}\n` +
     `Хуучин данс: $${f2(reset.bal)} (${usd(reset.bal - reset.start)}) · ${reset.n} арилжаа · win ${Math.round(reset.wr * 100)}%${reset.open ? ` · ${reset.open} нээлттэй арилжаа хаагдсан` : ''}`;
   P.cfg = { loss: cfg.loss, part2: cfg.part2, twoBe: cfg.twoBe, htfExit: cfg.htfExit, legs: cfg.legs.join(','), legTp: cfg.legTp, be: cfg.be, beTp1: cfg.beTp1, beOff: cfg.beOff, re: cfg.re ? (cfg.reTfs.length ? cfg.reTfs.join(',') : 'on') : cfg.reShadow ? 'shadow' : 'off', reMinRR: cfg.reMinRR, reBars: cfg.reBars, learn: cfg.learn, entry: cfg.entry, risk: cfg.risk, profit: cfg.profit, newsMin: cfg.newsMin, daily: cfg.daily, maxOpen: cfg.maxOpen, se: cfg.se, seMax: cfg.seMax, mode: cfg.mode, cost: cfg.cost, maxBars: cfg.maxBars };
+  if (cfg.acc) Object.assign(P.cfg, { acc: cfg.acc, seO: cfg.seO });
   return P;
 }
 function save(file, P) {
@@ -238,8 +242,8 @@ function step(C, P, cfg, d, tf, now, opt = {}) {
   return msgs;
 }
 
-// ⚡ Шилжүүлэгчийн эхэнд entry (1м): нэг оролт, нэг TP, SL = Ш0, BE — дүн нь seOf-ийн тохиргооноос (TP $90 · SL ≤ $30 · BE $3).
-// OT-той нэг данс, өдрийн алдагдлын хязгаар, мэдээ/амралтын шүүлтүүртэй; нээлттэй тоо нь тусдаа (seMax).
+// ⚡ Шилжүүлэгчийн эхэнд entry (1м): нэг оролт, нэг TP, SL = Ш0, BE — дүн нь seOf-ийн тохиргооноос (TP $90 · SL ≤ $30 · BE ашиг ≈ $30).
+// Өөрийн тусдаа данстай (paper-se.json, seCfg); өдрийн алдагдлын хязгаар, мэдээ/амралтын шүүлтүүр нь OT-той ижил дүрэмтэй.
 // notes[id] = нээсэн / алгассан тухай мөр — ботын ⚡ дохионы мессежид хавсарна (давхар мессеж илгээхгүй).
 function stepSe(C, P, cfg, d, tf, now, opt = {}) {
   const msgs = [], notes = {}, ms = C.TFMS[tf], win = Math.max(3 * ms, 40 * 6e4);
@@ -260,12 +264,13 @@ function stepSe(C, P, cfg, d, tf, now, opt = {}) {
       P.open = P.open.filter(x => x !== T); P.closed.push(T);
       const ttl = { tp: '✅ TP хүрлээ', sl: '⛔ Stop loss', be: '↩️ BE дээр хаагдлаа', to: '⌛ Хугацаа дууссан тул хаалаа' }[q.st];
       msgs.push(`🧪⚡ <b>Paper: шилжүүлэгч entry — ${ttl}</b> · ${T.dir > 0 ? 'BUY 🟢▲' : 'SELL 🔴▼'} · ${TFL[tf] || tf}\n` +
-        `${f2(T.en)} → ${f2(T.xp)} · lot ${T.lot.toFixed(2)} · шимтгэл хассан дүн <b>${usd(T.pnl)}</b>\n${seLine(P)}💼 Данс: <b>$${f2(P.bal)}</b> (${usd(P.bal - P.start)} нийт)`);
+        `${f2(T.en)} → ${f2(T.xp)} · lot ${T.lot.toFixed(2)} · шимтгэл хассан дүн <b>${usd(T.pnl)}</b>\n${seLine(P)}💼 ${P.cfg.acc ? '⚡ данс' : 'Данс'}: <b>$${f2(P.bal)}</b> (${usd(P.bal - P.start)} нийт)`);
     }
   };
   manage();
   if (!cfg.se || !opt.se) return { msgs, notes };
   for (const { id, t, E, q } of SH.scan(C, d, tf, opt.se, now - win - ms)) {
+    if (opt.has && opt.has(id)) continue;                          // OT данс урьд нь нээсэн entry-г давхар нээхгүй
     if (P.open.some(x => x.id === id) || P.closed.some(x => x.id === id) || (P.skip || {})[id]) continue;
     if (now - (t + ms) >= win) continue;
     const skip = why => { (P.skip = P.skip || {})[id] = now; notes[id] = `🧪 Paper алгаслаа: ${why}` };
@@ -286,7 +291,7 @@ function stepSe(C, P, cfg, d, tf, now, opt = {}) {
     });
     if (F.c) P.open[P.open.length - 1].flt = { ok: F.c.ok, tot: F.c.tot, len: r2(F.len) };
     P.bal = r2(P.bal - cost); D.n++; D.pnl = r2(D.pnl - cost);
-    notes[id] = `🧪📥 <b>Paper данс энэ entry-г нээлээ</b> · lot ${lot.toFixed(2)}${lot < E.lot ? ` (${cfg.risk}% эрсдэлээр багасгасан)` : ''} · шимтгэл $${f2(cost)} · данс $${f2(P.bal)}`;
+    notes[id] = `🧪📥 <b>Paper данс энэ entry-г нээлээ</b> · lot ${lot.toFixed(2)}${lot < E.lot ? ` (${cfg.risk}% эрсдэлээр багасгасан)` : ''} · шимтгэл $${f2(cost)} · ${P.cfg.acc ? '⚡ ' : ''}данс $${f2(P.bal)}`;
     manage();                                                      // нээгдсэнээс хойш аль хэдийн болсон TP / SL / BE
   }
   return { msgs, notes };
@@ -580,9 +585,9 @@ function dailySummary(P, now) {
   const closedY = P.closed.filter(x => dayOf(x.tx) === yd), all = stats(P.closed);
   const wkFrom = now - 7 * 864e5, wk = stats(P.closed.filter(x => x.tx >= wkFrom));
   const rows = closedY.slice(-12).map(x => `${RES[x.res] || x.res} ${x.dir > 0 ? 'BUY' : 'SELL'} ${TFL[x.tf] || x.tf} ${usd(x.pnl)}`).join('\n');
-  return `🧪📊 <b>Paper trading — өдрийн тайлан</b> (${yd})\n` +
+  return `🧪📊 <b>Paper trading — өдрийн тайлан</b>${P.cfg.acc ? ' · ⚡ Шилжүүлэгчийн данс' : ''} (${yd})\n` +
     `Нээсэн: ${D.n} · хаасан: ${closedY.length} (✅${closedY.filter(isW).length} ⛔${closedY.filter(isL).length} ↩️${closedY.filter(x => !isW(x) && !isL(x)).length})\n` +
-    (D.flt ? `Шүүлтүүрээр алгассан: ${D.flt} (богино шилжүүлэгч / нөхцөл / чиглэл)\n` : '') +
+    (D.flt ? `Шүүлтүүрээр алгассан: ${D.flt} (${P.cfg.acc ? 'богино шилжүүлэгч / чиглэл / цаг' : 'богино шилжүүлэгч / нөхцөл / чиглэл'})\n` : '') +
     `Өдрийн үр дүн: <b>${usd(D.pnl)}</b> (${(D.pnl / (D.start || P.start) * 100).toFixed(2)}%)\n` +
     (rows ? rows + '\n' : '') +
     `7 хоног: ${wk.N} арилжаа · win ${(wk.wr * 100).toFixed(0)}% · ${usd(wk.net)}\n` +
@@ -623,4 +628,4 @@ function switchSource(P, name, now) {
   return msgs;
 }
 
-module.exports = { switchSource, srcKey, byTf, tfLines, cfgFrom, load, save, step, stepSe, simulate, dailySummary, stats, maxDD, prune, dayOf, nyClosed };
+module.exports = { switchSource, srcKey, byTf, tfLines, cfgFrom, seCfg, load, save, step, stepSe, simulate, dailySummary, stats, maxDD, prune, dayOf, nyClosed };

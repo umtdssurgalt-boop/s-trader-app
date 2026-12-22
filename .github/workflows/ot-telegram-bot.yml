@@ -65,6 +65,9 @@ jobs:
           FILTER_SHIFT: ${{ vars.FILTER_SHIFT }}
           FILTER_SE_SHIFT: ${{ vars.FILTER_SE_SHIFT }}
           FILTER_COND: ${{ vars.FILTER_COND }}
+          FILTER_SE_COND: ${{ vars.FILTER_SE_COND }}
+          FILTER_SE_KZ: ${{ vars.FILTER_SE_KZ }}
+          FILTER_SE_HTF: ${{ vars.FILTER_SE_HTF }}
           FILTER_DIR: ${{ vars.FILTER_DIR }}
           OANDA_TOKEN: ${{ secrets.OANDA_TOKEN }}   # байвал үнэ TradingView-ийн OANDA:XAUUSD-тэй яг ижил
           OANDA_ENV: ${{ vars.OANDA_ENV }}
@@ -90,6 +93,7 @@ jobs:
           PAPER_MAX_OPEN: ${{ vars.PAPER_MAX_OPEN }}
           PAPER_SE: ${{ vars.PAPER_SE }}
           PAPER_SE_MAX_OPEN: ${{ vars.PAPER_SE_MAX_OPEN }}
+          PAPER_SE_BALANCE: ${{ vars.PAPER_SE_BALANCE }}
           PAPER_MODE: ${{ vars.PAPER_MODE }}
           PAPER_COST: ${{ vars.PAPER_COST }}
           PAPER_TFS: ${{ vars.PAPER_TFS }}
@@ -102,6 +106,7 @@ jobs:
           cd paper-data
           [ -f paper.json ] || exit 0
           git add paper.json
+          if [ -f paper-se.json ]; then git add paper-se.json; fi   # ⚡ шилжүүлэгчийн тусдаа данс
           git diff --cached --quiet && { echo "Өөрчлөлтгүй"; exit 0; }
           git -c user.name="S Trader bot" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "paper: $(node -e "const p=require('./paper.json');console.log('данс \$'+p.bal+' · нээлттэй '+p.open.length)")"
           for i in 1 2 3; do git push -q origin HEAD:paper-data && exit 0; sleep $((i*5)); done

@@ -116,6 +116,7 @@ tr:hover td{background:rgba(255,255,255,.025)}
   <header class="top">
     <div class="brand"><img src="icon-192.png" alt=""><div><h1>🤖 Bot Trade Dashboard</h1><small>S Trader · OT paper trading — хяналтын самбар</small></div></div>
     <div class="links">
+      <span id="accSeg" style="display:flex;gap:6px"><button data-v="ot">⭐ OT данс</button><button data-v="se">⚡ Шилжүүлэгч $500</button></span>
       <a class="btn" href="index.html">← Апп руу буцах</a>
       <a class="btn" href="https://github.com/umtdssurgalt-boop/s-trader-app/actions/workflows/ot-telegram-bot.yml" target="_blank" rel="noopener">▶ Бот (Actions)</a>
       <button id="csvBtn" title="Шүүсэн арилжаануудыг CSV болгож татах">⬇ CSV</button>
@@ -181,7 +182,10 @@ tr:hover td{background:rgba(255,255,255,.025)}
 
 <script>
 'use strict';
-const URL_P='https://raw.githubusercontent.com/umtdssurgalt-boop/s-trader-app/paper-data/paper.json';
+const URL_D='https://raw.githubusercontent.com/umtdssurgalt-boop/s-trader-app/paper-data/',URL_P={ot:URL_D+'paper.json',se:URL_D+'paper-se.json'};
+let ACC=localStorage.getItem('sTraderPpAcc')==='se'?'se':'ot';                 // ⭐ OT данс | ⚡ шилжүүлэгчийн тусдаа данс
+const kzUB=kz=>{const H=z=>+new Intl.DateTimeFormat('en-US',{timeZone:z,hour:'2-digit',hourCycle:'h23'}).format(Date.now()),d=(H('Asia/Ulaanbaatar')-H('America/New_York')+24)%24,p=x=>String(x).padStart(2,'0')+':00';return kz.map(([a,b])=>p((a+d)%24)+'–'+p((b+d)%24||24)).join(', ')};
+const seRule=c=>{const o=c.seO||{};return`Зөвхөн 1м шилжүүлэгчийн эхэнд entry: үндсэн хөдөлгөөнийг лааны хаалтаар эвдмэгц орно · SL = Ш0 (≤ $${o.sl||30}) · TP $${o.usd||90}${o.be?` · ${o.be<0?`ашиг ≈ $${Math.round((o.usd||90)*-o.be/100)}`:`үнэ $${o.be}`} хүрч лаа хаагдвал SL → entry (BE)`:''} · шүүлтүүр: ${o.shift?`шилжүүлэгч ≥ ${o.shift}× үндсэн, `:''}өдөр / олон цаг / scalp${o.htf?' / 1ц / 4ц':''} чиглэл нэг талд${o.kz&&o.kz.length?` · цаг (УБ): ${kzUB(o.kz)}`:''}`};
 const URL_RUNS='https://api.github.com/repos/umtdssurgalt-boop/s-trader-app/actions/workflows/ot-telegram-bot.yml/runs?per_page=10';
 const URL_PX='https://data-api.binance.vision/api/v3/ticker/price?symbol=PAXGUSDT';
 const UB='Asia/Ulaanbaatar',NY='America/New_York';
@@ -355,8 +359,8 @@ function renderBreakdowns(C){
 }
 function renderOpen(O){
   const cf=P.cfg||{},px=livePx()??P.px;
-  $('openNote').textContent=`OT ${O.filter(x=>!x.se).length}/${cf.maxOpen||3}${cf.se?` · ⚡ ${O.filter(x=>x.se).length}/${cf.seMax||3}`:''} · ${livePx()?'live үнэ 10 сек тутам':'ботын сүүлийн үнэ'}`;
-  if(!O.length){$('openBox').innerHTML='<div class="empty">Одоогоор нээлттэй арилжаа алга — бот дараагийн OT entry-г хүлээж байна.</div>';return}
+  $('openNote').textContent=`${cf.acc==='se'?`⚡ ${O.length}/${cf.seMax||3}`:`OT ${O.filter(x=>!x.se).length}/${cf.maxOpen||3}`} · ${livePx()?'live үнэ 10 сек тутам':'ботын сүүлийн үнэ'}`;
+  if(!O.length){$('openBox').innerHTML=`<div class="empty">Одоогоор нээлттэй арилжаа алга — бот дараагийн ${cf.acc==='se'?'шилжүүлэгчийн':'OT'} entry-г хүлээж байна.</div>`;return}
   $('openBox').innerHTML='<div class="ot">'+O.map(x=>{
     const lo=Math.min(x.sl0,x.tp)*1,hi=Math.max(x.sl0,x.tp),pos=v=>((v-lo)/(hi-lo||1)*100),dirPos=v=>x.dir>0?pos(v):100-pos(v);
     const f=flo(x),tot=x.pnl+f,hits=(x.ev||[]).filter(e=>e.k==='tp1'||e.k==='tp2').map(e=>e.k.toUpperCase()+' ✓').join(' ');
@@ -385,12 +389,12 @@ function renderLog(C){
 }
 function renderCfg(){
   const c=P.cfg||{},sk=Object.keys(P.skip||{}).length;
-  const it=[['Нэг арилжааны дээд эрсдэл',`${c.risk??10}% данс`,'PAPER_RISK_PCT'],['Бүх TP хүрвэл ашиг',`$${c.profit??100}`,'PAPER_PROFIT_USD'],['Өдрийн алдагдлын хязгаар',`−${c.daily??30}%`,'PAPER_DAILY_LOSS_PCT'],
-    ['Нэг дор нээлттэй',`≤ ${c.maxOpen??3}`,'PAPER_MAX_OPEN'],c.entry==='single'?['Удирдлага',MD[c.mode]||MD.part,'PAPER_MODE']:c.entry==='two'?['Үндсэн 2 оролт',`SL нийт ≤ $${c.loss} · TP1 → BE +$${c.twoBe} · TP2 → ${c.part2}% · TP3 → үлдсэн${c.htfExit?' · том цагийн лаанд дуусгана':''}`,'PAPER_MAX_LOSS_USD / PAPER_TP2_PCT']:['Удирдлага (3 хэсэг)',`Эргэлт → TP2 · Zone → TP3 · 1 → TP2 · BE ${c.be&&c.be.pct?Math.round(c.be.pct*100)+'%':'$'+(c.be&&c.be.usd||3)}`,'PAPER_LEG_TP / PAPER_BE'],['Spread + шимтгэл',`$${c.cost??0.3} / oz`,'PAPER_COST'],
-    ['Мэдээний шүүлтүүр',c.newsMin?`USD High ±${c.newsMin} мин`:'унтраалттай','PAPER_NEWS_MIN'],['Хугацааны хязгаар',`${c.maxBars??400} лаа`,'PAPER_MAX_BARS'],
-    ['Эхлэл данс',`$${n2(P.start)}`,'PAPER_BALANCE'],['Өгөгдлийн эх үүсвэр',esc(P.src||'PAXG/USDT'),'BOT_SOURCE']];
+  const se=c.acc==='se',it=[['Нэг арилжааны дээд эрсдэл',`${c.risk??10}% данс`,'PAPER_RISK_PCT'],[se?'TP / SL':'Бүх TP хүрвэл ашиг',se?`$${c.seO.usd} / ≤ $${c.seO.sl}`:`$${c.profit??100}`,se?'BOT_SE_USD / BOT_SE_SL':'PAPER_PROFIT_USD'],['Өдрийн алдагдлын хязгаар',`−${c.daily??30}%`,'PAPER_DAILY_LOSS_PCT'],
+    ['Нэг дор нээлттэй',`≤ ${c.maxOpen??3}`,se?'PAPER_SE_MAX_OPEN':'PAPER_MAX_OPEN'],se?['Идэвхтэй цаг (УБ)',c.seO.kz&&c.seO.kz.length?kzUB(c.seO.kz):'бүх цаг','FILTER_SE_KZ']:c.entry==='single'?['Удирдлага',MD[c.mode]||MD.part,'PAPER_MODE']:c.entry==='two'?['Үндсэн 2 оролт',`SL нийт ≤ $${c.loss} · TP1 → BE +$${c.twoBe} · TP2 → ${c.part2}% · TP3 → үлдсэн${c.htfExit?' · том цагийн лаанд дуусгана':''}`,'PAPER_MAX_LOSS_USD / PAPER_TP2_PCT']:['Удирдлага (3 хэсэг)',`Эргэлт → TP2 · Zone → TP3 · 1 → TP2 · BE ${c.be&&c.be.pct?Math.round(c.be.pct*100)+'%':'$'+(c.be&&c.be.usd||3)}`,'PAPER_LEG_TP / PAPER_BE'],['Spread + шимтгэл',`$${c.cost??0.3} / oz`,'PAPER_COST'],
+    ['Мэдээний шүүлтүүр',c.newsMin?`USD High ±${c.newsMin} мин`:'унтраалттай','PAPER_NEWS_MIN'],['Хугацааны хязгаар',se?'3 хоног':`${c.maxBars??400} лаа`,se?'—':'PAPER_MAX_BARS'],
+    ['Эхлэл данс',`$${n2(P.start)}`,se?'PAPER_SE_BALANCE':'PAPER_BALANCE'],['Өгөгдлийн эх үүсвэр',esc(P.src||'PAXG/USDT'),'BOT_SOURCE']];
   $('cfgBox').innerHTML=`<div class="cfg">${it.map(([a,b,k])=>`<div><small>${a}</small><b>${b}</b><br><code>${k}</code></div>`).join('')}</div>
-   <div class="note">${c.entry==='single'?'Entry = OT-ийн "1" түвшний limit':c.entry==='two'?'Entry 1 = "1" түвшний limit · Entry 2 = ⭐ Entry Zone-ийн гол (TP1 хүрвэл бөглөгдөөгүйг цуцална)':'Entry = 3 хэсэгчилсэн: pullback эргэх лаа · ⭐ Entry Zone-ийн гол · "1" түвшин (оролт бүр ашгийн ⅓, TP1 хүрвэл бөглөгдөөгүйг цуцална; Entry = дундаж)'} · SL = Ш0 · lot нь бүх TP хүрвэл $${c.profit??150} ашиг гарахаар тооцогдож, SL-ийн эрсдэл ${c.entry==='two'?'$'+c.loss:(c.risk??5)+'%'}-аас хэтэрвэл багасгана · амралтын өдөр (Баасан 17:00 – Ням 18:00 NY) нээхгүй · сүүлийн 3 хоногт алгассан setup: <b>${sk}</b>. Хуурамч мөнгө — бодит арилжаа биш.</div>`;
+   <div class="note">${se?seRule(c):`${c.entry==='single'?'Entry = OT-ийн "1" түвшний limit':c.entry==='two'?'Entry 1 = "1" түвшний limit · Entry 2 = ⭐ Entry Zone-ийн гол (TP1 хүрвэл бөглөгдөөгүйг цуцална)':'Entry = 3 хэсэгчилсэн: pullback эргэх лаа · ⭐ Entry Zone-ийн гол · "1" түвшин (оролт бүр ашгийн ⅓, TP1 хүрвэл бөглөгдөөгүйг цуцална; Entry = дундаж)'} · SL = Ш0 · lot нь бүх TP хүрвэл $${c.profit??150} ашиг гарахаар тооцогдож, SL-ийн эрсдэл ${c.entry==='two'?'$'+c.loss:(c.risk??5)+'%'}-аас хэтэрвэл багасгана`} · амралтын өдөр (Баасан 17:00 – Ням 18:00 NY) нээхгүй · сүүлийн 3 хоногт алгассан setup: <b>${sk}</b>. Хуурамч мөнгө — бодит арилжаа биш.</div>`;
 }
 function renderRuns(){
   const b=$('runBox');
@@ -411,15 +415,19 @@ function render(){
   const C=closedF(),O=openF(),S=stats(C),cv=curve(C,P.start);
   renderKpis(C,O,S,cv);renderCharts(C,cv);renderOpen(O);renderBreakdowns(C);renderLog(C);renderCfg();renderRuns();lcSync();
   if(!demo&&!(P.closed||[]).length&&!(P.open||[]).length&&!$('demoHint')){
-    $('kpis').insertAdjacentHTML('afterend',`<div class="panel" id="demoHint" style="margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div>📭 Бот одоогоор арилжаа хийгээгүй байна — анхны OT entry идэвхжмэгц энд бүх статистик автоматаар гарч ирнэ.</div><button id="demoOn">👀 Жишээ өгөгдлөөр үзэх</button></div>`);
+    $('kpis').insertAdjacentHTML('afterend',`<div class="panel" id="demoHint" style="margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div>📭 Бот одоогоор арилжаа хийгээгүй байна — анхны entry идэвхжмэгц энд бүх статистик автоматаар гарч ирнэ.</div><button id="demoOn">👀 Жишээ өгөгдлөөр үзэх</button></div>`);
     $('demoOn').onclick=()=>setDemo(true);
   }
 }
 
 // ---------- өгөгдөл ----------
-async function loadP(){if(demo)return;try{const r=await fetch(URL_P+'?t='+Math.floor(Date.now()/3e4),{cache:'no-store'});
-    if(r.status===404){REAL=null;err='Paper данс хараахан үүсээгүй байна. Бот анхны OT entry-д арилжаа нээмэгц энд харагдана.'}else if(!r.ok)throw new Error('HTTP '+r.status);else{REAL=await r.json();err=''}}
-  catch(e){err='Paper данс ачаалж чадсангүй ('+e.message+').'}P=REAL;render()}
+async function loadP(){if(demo)return;const a0=ACC;try{const r=await fetch(URL_P[a0]+'?t='+Math.floor(Date.now()/3e4),{cache:'no-store'});if(a0!==ACC)return;
+    if(r.status===404){REAL=null;err='Paper данс хараахан үүсээгүй байна. Бот дараагийн ажиллалтад үүсгэнэ.'}else if(!r.ok)throw new Error('HTTP '+r.status);else{const j=await r.json();if(a0!==ACC)return;REAL=j;err=''}}
+  catch(e){if(a0!==ACC)return;err='Paper данс ачаалж чадсангүй ('+e.message+').'}P=REAL;render()}
+function accUi(){document.querySelectorAll('#accSeg button').forEach(b=>{const on=b.dataset.v===ACC;b.style.borderColor=on?'var(--gold)':'';b.style.color=on?'var(--gold2)':'';b.setAttribute('aria-pressed',on)})}
+$('accSeg').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.v===ACC)return;ACC=b.dataset.v;localStorage.setItem('sTraderPpAcc',ACC);accUi();REAL=P=null;err='';page=0;LC.sel=null;F.tf=F.mdl='';if(demo)setDemo(false);else{render();loadP()}
+  if(ACC==='se'&&LC.tf!=='1m'){LC.tf='1m';lcTfBtns();LC.lastTick=0;if(LC.mode==='tv')lcMode('tv');else lcLoad()}};
+accUi();
 async function loadRuns(){try{const r=await fetch(URL_RUNS,{headers:{Accept:'application/vnd.github+json'}});if(!r.ok)throw 0;RUNS=(await r.json()).workflow_runs||[]}catch(e){if(RUNS===null)RUNS=[]}if(P)renderRuns();renderStatus()}
 async function loadPx(){try{if(useOA()){try{const a=await oaGet('1m',1);if(a.length){PX=a[a.length-1].c;PXt=Date.now()}}catch(e){}}
     if(!useOA()){const b=await botBars();if(bbOk(b)&&b.bars['1m']&&b.bars['1m'].length){PX=b.bars['1m'][b.bars['1m'].length-1][4];PXt=Math.max(b.at,Date.now()-6e4)}else if(botOanda()&&P&&P.px){PX=null}else{const r=await fetch(URL_PX,{cache:'no-store'});if(!r.ok)throw 0;PX=+(await r.json()).price;PXt=Date.now()}}oaUi();if(P&&!demo){renderStatus();if((P.open||[]).length){renderOpen(openF());renderKpis(closedF(),openF(),stats(closedF()),curve(closedF(),P.start))}}}catch(e){}}
