@@ -63,7 +63,8 @@
    "hold": true,
    "shift": 1.2,
    "kz": [],
-   "htf": true
+   "htf": true,
+   "sweep": true
   }
  },
  "src": "MT5 OANDA XAUUSD (bid)",
