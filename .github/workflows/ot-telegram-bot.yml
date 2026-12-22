@@ -47,6 +47,7 @@ jobs:
           BOT_TFS: ${{ vars.BOT_TFS }}
           BOT_EVENTS: ${{ vars.BOT_EVENTS }}
           BOT_PROFIT_USD: ${{ vars.BOT_PROFIT_USD }}
+          BOT_MAX_LOSS_USD: ${{ vars.BOT_MAX_LOSS_USD }}
           BOT_SOURCE: ${{ vars.BOT_SOURCE }}
           BOT_SE: ${{ vars.BOT_SE }}
           BOT_SE_USD: ${{ vars.BOT_SE_USD }}
@@ -63,6 +64,9 @@ jobs:
           PAPER_RISK_PCT: ${{ vars.PAPER_RISK_PCT }}
           PAPER_PROFIT_USD: ${{ vars.PAPER_PROFIT_USD }}
           PAPER_ENTRY: ${{ vars.PAPER_ENTRY }}
+          PAPER_MAX_LOSS_USD: ${{ vars.PAPER_MAX_LOSS_USD }}
+          PAPER_TP2_PCT: ${{ vars.PAPER_TP2_PCT }}
+          PAPER_HTF_EXIT: ${{ vars.PAPER_HTF_EXIT }}
           PAPER_LEGS: ${{ vars.PAPER_LEGS }}
           PAPER_LEG_TP: ${{ vars.PAPER_LEG_TP }}
           PAPER_BE: ${{ vars.PAPER_BE }}
