@@ -15,7 +15,7 @@
 //| Зөвхөн hedging данс. Анхдагчаар зөвхөн DEMO данс дээр ажиллана.  |
 //+------------------------------------------------------------------+
 #property copyright "S Trader"
-#property version   "2.00"
+#property version   "2.01"
 #property description "S Trader ботын OT дохиог MT5 DEMO данс дээр автоматаар арилжаална."
 #property description "Tools → Options → Expert Advisors → Allow WebRequest: https://api.github.com"
 
@@ -94,6 +94,7 @@ string   gTok = "";
 datetime gLastOk = 0;
 datetime gLastPoll = 0;
 datetime gRetryAt = 0;        // захиалга бүхэлдээ татгалзагдсан бол дахин оролдох цаг
+datetime gTpRetry = 0;        // TP шинэчлэлт татгалзагдсан бол дахин оролдох цаг
 datetime gBarM1 = 0;
 string   gLastErr = "";
 string   gHaltDay = "";
@@ -624,6 +625,54 @@ void MoveBE(const ulong t, const string id, const int leg, const MqlTick &tk)
       Note(StringFormat("↩️ %s entry рүү буцсан тул хаалаа", Cmt(id, leg)));
   }
 
+// Paper данс TP-г оролт бөглөгдсөн лааны үзүүр хүртэл шинэчилдэг. Бот тэр лаа хаагдсаны дараах түвшнийг илгээмэгц (fill != 0) дагаж шинэчилнэ
+void SyncTp(const string id, const MqlTick &tk)
+  {
+   const int k = FindSig(id);
+   if(k < 0 || S[k].fill == 0 || TimeLocal() < gTpRetry)
+      return;
+   if(!GH("h", id))
+      GS("t", id, S[k].tp1);
+   const int dir = S[k].dir;
+   const double sd = StopsDist(), cur = dir > 0 ? tk.bid : tk.ask;
+   bool bad = false;
+   ulong t;
+   string p;
+   int leg;
+   for(int i = PositionsTotal() - 1; i >= 0; i--)
+     {
+      if(!MyPos(i, t, p, leg) || p != id || leg > 4)
+         continue;
+      const double tp = NP(leg == 1 || leg == 3 ? S[k].tp2 : S[k].tp3);
+      if(MathAbs(tp - PositionGetDouble(POSITION_TP)) <= Tol())
+         continue;
+      if(dir * (cur - tp) >= 0)                         // үнэ шинэ TP-д аль хэдийн хүрсэн
+        {
+         if(trade.PositionClose(t) && TradeOk())
+            Note(StringFormat("✅ %s TP %.2f хүрсэн тул хаалаа", Cmt(id, leg), tp));
+         else
+            bad = true;
+         continue;
+        }
+      if(dir * (tp - cur) <= sd)
+         continue;
+      if(trade.PositionModify(t, PositionGetDouble(POSITION_SL), tp) && TradeOk())
+         Print("TP шинэчиллээ ", Cmt(id, leg), " → ", DoubleToString(tp, 2));
+      else
+         bad = true;
+     }
+   for(int i = OrdersTotal() - 1; i >= 0; i--)
+     {
+      if(!MyOrd(i, t, p, leg) || p != id)
+         continue;
+      const double tp = NP(leg == 1 || leg == 3 ? S[k].tp2 : S[k].tp3);
+      if(MathAbs(tp - OrderGetDouble(ORDER_TP)) > Tol() && !(trade.OrderModify(t, OrderGetDouble(ORDER_PRICE_OPEN), OrderGetDouble(ORDER_SL), tp, ORDER_TIME_GTC, 0) && TradeOk()))
+         bad = true;
+     }
+   if(bad)
+      gTpRetry = TimeLocal() + 5;
+  }
+
 long PosAge() { return (long)(TimeTradeServer() - (datetime)PositionGetInteger(POSITION_TIME)); }
 
 void ManageSetup(const string id, const MqlTick &tk, const bool fresh)
@@ -666,6 +715,7 @@ void ManageSetup(const string id, const MqlTick &tk, const bool fresh)
       ClosePositions(id, "хугацаа дууссан");
       return;
      }
+   SyncTp(id, tk);
    // TP1 хүрсэн эсэх: одоогийн үнэ, эсвэл TP2-ын хэсэг хаагдсан байх (EA унтарсан үед өнгөрсөн бол)
    if(!GH("h", id))
      {
@@ -840,7 +890,7 @@ void Status(const string mode, const double pl, const double start)
    if(!SymbolInfoTick(SYM, tk))
       return;
    string ids[];
-   string s = "S Trader · OT Bridge v2.00 · " + SYM + (AccountInfoInteger(ACCOUNT_TRADE_MODE) == ACCOUNT_TRADE_MODE_DEMO ? " · DEMO" : " · REAL") + "\n";
+   string s = "S Trader · OT Bridge v2.01 · " + SYM + (AccountInfoInteger(ACCOUNT_TRADE_MODE) == ACCOUNT_TRADE_MODE_DEMO ? " · DEMO" : " · REAL") + "\n";
    s += "Төлөв: " + mode + "\n";
    s += "Дохио: бот " + (gT > 0 ? IntegerToString((NowMs() - gT) / 1000) + " сек өмнө" : "—") + " · " + IntegerToString(SN) + " OT Setup, " + IntegerToString(QN) + " A+ Setup · " + gSrc + "\n";
    if(gPx > 0)
