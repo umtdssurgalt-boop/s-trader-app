@@ -109,6 +109,15 @@ Settings → Secrets and variables → Actions → **Variables**. Хоосон �
 | `PAPER_TFS` | `1m,5m,15m` | Жишээ `15m,30m,1h` |
 | `PAPER_FILTERS` | — | ⏳ PR #13 (нээлттэй, merge хийгдээгүй) нэмнэ: `htf` (1ц+4ц EMA50 чиг), `kz` (killzone), `break`. 2026-12-26 хүртэл paper-ийг ажиглаад шийдэхээр тохиролцсон. Одоогийн `main` дээр байхгүй |
 
+### MT5 DEMO арилжаа (OT_Bridge — `mt5/README.md`)
+| Variable | Анхдагч | Утга |
+|---|---|---|
+| `MT5_ENABLED` | асаалттай | `0` = MT5-д дохио (`price-data/signals.csv`) илгээхгүй |
+| `MT5_TFS` | paper-ийн хүрээ | Жишээ `5m,15m` |
+| `MT5_SE` | асаалттай | `0` = A+ Setup-ыг MT5-д илгээхгүй |
+| `MT5_KILL` | `0` | `1` = EA бүх limit-ийг цуцалж, позицийг хаана |
+| `MT5_EXP_MIN` | `10` | Дохионы хүчинтэй хугацаа (мин) |
+
 Код дотор бас: `PAPER_WEEKEND` (Баасан 17:00 – Ням 18:00 NY шинэ арилжаагүй), `PAPER_MAX_BARS` (400 лаа) — workflow-д дамжуулдаггүй, анхдагчаар ажиллана.
 
 ---
@@ -204,6 +213,9 @@ GitHub-ийн өөрийн cron (`*/5`) ихэвчлэн хоцордог/алг
 2. `mt5/OT_Feed.mq5`-г MetaEditor-оор compile хийнэ (MQL5\Experts).
 3. XAUUSD chart дээр EA-г тавьж `InpToken` = §7.5-ийн token (**Actions: Read and write**) → OK. Chart-ын зүүн дээд буланд "✓ OK" гарна.
 4. MT5 компьютер асаалттай байх хугацаанд бот MT5-ийн bid үнийг ашиглана (run логт `MT5 feed:` мөр). Унтарвал 3 минутын дараа Twelve Data руу автоматаар шилжинэ.
+
+### 7.5в MT5 DEMO данс дээр арилжаалах EA (OT_Bridge)
+`mt5/README.md`-ийн 7 алхам. WebRequest хаяг, token нь OT_Feed-ийнхтэй ижил. Зөвхөн DEMO, Hedging данс.
 
 ### 7.6 Утасны апп
 Утасны browser-ээр аппыг нээ → **📱 App** → (Android) *Install* / (iPhone Safari) Share → **Add to Home Screen** → мэдэгдлийг зөвшөөр.

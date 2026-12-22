@@ -75,6 +75,12 @@ jobs:
           TWELVEDATA_KEY: ${{ secrets.TWELVEDATA_KEY }}   # байвал XAU/USD spot (Twelve Data), PAXG-ийн оронд
           MT5_FEED: ${{ inputs.mt5 }}   # MT5 EA-ийн илгээсэн OANDA bid лаа (байвал хамгийн түрүүнд ашиглана)
           BARS_FILE: ${{ github.workspace }}/bars.json
+          MT5_FILE: ${{ github.workspace }}/signals.csv   # MT5 арилжааны EA (mt5/OT_Bridge.mq5) уншина → price-data branch
+          MT5_ENABLED: ${{ vars.MT5_ENABLED }}
+          MT5_TFS: ${{ vars.MT5_TFS }}
+          MT5_SE: ${{ vars.MT5_SE }}
+          MT5_KILL: ${{ vars.MT5_KILL }}                # 1 = EA бүх захиалгыг цуцалж, позицийг хаана
+          MT5_EXP_MIN: ${{ vars.MT5_EXP_MIN }}
           PAPER_FILE: ${{ github.workspace }}/paper-data/paper.json
           PAPER_ENABLED: ${{ vars.PAPER_ENABLED }}
           PAPER_BALANCE: ${{ vars.PAPER_BALANCE }}
@@ -113,10 +119,12 @@ jobs:
           for i in 1 2 3; do git push -q origin HEAD:paper-data && exit 0; sleep $((i*5)); done
           exit 1
       - name: Ботын лааг dashboard-д нийтлэх (price-data branch, нэг commit-оор дарж бичнэ)
-        if: always() && hashFiles('bars.json') != ''
+        if: always() && (hashFiles('bars.json') != '' || hashFiles('signals.csv') != '')
         run: |
-          mkdir -p /tmp/pd && cp bars.json /tmp/pd/ && cd /tmp/pd
-          git init -q -b price-data && git add bars.json
+          mkdir -p /tmp/pd
+          for f in bars.json signals.csv; do if [ -f "$f" ]; then cp "$f" /tmp/pd/; fi; done
+          cd /tmp/pd
+          git init -q -b price-data && git add -A
           git -c user.name="S Trader bot" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "bars $(date -u +%FT%TZ)"
           git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
           for i in 1 2 3; do git push -q -f origin price-data && exit 0; sleep $((i*3)); done
