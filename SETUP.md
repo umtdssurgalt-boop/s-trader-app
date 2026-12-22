@@ -36,7 +36,7 @@
 | Telegram бот + paper trading | `bot/bot.js`, `bot/lib/*.js` | Аппын OT кодыг `index.html`-ээс шууд уншина |
 | Ботын хуваарь | `.github/workflows/ot-telegram-bot.yml` | GitHub Actions, cron `*/5` + гараар/cron-job.org-оор асаана |
 | Ботын төлөв (илгээсэн дохио, 1м кэш) | GitHub Actions **cache** (`ot-bot-state-*`) | Алга болвол бот өөрөө дахин эхэлнэ (хэдэн давхар мессеж ирж магадгүй) |
-| Paper данс | **`paper-data`** branch → `paper.json` (OT), `paper-se.json` (⚡ шилжүүлэгч, $500) | Бот commit хийнэ. Дансыг 0-ээс эхлүүлэх бол энэ branch-ийг устга |
+| Paper данс | **`paper-data`** branch → `paper.json` (OT), `paper-se.json` (⚡ A+ Setup, $500) | Бот commit хийнэ. Дансыг 0-ээс эхлүүлэх бол энэ branch-ийг устга |
 | Ботын лаа | **`price-data`** branch → `bars.json` | Run бүрт дарж бичигдэнэ (1м–1d) |
 | OT win-rate судалгаа | PR #13-ийн `bot/research/` (merge хийгдээгүй) | Товч үр дүн: project-ийн `research/ot-winrate.md` |
 | Бот тайлбар | `bot/README.md` | Бүх тохиргооны дэлгэрэнгүй |
@@ -72,10 +72,10 @@ Settings → Secrets and variables → Actions → **Variables**. Хоосон �
 | `FILTER` | `on` | Entry шүүлтүүр — Telegram signal, paper арилжаа хоёуланд. `off` = унтраах |
 | `FILTER_SE_KZ` | бүх цаг | ⚡ entry-ийн зөвшөөрөх цаг, Нью-Йоркийн цагаар. `2-5,7-11` = зөвхөн Лондон, Нью-Йорк (УБ-аар өвөл 15–18, 20–24, зун 14–17, 19–23) |
 | `FILTER_SE_HTF` | `on` | ⚡ entry-д 1ц, 4ц-ийн EMA50 хоёулаа entry-ийн талд налсан байх. `off` = шалгахгүй |
-| `FILTER_SE_COND` | `0` | Мөн хувь, ⚡ шилжүүлэгчийн эхэнд entry-д (`0` = шалгахгүй) |
+| `FILTER_SE_COND` | `0` | Мөн хувь, ⚡ A+ Setup (шилжүүлэгчийн эхэнд entry)-д (`0` = шалгахгүй) |
 | `FILTER_COND` | `75` | "⭐ OT нөхцөл" самбарын 5 нөхцөлийн доод хувь (75 → 5-аас 4). `0` = шалгахгүй |
 | `FILTER_SHIFT` | `1.2` | Шилжүүлэгч үндсэн хөдөлгөөнөөс хамгийн багадаа хэд дахин урт байх (OT, ⚡ entry, урьдчилсан дохио). `0` = шалгахгүй |
-| `FILTER_SE_SHIFT` | `on` | Богино шилжүүлэгчийн дүрмийг ⚡ шилжүүлэгчийн эхэнд entry-д ч хэрэглэх. `off` = зөвхөн OT |
+| `FILTER_SE_SHIFT` | `on` | Богино шилжүүлэгчийн дүрмийг ⚡ A+ Setup (шилжүүлэгчийн эхэнд entry)-д ч хэрэглэх. `off` = зөвхөн OT |
 | `FILTER_DIR` | `strict` | Өдөр, олон цаг, scalp чиглэл: `strict` = гурвуулаа entry-ийн талд, `soft` = аль нь ч эсрэг биш, `off` = шалгахгүй |
 | `BOT_EVENTS` | `start,signal,setup,entry,result` | Илгээх дохионы төрөл |
 | `BOT_PROFIT_USD` | `100` | TP3 хүрэхэд олох ашиг → lot |
@@ -94,8 +94,8 @@ Settings → Secrets and variables → Actions → **Variables**. Хоосон �
 | `PAPER_DAILY_LOSS_PCT` | `30` | Өдрийн алдагдлын хязгаар **30%** (УБ цагаар) |
 | `PAPER_NEWS_MIN` | `30` | USD High мэдээний **±30 мин** шинэ арилжаа нээхгүй, `0` = унтраах |
 | `PAPER_MAX_OPEN` | `3` | Нэг дор нээлттэй арилжаа |
-| `PAPER_SE` | `on` | ⚡ Шилжүүлэгчийн эхэнд entry-г тусдаа paper дансаар арилжаалах (`off` = зөвхөн дохио) |
-| `PAPER_SE_BALANCE` | `500` | ⚡ тусдаа дансны эхлэх дүн |
+| `PAPER_SE` | `on` | ⚡ A+ Setup (шилжүүлэгчийн эхэнд entry)-г тусдаа paper дансаар арилжаалах (`off` = зөвхөн дохио) |
+| `PAPER_SE_BALANCE` | `500` | ⚡ A+ Setup дансны эхлэх дүн |
 | `PAPER_SE_MAX_OPEN` | `3` | ⚡ арилжааны нэг дор нээлттэй тоо |
 | `PAPER_MODE` | `part` | (single горим) ⅓·⅓·⅓; TP1 → SL entry, TP2 → SL TP1 |
 | `PAPER_LEG_TP` | `f1:tp2,f2:tp3,f3:tp2` | (scale) оролт бүрийн TP: Эргэлт → TP2, Zone → TP3, 1 → TP2 |
