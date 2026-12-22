@@ -170,7 +170,7 @@ function analyse(d, tf) {
       if (S.s2i != null) {
         const T1 = F(S.T1), sl = F(S.sl), tp = F(S.tS), rr = Math.abs(tp - T1) / Math.abs(T1 - sl);
         ev.push({ type: 'signal', key: id + '|signal', q, t: tOf(S.s2i), text:
-          `📣 <b>OT арилжааны дохио — ${side}</b> ${arrow} · ${TFL[tf]}\nҮндсэн хөдөлгөөний ${s > 0 ? 'оргил' : 'ёроол'} (B ${f2(F(S.B.p))}) эвдэрлээ. Pullback-ийг хүлээ:\n` +
+          `📣 <b>OT Setup — арилжааны дохио · ${side}</b> ${arrow} · ${TFL[tf]}\nҮндсэн хөдөлгөөний ${s > 0 ? 'оргил' : 'ёроол'} (B ${f2(F(S.B.p))}) эвдэрлээ. Pullback-ийг хүлээ:\n` +
           `• ${side} limit (1): <b>${f2(T1)}</b> <i>(урьдчилсан)</i>\n• SL (Ш0): ${f2(sl)}\n• TP3 (Ү2): ${f2(tp)} · RR 1:${rr.toFixed(2)} · lot ≈ ${lotOf(T1, tp, sl).toFixed(2)}\n${HT.text(HT.info(C, d, tf, s, tOf(S.C.i), tOf(S.s2i), null), s)}` });
       }
     }
@@ -186,19 +186,19 @@ function analyse(d, tf) {
       htfLine(R);
     if (R.trig == null && !R.res) {
       ev.push({ type: 'setup', key: id + '|setup', q, t: tOf(R.D.i), fresh: true, text:
-        `📌 <b>OT ${side} limit бэлэн</b> ${arrow} · ${TFL[tf]} · "${R.mdl}" загвар\n${lv}\n${checks(f)}` });
+        `📌 <b>OT Setup ${side} limit бэлэн</b> ${arrow} · ${TFL[tf]} · "${R.mdl}" загвар\n${lv}\n${checks(f)}` });
       continue;
     }
     if (R.trig != null) ev.push({ type: 'entry', key: id + '|entry', id, lot, q, side, t: tOf(R.trig), text:
-      `🎯 <b>OT ${side} — entry идэвхжлээ</b> ${arrow} · ${TFL[tf]} · "${R.mdl}" загвар\n${lv}\n${checks(f)}` });
+      `🎯 <b>OT Setup ${side} — entry идэвхжлээ</b> ${arrow} · ${TFL[tf]} · "${R.mdl}" загвар\n${lv}\n${checks(f)}` });
     const res = (i, k, mk) => ev.push({ type: 'result', key: id + '|' + k, t: tOf(i), needs: id + '|entry', id, mk });
     const usd = (L, p) => `$${(L * Math.abs(p - en) * 100).toFixed(0)}`;
-    if (R.h1i != null) res(R.h1i, 'tp1', L => `✅ <b>TP1 хүрлээ</b> · OT ${side} ${TFL[tf]} · ${f2(tp1)} (+${usd(L, tp1)})\nЗөвлөмж: SL-ийг entry (${f2(en)}) рүү зөөж эрсдэлгүй болго.`);
-    if (R.h2i != null) res(R.h2i, 'tp2', L => `✅✅ <b>TP2 хүрлээ</b> · OT ${side} ${TFL[tf]} · ${f2(tp2)} (+${usd(L, tp2)})`);
-    if (R.res === 'tp') res(R.tpi, 'tp3', L => `🏆 <b>TP HIT — үндсэн хэмжээ гүйцлээ!</b> · OT ${side} ${TFL[tf]}\nTP3 ${f2(tp)} · ашиг ≈ <b>+${usd(L, tp)}</b> (lot ${L.toFixed(2)})`);
+    if (R.h1i != null) res(R.h1i, 'tp1', L => `✅ <b>TP1 хүрлээ</b> · OT Setup ${side} ${TFL[tf]} · ${f2(tp1)} (+${usd(L, tp1)})\nЗөвлөмж: SL-ийг entry (${f2(en)}) рүү зөөж эрсдэлгүй болго.`);
+    if (R.h2i != null) res(R.h2i, 'tp2', L => `✅✅ <b>TP2 хүрлээ</b> · OT Setup ${side} ${TFL[tf]} · ${f2(tp2)} (+${usd(L, tp2)})`);
+    if (R.res === 'tp') res(R.tpi, 'tp3', L => `🏆 <b>TP HIT — үндсэн хэмжээ гүйцлээ!</b> · OT Setup ${side} ${TFL[tf]}\nTP3 ${f2(tp)} · ашиг ≈ <b>+${usd(L, tp)}</b> (lot ${L.toFixed(2)})`);
     if (R.res === 'sl' || R.res === 'be') res(R.sli, 'sl', L => R.res === 'be'
-      ? `↩️ <b>Entry рүү буцлаа</b> · OT ${side} ${TFL[tf]} — TP1-ийн дараа SL-ийг entry-д зөөсөн бол алдагдалгүй.`
-      : `⛔ <b>Stop loss</b> · OT ${side} ${TFL[tf]} · SL ${f2(sl)} (−${usd(L, sl)})`);
+      ? `↩️ <b>Entry рүү буцлаа</b> · OT Setup ${side} ${TFL[tf]} — TP1-ийн дараа SL-ийг entry-д зөөсөн бол алдагдалгүй.`
+      : `⛔ <b>Stop loss</b> · OT Setup ${side} ${TFL[tf]} · SL ${f2(sl)} (−${usd(L, sl)})`);
     ev.forEach(e => { if (e.id === id && !e.lot) e.lot = lot });
   }
   return ev;
@@ -308,7 +308,7 @@ async function once(S, first) {
         if (!F.ok) {
           // Limit-ийг өмнө нь илгээсэн ч entry-ийн үед нөхцөл алдагдсан бол нэг удаа анхааруулна (paper нээсэн бол тэр өөрөө мэдэгдэнэ)
           if (e.type === 'entry' && !F.wait && S.sent[e.id + '|setup'] && !S.sent[e.id + '|cancel'] && !(P && [...P.open, ...P.closed].some(x => x.id === e.id)))
-            try { await send(`🚫 <b>OT ${e.side} limit-ийг цуцал</b> · ${TFL[tf]}\nҮнэ 1-ийн цэгт хүрсэн ч шүүлтүүр хангахаа больсон: ${esc(F.why.join(' · '))}.`); S.sent[e.id + '|cancel'] = now; sent++ } catch (er) { log('Telegram алдаа:', er.message) }
+            try { await send(`🚫 <b>OT Setup ${e.side} limit-ийг цуцал</b> · ${TFL[tf]}\nҮнэ 1-ийн цэгт хүрсэн ч шүүлтүүр хангахаа больсон: ${esc(F.why.join(' · '))}.`); S.sent[e.id + '|cancel'] = now; sent++ } catch (er) { log('Telegram алдаа:', er.message) }
           log('⏭', e.key, F.why.join(' · ')); continue;
         }
         e.text += '\n' + FT.text(F);
