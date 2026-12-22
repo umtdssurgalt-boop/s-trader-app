@@ -181,7 +181,7 @@ function analyse(d, tf) {
     const q = { tf, s, T: R.trig != null ? tOf(R.trig) : end, tC: tOf(R.C.i), tD: tOf(R.D.i), tr: R.tr, main: R.main };
     const lot = lotOf(en, tp, sl), risk$ = lot * Math.abs(en - sl) * 100, rr = Math.abs(tp - en) / Math.abs(en - sl);
     let f = null; try { f = C.otFeat(dd, R, atr, n, tf) } catch (e) { }
-    const htfLine = R => { const I = HT.info(C, d, tf, s, tOf(R.C.i), tOf(R.D.i), R.trig != null ? tOf(R.trig) : null); return I ? `${HT.text(I, s)}\n${HT.endText(I, Date.now())}` : '' };
+    const htfLine = R => { const I = HT.info(C, d, tf, s, tOf(R.C.i), tOf(R.D.i), R.trig != null ? tOf(R.trig) : null); return I ? HT.text(I, s) + (PCFG.htfExit.includes(tf) ? `\n${HT.endText(I, Date.now())}` : '') : '' };
     const lv = `• Entry (1): <b>${f2(en)}</b>\n• SL (Ш0): ${f2(sl)}  <i>(−$${risk$.toFixed(0)})</i>\n• TP1 ${f2(tp1)} · TP2 ${f2(tp2)} · TP3 <b>${f2(tp)}</b>\n• RR 1:${rr.toFixed(2)} · lot <b>${lot.toFixed(2)}</b> (TP3 = +$${(lot * Math.abs(tp - en) * 100).toFixed(0)})\n` +
       htfLine(R);
     if (R.trig == null && !R.res) {
