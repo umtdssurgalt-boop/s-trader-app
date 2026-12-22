@@ -210,7 +210,7 @@ function seEvents(d, tf, now = Date.now()) {
     const side = E.s > 0 ? 'BUY' : 'SELL', arrow = E.s > 0 ? '🟢▲' : '🔴▼';
     const beTxt = E.beT == null ? 'BE унтраалттай' : `лаа entry-ээс $${E.beT.toFixed(2)} цааш (ашиг ≈ $${(E.beT * E.lot * 100).toFixed(0)}) хаагдвал SL → ${f2(E.beP)} (BE)`;
     return { type: 'seentry', key: id + '|entry', id, t, q: { ...q, tf, s: E.s, T: t + ms, start: 1 }, tr: { id, tf, s: E.s, side, t, e: E.e, sl: E.sl, tp: E.tp, ...(E.hold ? { rew: E.s * (E.tp - E.e) } : {}), lot: E.lot, beT: E.beT, beP: E.beP, stop: E.sl, be: 0 }, text:
-      `⚡ <b>Шилжүүлэгчийн эхэнд entry — ${side}</b> ${arrow} · ${TFL[tf]}\nШилжүүлэгч үндсэн хөдөлгөөнийг эвдлээ. Breakout лааны хаалтаар:\n` +
+      `⚡ <b>A+ Setup — ${side}</b> ${arrow} · ${TFL[tf]}\nШилжүүлэгч үндсэн хөдөлгөөнийг эвдлээ. Breakout лааны хаалтаар:\n` +
       `• Entry: <b>${f2(E.e)}</b>\n• SL (Ш0): ${f2(E.sl)}  <i>(−$${E.loss.toFixed(0)})</i>\n${E.hold ? `• Барих түвшин: <b>${f2(E.tp)}</b>  <i>(+$${E.usd})</i>. Үүнээс цааш 5м лаа эсрэг өнгөөр хаагдахад гарна, тогтсон TP байхгүй` : `• TP${E.m > 0 ? ' (шилж. төгсгөл)' : ''}: <b>${f2(E.tp)}</b>  <i>(+$${E.profit.toFixed(0)})</i>`}\n` +
       `• RR 1:${E.rr.toFixed(2)} · lot <b>${E.lot.toFixed(2)}</b> (SL ≤ $${E.slUsd})\n• ${beTxt}` };
   });
@@ -226,9 +226,9 @@ function seResolve(S, d, tf) {
     const pl = st === 'tp' ? T.lot * Math.abs(q.px - T.e) * 100 : st === 'be' ? T.lot * 0.3 * 100 : -T.lot * Math.abs(T.e - T.sl) * 100;
     const rec = { t: T.t, xt, tf, side: T.side, e: T.e, sl: T.sl, tp: T.tp, lot: T.lot, st, pl: Math.round(pl * 100) / 100 };
     (S.seLog = S.seLog || []).push(rec); if (S.seLog.length > 500) S.seLog.shift();
-    out.push((st === 'tp' ? `✅ <b>⚡ Шилжүүлэгч entry — ${T.rew != null ? '5м лаа эргэхэд ашигтай гарлаа' : 'TP хүрлээ'}</b> · ${T.side} ${TFL[tf]}\n${f2(T.e)} → ${f2(q.px)} · <b>+$${pl.toFixed(0)}</b>`
-      : st === 'be' ? `⚪ <b>⚡ Шилжүүлэгч entry — BE-д хаагдлаа</b> · ${T.side} ${TFL[tf]}\n${f2(T.e)} → ${f2(T.beP)} · ≈ +$${pl.toFixed(0)}`
-      : `❌ <b>⚡ Шилжүүлэгч entry — SL цохилоо</b> · ${T.side} ${TFL[tf]}\n${f2(T.e)} → ${f2(T.sl)} · <b>−$${(-pl).toFixed(0)}</b>`) + '\n' + seTally(S));
+    out.push((st === 'tp' ? `✅ <b>⚡ A+ Setup — ${T.rew != null ? '5м лаа эргэхэд ашигтай гарлаа' : 'TP хүрлээ'}</b> · ${T.side} ${TFL[tf]}\n${f2(T.e)} → ${f2(q.px)} · <b>+$${pl.toFixed(0)}</b>`
+      : st === 'be' ? `⚪ <b>⚡ A+ Setup — BE-д хаагдлаа</b> · ${T.side} ${TFL[tf]}\n${f2(T.e)} → ${f2(T.beP)} · ≈ +$${pl.toFixed(0)}`
+      : `❌ <b>⚡ A+ Setup — SL цохилоо</b> · ${T.side} ${TFL[tf]}\n${f2(T.e)} → ${f2(T.sl)} · <b>−$${(-pl).toFixed(0)}</b>`) + '\n' + seTally(S));
     return false;
   });
   return out;
@@ -236,7 +236,7 @@ function seResolve(S, d, tf) {
 // Бүртгэлийн нийт дүн (state.seLog) — үр дүнгийн мессеж бүрт хавсарна
 function seTally(S) {
   const L = S.seLog || [], c = k => L.filter(r => r.st === k).length, P = L.reduce((a, r) => a + r.pl, 0);
-  return L.length ? `📒 1м шилж. entry бүртгэл: ${L.length} арилжаа · TP ${c('tp')} · BE ${c('be')} · SL ${c('sl')} · win ${(c('tp') / L.length * 100).toFixed(0)}% · нийт <b>${P >= 0 ? '+' : '−'}$${Math.abs(P).toFixed(0)}</b>` : '';
+  return L.length ? `📒 A+ Setup бүртгэл (1м): ${L.length} арилжаа · TP ${c('tp')} · BE ${c('be')} · SL ${c('sl')} · win ${(c('tp') / L.length * 100).toFixed(0)}% · нийт <b>${P >= 0 ? '+' : '−'}$${Math.abs(P).toFixed(0)}</b>` : '';
 }
 
 async function btLine(d, tf) {
