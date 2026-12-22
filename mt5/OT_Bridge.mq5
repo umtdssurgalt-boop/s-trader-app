@@ -29,16 +29,16 @@ input int    InpStaleMin  = 10;     // Бот ийм олон минут чим�
 
 input group "Арилжаа"
 input string InpSymbol    = "";     // Брокерын алтны symbol (хоосон = энэ chart-ын symbol)
-input bool   InpOT        = true;   // Үндсэн 2 оролт (1-ийн цэг + Entry Zone)
-input bool   InpSE        = true;   // Шилжүүлэгчийн эхэнд entry (1м)
+input bool   InpOT        = true;   // OT Setup: 1-ийн цэг + Entry Zone
+input bool   InpSE        = true;   // A+ Setup: шилжүүлэгчийн эхэнд entry (1м)
 input double InpLotMult   = 1.0;    // Ботын lot-ыг үржүүлэх (0.5 = хагас эрсдэл)
 input double InpMaxLot    = 0.5;    // Нэг захиалгын lot-ын дээд хязгаар (хамгаалалт)
-input int    InpMaxSetups = 3;      // Нэг дор нээлттэй 2 оролтот setup
-input int    InpMaxSE     = 3;      // Нэг дор нээлттэй шилжүүлэгчийн эхэнд entry
+input int    InpMaxSetups = 3;      // Нэг дор нээлттэй OT Setup
+input int    InpMaxSE     = 3;      // Нэг дор нээлттэй A+ Setup
 input double InpOffset    = 0;      // Брокерын үнэ − ботын үнэ ($), бүх түвшинд нэмэгдэнэ
 input double InpMaxSlip   = 0.5;    // Limit амжаагүй үед entry-ээс зөвшөөрөх зай ($)
-input int    InpSeMaxAge  = 180;    // Шилжүүлэгчийн entry: лаа хаагдсанаас хойш хамгийн ихдээ (сек)
-input double InpSeSlipPct = 20;     // Шилжүүлэгчийн entry: үнэ SL хүртэлх зайн ийм %-иас холдсон бол орохгүй
+input int    InpSeMaxAge  = 180;    // A+ Setup: лаа хаагдсанаас хойш хамгийн ихдээ (сек)
+input double InpSeSlipPct = 20;     // A+ Setup: үнэ SL хүртэлх зайн ийм %-иас холдсон бол орохгүй
 input double InpMaxSpread = 1.0;    // Spread үүнээс их ($) бол market-аар орохгүй
 
 input group "Хамгаалалт"
@@ -547,7 +547,7 @@ void PlaceSetup(const Sig &s, const MqlTick &tk)
    GS("b", s.id, s.be);
    GS("c", s.id, s.cost);
    GS("l", s.id, (double)s.maxSec);
-   Note(StringFormat("📌 %s %s · %s · SL %.2f · TP %.2f / %.2f / %.2f · нийт %.2f lot", s.dir > 0 ? "BUY" : "SELL", s.tf, how, s.sl, s.tp1, s.tp2, s.tp3, tot));
+   Note(StringFormat("📌 OT Setup %s %s · %s · SL %.2f · TP %.2f / %.2f / %.2f · нийт %.2f lot", s.dir > 0 ? "BUY" : "SELL", s.tf, how, s.sl, s.tp1, s.tp2, s.tp3, tot));
   }
 
 // Дохио одоо ч хүчинтэй эсэх ("" = хүчинтэй)
@@ -709,7 +709,7 @@ void PlaceEntry(const Ent &e, const MqlTick &tk)
    if(lot <= 0)
      {
       GS("d", e.id, (double)TimeCurrent());
-      Print("Шилжүүлэгчийн entry алгаслаа: lot хэт бага ", e.id);
+      Print("A+ Setup алгаслаа: lot хэт бага ", e.id);
       return;
      }
    const double tp = e.hold != 0 ? 0 : NP(e.tp);        // "барих" горимд тогтсон TP байхгүй
@@ -729,7 +729,7 @@ void PlaceEntry(const Ent &e, const MqlTick &tk)
    GS("b", e.id, e.be);
    GS("c", e.id, e.cost);
    GS("l", e.id, (double)e.maxSec);
-   Note(StringFormat("⚡ %s %.2f lot @ %.2f · SL %.2f · шилжүүлэгчийн эхэнд entry", e.dir > 0 ? "BUY" : "SELL", lot, px, e.sl));
+   Note(StringFormat("⚡ A+ Setup %s %.2f lot @ %.2f · SL %.2f", e.dir > 0 ? "BUY" : "SELL", lot, px, e.sl));
   }
 
 // Хаагдсан лаагаар шалгана (paper-ийн дүрэм): BE нь 1м, ашигтай гаралт нь 5м
@@ -842,7 +842,7 @@ void Status(const string mode, const double pl, const double start)
    string ids[];
    string s = "S Trader · OT Bridge v2.00 · " + SYM + (AccountInfoInteger(ACCOUNT_TRADE_MODE) == ACCOUNT_TRADE_MODE_DEMO ? " · DEMO" : " · REAL") + "\n";
    s += "Төлөв: " + mode + "\n";
-   s += "Дохио: бот " + (gT > 0 ? IntegerToString((NowMs() - gT) / 1000) + " сек өмнө" : "—") + " · " + IntegerToString(SN) + " setup, " + IntegerToString(QN) + " шилжүүлэгч · " + gSrc + "\n";
+   s += "Дохио: бот " + (gT > 0 ? IntegerToString((NowMs() - gT) / 1000) + " сек өмнө" : "—") + " · " + IntegerToString(SN) + " OT Setup, " + IntegerToString(QN) + " A+ Setup · " + gSrc + "\n";
    if(gPx > 0)
       s += StringFormat("Ботын үнэ %.2f · брокер %.2f · зөрүү %+.2f (offset %.2f)\n", gPx, tk.bid, tk.bid - gPx - InpOffset, InpOffset);
    s += StringFormat("Өнөөдөр: %+.2f$ · нээлттэй %d\n", pl, ActiveIds(ids));

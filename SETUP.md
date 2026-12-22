@@ -114,7 +114,7 @@ Settings → Secrets and variables → Actions → **Variables**. Хоосон �
 |---|---|---|
 | `MT5_ENABLED` | асаалттай | `0` = MT5-д дохио (`price-data/signals.csv`) илгээхгүй |
 | `MT5_TFS` | paper-ийн хүрээ | Жишээ `5m,15m` |
-| `MT5_SE` | асаалттай | `0` = ⚡ шилжүүлэгчийн entry-г MT5-д илгээхгүй |
+| `MT5_SE` | асаалттай | `0` = A+ Setup-ыг MT5-д илгээхгүй |
 | `MT5_KILL` | `0` | `1` = EA бүх limit-ийг цуцалж, позицийг хаана |
 | `MT5_EXP_MIN` | `10` | Дохионы хүчинтэй хугацаа (мин) |
 
