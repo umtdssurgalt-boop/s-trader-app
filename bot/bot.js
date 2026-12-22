@@ -64,7 +64,7 @@ const PAPER_SE_FILE = ENV.PAPER_SE_FILE || path.join(path.dirname(PAPER_FILE), '
 const numEnv = (k, def) => ENV[k] !== undefined && ENV[k] !== '' && !isNaN(+ENV[k]) ? +ENV[k] : def;
 const SE = {
   on: !/^(0|false|off|no)$/i.test(ENV.BOT_SE || ''), tf: '1m',
-  o: { seUsd: numEnv('BOT_SE_USD', 90), seSl: numEnv('BOT_SE_SL', 30), seM: numEnv('BOT_SE_M', 0), seRR: numEnv('BOT_SE_RR', 0.5), seBe: numEnv('BOT_SE_BE', -33.33) }   // BE: ашиг ≈ $30 (TP $90-ийн ⅓) хүрэхэд
+  o: { seUsd: numEnv('BOT_SE_USD', 90), seSl: numEnv('BOT_SE_SL', 30), seM: numEnv('BOT_SE_M', 0), seRR: numEnv('BOT_SE_RR', 0.5), seBe: numEnv('BOT_SE_BE', -33.33), seUp: numEnv('BOT_SE_UP', 120) }   // BE: ашиг ≈ $30 (TP $90-ийн ⅓) хүрэхэд
 };
 const SECFG = PAPER.seCfg(PCFG, ENV, SE.o);
 PCFG.se = false;   // OT данс ⚡ entry нээхгүй (хуучин нээлттэйг нь дуустал удирдана)
@@ -209,10 +209,10 @@ function seEvents(d, tf, now = Date.now()) {
   return SH.scan(C, d, tf, SE.o, now - Math.max(3 * ms, 40 * 6e4) - ms).map(({ id, t, E, q }) => {
     const side = E.s > 0 ? 'BUY' : 'SELL', arrow = E.s > 0 ? '🟢▲' : '🔴▼';
     const beTxt = E.beT == null ? 'BE унтраалттай' : `лаа entry-ээс $${E.beT.toFixed(2)} цааш (ашиг ≈ $${(E.beT * E.lot * 100).toFixed(0)}) хаагдвал SL → ${f2(E.beP)} (BE)`;
-    return { type: 'seentry', key: id + '|entry', id, t, q: { ...q, tf, s: E.s, T: t + ms, start: 1 }, tr: { id, tf, s: E.s, side, t, e: E.e, sl: E.sl, tp: E.tp, lot: E.lot, beT: E.beT, beP: E.beP, stop: E.sl, be: 0 }, text:
+    return { type: 'seentry', key: id + '|entry', id, t, q: { ...q, tf, s: E.s, T: t + ms, start: 1 }, tr: { id, tf, s: E.s, side, t, e: E.e, sl: E.sl, tp: E.tp, tpU: E.tpU, lot: E.lot, beT: E.beT, beP: E.beP, stop: E.sl, be: 0 }, text:
       `⚡ <b>Шилжүүлэгчийн эхэнд entry — ${side}</b> ${arrow} · ${TFL[tf]}\nШилжүүлэгч үндсэн хөдөлгөөнийг эвдлээ. Breakout лааны хаалтаар:\n` +
       `• Entry: <b>${f2(E.e)}</b>\n• SL (Ш0): ${f2(E.sl)}  <i>(−$${E.loss.toFixed(0)})</i>\n• TP${E.m > 0 ? ' (шилж. төгсгөл)' : ''}: <b>${f2(E.tp)}</b>  <i>(+$${E.profit.toFixed(0)})</i>\n` +
-      `• RR 1:${E.rr.toFixed(2)} · lot <b>${E.lot.toFixed(2)}</b> (SL ≤ $${E.slUsd})\n• ${beTxt}` };
+      `• RR 1:${E.rr.toFixed(2)} · lot <b>${E.lot.toFixed(2)}</b> (SL ≤ $${E.slUsd})\n• ${beTxt}${E.tpU != null ? `\n• 5м лаа өмнөх 5м лааны ${E.s > 0 ? 'high' : 'low'}-г хаалтаар эвдвэл TP → ${f2(E.tpU)} (+$${E.up})` : ''}` };
   });
 }
 // Илгээсэн entry-г (state.seOpen) лаа бүрээр хянаж TP / SL / BE-г тогтооно — аппын seOf-ийн дүрэмтэй ижил,
@@ -221,7 +221,7 @@ function seResolve(S, d, tf) {
   const out = [];
   S.seOpen = (S.seOpen || []).filter(T => {
     if (T.tf !== tf) return true;
-    const q = SH.advance(T, d), st = q && q.st, xt = q && q.xt;
+    const q = SH.advance(T, d, C.seBrk), st = q && q.st, xt = q && q.xt;
     if (!st) return Date.now() - T.t < 3 * 864e5;   // 3 хоногоос удаан нээлттэй бол бүртгэлээс хасна
     const pl = st === 'tp' ? T.lot * Math.abs(T.tp - T.e) * 100 : st === 'be' ? T.lot * 0.3 * 100 : -T.lot * Math.abs(T.e - T.sl) * 100;
     const rec = { t: T.t, xt, tf, side: T.side, e: T.e, sl: T.sl, tp: T.tp, lot: T.lot, st, pl: Math.round(pl * 100) / 100 };
