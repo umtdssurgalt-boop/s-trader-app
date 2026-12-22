@@ -170,7 +170,7 @@ function simTwo(f, T, o) {
     if (legs.some(x => x.k === k) || !(p < tp1) || !(p > s0)) return;
     if (hms && Math.floor((f[j].t + ms) / hms) > Math.floor(f[j].t / hms)) return;   // том цагийн сүүлийн лаан дээр орохгүй (тэр дороо хаагдана)
     const q = twoLot(p, s0, tp2, tp, on.length, ru); if (!q) return;
-    legs.push({ k, p, ...q, left: q.lot, stop: s0, be: false, j });
+    legs.push({ k, p, t: f[j].t, ...q, left: q.lot, stop: s0, be: false, j });
     if (f0 == null) { f0 = j; if (hms) dl = Math.floor(f[j].t / hms) * hms + hms }
     out.push({ k, t: f[j].t, p, lot: q.lot, cut: q.cut, cap: q.capped, ...lv() });
   };

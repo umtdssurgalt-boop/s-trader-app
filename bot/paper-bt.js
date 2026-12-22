@@ -13,7 +13,7 @@ const TFS = tfArg.split(',').map(s => s.trim()).filter(Boolean);
 const WIN = 1000;
 
 function replay(d, tf, entry) {
-  const cfg = PA.cfgFrom({ ...process.env, PAPER_ENTRY: entry });
+  const cfg = PA.cfgFrom({ ...process.env, PAPER_ENTRY: entry, PAPER_TFS: tf });
   const P = PA.load('/nonexistent', cfg);
   P.start = P.bal = cfg.start; P.created = d[WIN].t;
   const ms = C.TFMS[tf];
