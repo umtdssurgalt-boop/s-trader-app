@@ -28,12 +28,11 @@ function legsOf(v) {
   const o = [...new Set(String(v || '').toLowerCase().split(',').map(x => A[x.trim()]).filter(Boolean))].sort();
   return o.length ? o : ['f1', 'f2', 'f3'];
 }
-// Том цагийн лаа хаагдахад дуусгах хүрээнүүд: хоосон = анхдагч (30м-ээс бусад — хэрэглэгч 2026-12-22), on = бүгд, off = аль нь ч биш, эсвэл "15m,1h"
+// Том цагийн лаа хаагдахад дуусгах хүрээнүүд: хоосон = анхдагч = аль нь ч биш, TP / SL хүртэл барина (хэрэглэгч 2026-12-23), on = бүгд, эсвэл "15m,1h"
 const HTF_ALL = ['1m', '5m', '15m', '30m', '1h', '4h'];
 function htfExitOf(v) {
   const x = String(v || '').trim().toLowerCase();
-  if (!x) return HTF_ALL.filter(k => k !== '30m');
-  if (/^(0|off|false|no)$/.test(x)) return [];
+  if (!x || /^(0|off|false|no)$/.test(x)) return [];
   if (/^(1|on|true|yes|all)$/.test(x)) return [...HTF_ALL];
   return x.split(',').map(s => s.trim()).filter(k => HTF_ALL.includes(k));
 }
@@ -57,7 +56,7 @@ function cfgFrom(env) {
     part2: Math.min(100, Math.max(1, +env.PAPER_TP2_PCT || 70)),
     twoBe: env.PAPER_BE_OFF != null && env.PAPER_BE_OFF !== '' ? +env.PAPER_BE_OFF : 1,
     htfExit: htfExitOf(env.PAPER_HTF_EXIT),       // аль хүрээнд том цагийн лаанд дуусгах
-    htfHold: !/^(0|off|false|no)$/i.test(env.PAPER_HTF_HOLD || ''),   // 1м: 15м лаа хаагдахад 30м, 1ц лаа арилжааны талд бол барих (хэрэглэгч 2026-12-23)
+    htfHold: !/^(0|off|false|no)$/i.test(env.PAPER_HTF_HOLD || ''),   // 1м: 15м лаа хаагдахад 30м, 1ц лаа арилжааны талд бол барих. Зөвхөн PAPER_HTF_EXIT-д 1m байвал үйлчилнэ
     // scale горимын аль оролтыг ашиглах: f1 = эргэлт (pullback эргэхэд), f2 = Entry Zone, f3 = 1-ийн цэг. Хоосон = бүгд
     legs: legsOf(env.PAPER_LEGS),
     // scale: оролт бүрийн TP (анхдагч Zone → TP3, Эргэлт → TP2, 1-ийн цэг → TP2), жишээ PAPER_LEG_TP=f1:tp2,f2:tp3,f3:tp2
