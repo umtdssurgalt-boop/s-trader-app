@@ -1103,7 +1103,7 @@ void Status(const string mode, const double pl, const double start)
    if(!SymbolInfoTick(SYM, tk))
       return;
    string ids[];
-   string s = "S Trader · OT Bridge v2.10 · " + SYM + (AccountInfoInteger(ACCOUNT_TRADE_MODE) == ACCOUNT_TRADE_MODE_DEMO ? " · DEMO" : " · REAL") + "\n";
+   string s = "S Trader · OT Bridge v2.20 · " + SYM + (AccountInfoInteger(ACCOUNT_TRADE_MODE) == ACCOUNT_TRADE_MODE_DEMO ? " · DEMO" : " · REAL") + "\n";
    s += "Төлөв: " + mode + "\n";
    s += "Дохио: бот " + (gT > 0 ? IntegerToString((NowMs() - gT) / 1000) + " сек өмнө" : "—") + " · " + IntegerToString(SN) + " OT Setup, " + IntegerToString(QN) + " A+ Setup, " + IntegerToString(UN) + " Pullback · " + gSrc + "\n";
    if(gPx > 0)
