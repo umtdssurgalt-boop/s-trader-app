@@ -84,13 +84,7 @@
   "loss": 30,
   "part2": 70,
   "twoBe": 1,
-  "htfExit": [
-   "1m",
-   "5m",
-   "15m",
-   "1h",
-   "4h"
-  ],
+  "htfExit": [],
   "htfHold": true,
   "legs": "f1,f2,f3",
   "legTp": {
