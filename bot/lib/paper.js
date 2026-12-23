@@ -15,6 +15,8 @@ const AU = require('./autopsy');
 const HT = require('./htf');
 const SH = require('./shift');
 const FL = require('./filter');
+const PB = require('./pullback');
+const isOT = x => !x.se && !x.pb;   // OT Setup арилжаа (A+ Setup, Pullback Setup биш)
 
 const UBTZ = 'Asia/Ulaanbaatar', NYTZ = 'America/New_York';
 const TFL = { '1m': '1м', '5m': '5м', '15m': '15м', '30m': '30м', '1h': '1ц', '4h': '4ц' };
@@ -46,6 +48,9 @@ function cfgFrom(env) {
     maxOpen: +env.PAPER_MAX_OPEN || 3,
     se: !/^(0|off|false|no)$/i.test(env.PAPER_SE || ''),       // ⚡ шилжүүлэгчийн эхэнд entry-г (1м) paper дансаар арилжаалах
     seMax: +env.PAPER_SE_MAX_OPEN || 3,                       // түүний нэг дор нээлттэй тоо (OT-ийн maxOpen-оос тусдаа)
+    // ↩ Pullback Setup (хэрэглэгч 2026-12-23, lib/pullback.js): энэ дансанд, өөрийн нээлттэй тоотой. rr = 1-ийн цэг хүртэлх зай ÷ SL-ийн зай, minSl = SL-ийн хамгийн бага зай ($ үнэ)
+    pb: { on: !/^(0|off|false|no)$/i.test(env.PAPER_PB || ''), tfs: ((env.PAPER_PB_TFS || '').trim() || '1m,5m').split(',').map(s => s.trim()).filter(Boolean),
+      rr: +env.PAPER_PB_RR || 2, minSl: +env.PAPER_PB_MIN_SL || 1.5, max: +env.PAPER_PB_MAX_OPEN || 3, shift: env.FILTER_SHIFT != null && env.FILTER_SHIFT !== '' && !isNaN(+env.FILTER_SHIFT) ? +env.FILTER_SHIFT : 1.2 },
     entry: (x => ['single', 'scale'].includes(x) ? x : 'two')(String(env.PAPER_ENTRY || '').trim().toLowerCase()), // two = үндсэн 2 оролт, scale = 3 хэсэгчилсэн
     // two (хэрэглэгч 2026-12-21): арилжааны алдагдлын дээд хязгаар $, TP2 дээр авах ашгийн хувь, BE зай $, том цагийн лаанд дуусгах
     loss: +env.PAPER_MAX_LOSS_USD || 50,
@@ -104,13 +109,14 @@ function load(file, cfg) {
   if (reset) P._reset = `🧪🔄 <b>Paper данс шинээр эхэллээ</b>${` · ${cfg.nm || '⭐ OT Setup данс'}`} — эхлэх данс $${f2(reset.start)} → <b>$${f2(cfg.start)}</b>, бүх TP = $${f2(cfg.profit)}\n` +
     `Хуучин данс: $${f2(reset.bal)} (${usd(reset.bal - reset.start)}) · ${reset.n} арилжаа · win ${Math.round(reset.wr * 100)}%${reset.open ? ` · ${reset.open} нээлттэй арилжаа хаагдсан` : ''}`;
   P.cfg = { loss: cfg.loss, part2: cfg.part2, twoBe: cfg.twoBe, htfExit: cfg.htfExit, legs: cfg.legs.join(','), legTp: cfg.legTp, be: cfg.be, beTp1: cfg.beTp1, beOff: cfg.beOff, re: cfg.re ? (cfg.reTfs.length ? cfg.reTfs.join(',') : 'on') : cfg.reShadow ? 'shadow' : 'off', reMinRR: cfg.reMinRR, reBars: cfg.reBars, learn: cfg.learn, entry: cfg.entry, risk: cfg.risk, profit: cfg.profit, newsMin: cfg.newsMin, daily: cfg.daily, maxOpen: cfg.maxOpen, se: cfg.se, seMax: cfg.seMax, mode: cfg.mode, cost: cfg.cost, maxBars: cfg.maxBars };
+  if (!cfg.acc && cfg.pb) P.cfg.pb = { ...cfg.pb };
   if (cfg.acc) Object.assign(P.cfg, { acc: cfg.acc, seO: cfg.seO });
   return P;
 }
 function save(file, P) {
   P._reset = undefined;
   // Олон гардаг ⚡ арилжаа OT-ийн түүхийг шахахгүйн тулд тус тусад нь 500-г хадгална
-  const kp = new Set([...P.closed.filter(x => x.se).slice(-500), ...P.closed.filter(x => !x.se).slice(-500)]);
+  const kp = new Set([...P.closed.filter(x => x.se).slice(-500), ...P.closed.filter(x => x.pb).slice(-500), ...P.closed.filter(isOT).slice(-500)]);
   P.closed = P.closed.filter(x => kp.has(x)); P.eq = P.eq.slice(-2000);
   const ks = Object.keys(P.days).sort(); ks.slice(0, Math.max(0, ks.length - 120)).forEach(k => delete P.days[k]);
   const s = JSON.stringify(P, null, 1);
@@ -169,7 +175,7 @@ function step(C, P, cfg, d, tf, now, opt = {}) {
   const px = (T, p) => T.dir * p, money = (T, dp, part) => dp * T.lot * part * 100;
 
   // 1) Нээлттэй арилжаануудыг удирдах
-  for (const T of P.open.filter(x => x.tf === tf && !x.se)) {
+  for (const T of P.open.filter(x => x.tf === tf && isOT(x))) {
     const f0 = T.dir > 0 ? d : C.negD(d), f = T.ru && !T.re ? series(C, T, d, f0, opt.m1) : f0; if (!f) continue;
     const r = T.re ? AU.simFixed(f, T, P.cfg.mode, P.cfg.maxBars) : T.ru ? SC.simTwo(f, T, P.cfg) : T.sc ? SC.simScale(f, T, { ...P.cfg, risk: T.riskPct || P.cfg.risk, profit: T.profit || P.cfg.profit }) : simulate(f, T, P.cfg.mode, P.cfg.maxBars);
     if (!r) continue;
@@ -231,7 +237,7 @@ function step(C, P, cfg, d, tf, now, opt = {}) {
       skip(P.limDay === dayOf(tT) ? '' : `🛑 <b>Paper: өдрийн алдагдлын хязгаар</b> (−${cfg.daily}%) хүрсэн тул өнөөдөр шинэ арилжаа нээхгүй.\nӨнөөдөр: ${usd(D.pnl)} · Данс $${f2(P.bal)}`);
       P.limDay = dayOf(tT); continue;
     }
-    if (P.open.filter(x => !x.se).length >= cfg.maxOpen) { skip(`⏸ Paper: ${TFL[tf]} OT Setup ${s > 0 ? 'BUY' : 'SELL'} entry алгаслаа — нэг дор ${cfg.maxOpen} арилжаа нээлттэй байна.`); continue }
+    if (P.open.filter(isOT).length >= cfg.maxOpen) { skip(`⏸ Paper: ${TFL[tf]} OT Setup ${s > 0 ? 'BUY' : 'SELL'} entry алгаслаа — нэг дор ${cfg.maxOpen} арилжаа нээлттэй байна.`); continue }
     const cx = AU.ctx(C, f, R.trig, tT, tf), lz = lesson(P, cfg, cx);
     if (lz.skip) { skip(`🧠 Paper: ${TFL[tf]} OT Setup ${s > 0 ? 'BUY' : 'SELL'} entry алгаслаа — өмнөх SL-ийн сургамж:\n${lz.text}`); continue }
     // Lot: бүх TP хүрвэл cfg.profit ($). part горимд ⅓·⅓·⅓ тул TP3 зайн ⅔-ыг л авна.
@@ -321,6 +327,64 @@ function seLine(P) {
   const T = P.closed.filter(x => x.se); if (!T.length) return '';
   const st = stats(T), c = k => T.filter(x => x.res === k).length;
   return `⚡ A+ Setup: ${st.N} арилжаа · TP ${c('tp')} · BE ${c('be')} · SL ${c('sl')} · нийт ${usd(st.net)}\n`;
+}
+
+function pbLine(P) {
+  const T = P.closed.filter(x => x.pb); if (!T.length) return '';
+  const st = stats(T), hit = T.filter(x => x.h1).length;
+  return `↩ Pullback Setup: ${st.N} арилжаа · 1-ийн цэг хүрсэн ${hit} · SL ${T.filter(x => x.res === 'sl').length} · нийт ${usd(st.net)}\n`;
+}
+
+// ↩ Pullback Setup: шилжүүлэгч дуусахад эсрэг чиглэлд нэг оролт, 3 TP (lib/pullback.js). OT Setup-ийн дансанд, өдрийн хязгаар / мэдээ / амралтын дүрэм нь ижил.
+// Чиглэлийн шүүлтүүр хамаарахгүй: энэ нь шилжүүлэгчийн эсрэг богино хөдөлгөөн.
+function stepPb(C, P, cfg, d, tf, now, opt = {}) {
+  const msgs = [], ms = C.TFMS[tf], win = Math.max(3 * ms, 40 * 6e4), c = cfg.pb;
+  const bal = () => `💼 Данс: <b>$${f2(P.bal)}</b>`;
+  const manage = () => {
+    for (const T of P.open.filter(x => x.pb && x.tf === tf)) {
+      const evs = PB.advance(T, d, ms, opt.m1, T.beOff), head = `${T.dir > 0 ? 'BUY 🟢▲' : 'SELL 🔴▼'} · ${TFL[tf] || tf}`;
+      if (T.left > 0 && now - T.t > P.cfg.maxBars * ms) { const b = d[d.length - 1]; evs.push({ k: 'to', t: b.t, p: b.c, lot: T.left }); T.left = 0 }
+      evs.forEach((e, i) => {
+        const pl = r2(T.dir * (e.p - T.e) * e.lot * 100), D = day(P, e.t), fin = i === evs.length - 1 && T.left <= 0;
+        T.pnl = r2(T.pnl + pl); P.bal = r2(P.bal + pl); D.pnl = r2(D.pnl + pl);
+        T.ev.push({ k: e.k, t: e.t, p: r2(e.p), usd: pl });
+        if (!fin) {
+          if (e.lot > 0 || e.k === 'tp1') msgs.push(`🧪✅ <b>Paper: ↩ Pullback Setup — ${e.k === 'tp1' ? 'TP1 (1-ийн цэг) хүрлээ' : 'TP2 (Entry Zone) хүрлээ'}</b> · ${head}\n${f2(T.en)} → ${f2(e.p)} · ${e.lot.toFixed(2)} lot · <b>${usd(pl)}</b>${e.k === 'tp1' ? `\n🛡 Үлдсэн lot-ын SL → ${f2(T.e + T.dir * T.beOff)} (BE)` : ''}\n${bal()}`);
+          return;
+        }
+        T.res = e.k === 'tp1' || e.k === 'tp2' ? 'tp' : e.k; T.tx = e.t; T.xp = r2(e.p); T.R = r2(T.pnl / (T.risk$ || 1));
+        if (isW(T)) D.w++; else if (isL(T)) D.l++; else D.be++;
+        P.eq.push([e.t, P.bal]); P.open = P.open.filter(x => x !== T); P.closed.push(T);
+        const ttl = { tp: '🏆 TP3: pullback дууслаа', tr: '🔒 TP1 авсан, үлдсэн нь BE дээр хаагдлаа', sl: '⛔ Stop loss', to: '⌛ Хугацаа дууссан тул хаалаа' }[T.res];
+        msgs.push(`🧪↩ <b>Paper: Pullback Setup — ${ttl}</b> · ${head}\n${f2(T.en)} → ${f2(T.xp)}\nҮр дүн: <b>${usd(T.pnl)}</b> (${T.R >= 0 ? '+' : ''}${T.R.toFixed(2)}R)\n${pbLine(P)}${bal()} (${usd(P.bal - P.start)} нийт)`);
+      });
+      T.rem = T.left / T.lot; T.sl = r2(T.stop);
+    }
+  };
+  manage();
+  if (!c || !c.on || !c.tfs.includes(tf)) return msgs;
+  const o = { shift: c.shift, rr: c.rr, minSl: c.minSl, profit: cfg.profit, loss: Math.min(cfg.loss, P.bal * cfg.risk / 100), cost: cfg.cost };
+  for (const E of PB.scan(C, d, tf, o, now - win - ms)) {
+    if (P.open.some(x => x.id === E.id) || P.closed.some(x => x.id === E.id) || (P.skip || {})[E.id] || now - (E.t + ms) >= win) continue;
+    const skip = why => { (P.skip = P.skip || {})[E.id] = now; if (why) msgs.push(`⏸ Paper: ${TFL[tf]} ↩ Pullback Setup ${E.dir > 0 ? 'BUY' : 'SELL'} алгаслаа — ${why}`) };
+    if (cfg.weekend && nyClosed(E.t)) { skip(); continue }
+    const nw = cfg.newsMin > 0 && (opt.news || []).find(x => Math.abs(x.t - E.t) <= cfg.newsMin * 6e4);
+    if (nw) { skip(`мэдээний шүүлтүүр: <b>${nw.title}</b> (±${cfg.newsMin} мин).`); continue }
+    const D = day(P, E.t);
+    if (D.pnl <= -cfg.daily / 100 * D.start) { skip(P.limDay === dayOf(E.t) ? '' : `өдрийн алдагдлын хязгаар −${cfg.daily}% хүрсэн.`); P.limDay = dayOf(E.t); continue }
+    if (P.open.filter(x => x.pb).length >= c.max) { skip(`нэг дор ${c.max} Pullback Setup нээлттэй байна.`); continue }
+    const dist = Math.abs(E.e - E.sl), cost = r2(E.lot * cfg.cost * 100), gain = [E.tp1, E.tp2, null].reduce((a, p, i) => a + (p == null ? 0 : E.q[i] * Math.abs(E.e - p) * 100), 0);
+    P.open.push({ id: E.id, pb: 1, tf, dir: E.dir, mdl: 'Pullback Setup', t: E.t, e: E.e, stop: E.sl, beOff: cfg.twoBe, last: E.t + ms, left: E.lot, q: E.q, be: 0,
+      en: r2(E.e), sl0: E.sl, sl: E.sl, tp1: E.tp1, tp2: E.tp2, tp: E.tp, lot: E.lot, risk$: r2(E.lot * dist * 100), rem: 1, pnl: -cost, len: r2(E.len), ev: [{ k: 'open', t: E.t, p: r2(E.e), usd: -cost }] });
+    P.bal = r2(P.bal - cost); D.n++; D.pnl = r2(D.pnl - cost);
+    const part = i => `${E.q[i].toFixed(2)} lot`;
+    msgs.push(`🧪📥 <b>Paper арилжаа нээлээ — ↩ Pullback Setup ${E.dir > 0 ? 'BUY 🟢▲' : 'SELL 🔴▼'}</b> · ${TFL[tf] || tf}\nШилжүүлэгч (${E.len.toFixed(2)}×) дуусаж, pullback эхэллээ.\n` +
+      `🎯 Entry: <b>${f2(E.e)}</b> · lot <b>${E.lot.toFixed(2)}</b>${E.capped ? ' <i>(SL хязгаараар багассан)</i>' : ''}\n⛔ SL (шилжүүлэгчийн төгсгөл): <b>${f2(E.sl)}</b> <i>(−$${f2(E.lot * (dist + cfg.cost) * 100)})</i>\n` +
+      `✅ TP1 · 1-ийн цэг ${f2(E.tp1)} (${part(0)}, SL → BE ${f2(E.e + E.dir * cfg.twoBe)})\n${E.tp2 != null ? `✅ TP2 · Entry Zone ${f2(E.tp2)} (${part(1)})\n` : ''}` +
+      (E.q[2] > 0 ? `✅ TP3 · pullback дуустал (${part(2)}), хамгийн ихдээ Ш0 ${f2(E.tp)}\n` : '') + `📐 TP1 хүртэл RR 1:${E.rr.toFixed(1)}${gain ? ` · TP1${E.tp2 != null ? ' + TP2' : ''} = +$${f2(gain)}` : ''}\n${bal()}`);
+    manage();
+  }
+  return msgs;
 }
 
 // 3 хэсэгчилсэн оролтын үйл явдлууд: оролт бөглөгдөх, оролт бүрийн BE, оролт бүрийн TP/SL/BE гаралт, арилжааны төгсгөл
@@ -444,7 +508,7 @@ function gate(P, cfg, tf, s, tT, opt, skip) {
     skip(P.limDay === dayOf(tT) ? '' : `🛑 <b>Paper: өдрийн алдагдлын хязгаар</b> (−${cfg.daily}%) хүрсэн тул өнөөдөр шинэ арилжаа нээхгүй.\nӨнөөдөр: ${usd(D.pnl)} · Данс $${f2(P.bal)}`);
     P.limDay = dayOf(tT); return false;
   }
-  if (P.open.filter(x => !x.se).length >= cfg.maxOpen) { skip(`⏸ Paper: ${TFL[tf]} OT Setup ${s > 0 ? 'BUY' : 'SELL'} entry алгаслаа — нэг дор ${cfg.maxOpen} арилжаа нээлттэй байна.`); return false }
+  if (P.open.filter(isOT).length >= cfg.maxOpen) { skip(`⏸ Paper: ${TFL[tf]} OT Setup ${s > 0 ? 'BUY' : 'SELL'} entry алгаслаа — нэг дор ${cfg.maxOpen} арилжаа нээлттэй байна.`); return false }
   return true;
 }
 // Look-ahead-гүй: setup анх харагдсан лаа (түүнээс өмнөх лаан дээр оролт тооцохгүй). to хүртэл олдоогүй бол to + 1
@@ -502,7 +566,7 @@ function openScale(C, P, cfg, d, tf, now, opt, AT, manage) {
 // Өмнөх арилжаануудын (SL дүн шинжилгээтэй) сургамж шинэ арилжааны нөхцөлд
 function lesson(P, cfg, cx) {
   if (cfg.learn === 'off') return {};
-  const a = AU.advise(P.closed.filter(x => !x.se), cx);
+  const a = AU.advise(P.closed.filter(isOT), cx);
   if (!a || (a.act === 'ok' && !a.hunt)) return {};               // хэлэх онцгой зүйлгүй бол чимээгүй
   const adapt = cfg.learn === 'adapt';
   const tail = !adapt && a.act !== 'ok' ? `\n<i>(PAPER_LEARN=adapt бол ${a.act === 'skip' ? 'энэ арилжааг алгасах' : 'эрсдэлийг хагаслах'} байсан)</i>` : '';
@@ -546,7 +610,7 @@ function afterSL(C, P, cfg, d, tf, now, opt) {
       if (!a) continue;
       delete T.auW; T.au = a;
       const ti = f.findIndex(b => b.t === barOf(T, T.t)); T.au.pre = ti >= 0 ? r2(AU.pre(f, ti, xi, { ...L, en: T.e })) : null;
-      const v = AU.verdict(a, T.cx), ad = T.cx ? AU.advise(P.closed.filter(x => x !== T && !x.se), T.cx) : null;
+      const v = AU.verdict(a, T.cx), ad = T.cx ? AU.advise(P.closed.filter(x => x !== T && isOT(x)), T.cx) : null;
       const cx = T.cx ? `${{ Asia: 'Ази', London: 'Лондон', 'NY AM': 'NY өглөө', 'NY PM': 'NY орой' }[T.cx.ses] || T.cx.ses} сешн · EMA50 ${T.cx.tr > 0 ? 'талдаа ✅' : T.cx.tr < 0 ? 'эсрэг ❌' : 'хавтгай'} · EMA200 ${T.cx.big > 0 ? 'талдаа ✅' : T.cx.big < 0 ? 'эсрэг ❌' : 'хавтгай'}` : '';
       const reTxt = { shadow: `👻 Үнэ 1-ийн цэгт буцаж ирсэн — дахин орсон бол${T.reV && T.reV.R != null ? `: ${RES[T.reV.res] || T.reV.res} ${T.reV.R >= 0 ? '+' : ''}${T.reV.R}R` : ' (үр дүнг хүлээж байна)'}.`, rr: 'Үнэ 1-ийн цэгт буцаж ирсэн ч SL-ийн дараах оргил хэт хол (RR бага) тул дахин орохгүй.', fill: '🔁 1-ийн цэгт буцаж ирэхэд дахин орсон.', cancel: 'Дахин оролт: үнэ 1-ийн цэгт буцаж ирэхээс өмнө эсрэг 1R явсан тул хийгээгүй.', exp: 'Дахин оролт: үнэ хугацаандаа 1-ийн цэгт буцаж ирээгүй.', gate: 'Дахин оролт: шүүлтүүр (мэдээ/өдрийн лимит/нээлттэй тоо) -ээр хийгээгүй.', late: '' }[T.reK] || '';
       msgs.push(`🔬 <b>SL дүн шинжилгээ</b> · ${head}\n<b>${AU.KIND[a.k]}</b>\n` +
@@ -623,7 +687,7 @@ function dailySummary(P, now) {
     (rows ? rows + '\n' : '') +
     `7 хоног: ${wk.N} арилжаа · win ${(wk.wr * 100).toFixed(0)}% · ${usd(wk.net)}\n` +
     `Бүх үе: ${all.N} арилжаа · win ${(all.wr * 100).toFixed(0)}% · PF ${all.pf === Infinity ? '∞' : all.pf.toFixed(2)} · max DD ${(maxDD(P) * 100).toFixed(1)}%\n` +
-    tfLines(P, wkFrom) + seLine(P) + AU.report(P.closed.filter(x => !x.se)) + reLine(P) +
+    tfLines(P, wkFrom) + seLine(P) + pbLine(P) + AU.report(P.closed.filter(isOT)) + reLine(P) +
     `Нээлттэй: ${P.open.length}${P.open.length ? ' (' + P.open.map(x => `${x.dir > 0 ? 'BUY' : 'SELL'} ${TFL[x.tf] || x.tf}`).join(', ') + ')' : ''}\n` +
     `💼 Данс: <b>$${f2(P.bal)}</b> · эхлэл $${f2(P.start)} · нийт ${usd(P.bal - P.start)} (${((P.bal / P.start - 1) * 100).toFixed(2)}%)`;
 }
@@ -659,4 +723,4 @@ function switchSource(P, name, now) {
   return msgs;
 }
 
-module.exports = { series, firstSeen, setupOf, otId, otQ, day, switchSource, srcKey, byTf, tfLines, cfgFrom, seCfg, load, save, step, stepSe, simulate, dailySummary, stats, maxDD, prune, dayOf, nyClosed };
+module.exports = { series, firstSeen, setupOf, otId, otQ, day, switchSource, srcKey, byTf, tfLines, cfgFrom, seCfg, load, save, step, stepSe, stepPb, isOT, simulate, dailySummary, stats, maxDD, prune, dayOf, nyClosed };

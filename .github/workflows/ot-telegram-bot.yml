@@ -80,6 +80,7 @@ jobs:
           MT5_ENABLED: ${{ vars.MT5_ENABLED }}
           MT5_TFS: ${{ vars.MT5_TFS }}
           MT5_SE: ${{ vars.MT5_SE }}
+          MT5_PB: ${{ vars.MT5_PB }}
           MT5_KILL: ${{ vars.MT5_KILL }}                # 1 = EA бүх захиалгыг цуцалж, позицийг хаана
           MT5_EXP_MIN: ${{ vars.MT5_EXP_MIN }}
           PAPER_FILE: ${{ github.workspace }}/paper-data/paper.json
@@ -102,6 +103,11 @@ jobs:
           PAPER_SE: ${{ vars.PAPER_SE }}
           PAPER_SE_MAX_OPEN: ${{ vars.PAPER_SE_MAX_OPEN }}
           PAPER_SE_BALANCE: ${{ vars.PAPER_SE_BALANCE }}
+          PAPER_PB: ${{ vars.PAPER_PB }}
+          PAPER_PB_TFS: ${{ vars.PAPER_PB_TFS }}
+          PAPER_PB_RR: ${{ vars.PAPER_PB_RR }}
+          PAPER_PB_MIN_SL: ${{ vars.PAPER_PB_MIN_SL }}
+          PAPER_PB_MAX_OPEN: ${{ vars.PAPER_PB_MAX_OPEN }}
           PAPER_MODE: ${{ vars.PAPER_MODE }}
           PAPER_COST: ${{ vars.PAPER_COST }}
           PAPER_TFS: ${{ vars.PAPER_TFS }}

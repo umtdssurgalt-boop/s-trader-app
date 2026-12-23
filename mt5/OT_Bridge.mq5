@@ -10,12 +10,15 @@
 //|  2) Шилжүүлэгчийн эхэнд entry (1м): market, SL = Ш0              |
 //|     • 1м лаа BE зайнаас цааш хаагдвал SL → entry-ийн дэргэд      |
 //|     • $90-ээс давсны дараа 5м лаа эсрэг хаагдахад гарна          |
+//|  3) Pullback Setup (1м, 5м): market, шилжүүлэгчийн эсрэг         |
+//|     • 1-ийн цэг 70%, Entry Zone 15%, pullback дуустал 15%        |
+//|     • 1-ийн цэг хүрвэл үлдсэний SL → entry ± $1                  |
 //| BE, том цагийн лаа, 5м лааны гаралтыг EA өөрөө брокерын үнээр    |
 //| шууд хянадаг тул бот хоцорсон ч хамгаалалт ажиллана.             |
 //| Зөвхөн hedging данс. Анхдагчаар зөвхөн DEMO данс дээр ажиллана.  |
 //+------------------------------------------------------------------+
 #property copyright "S Trader"
-#property version   "2.01"
+#property version   "2.10"
 #property description "S Trader ботын OT дохиог MT5 DEMO данс дээр автоматаар арилжаална."
 #property description "Tools → Options → Expert Advisors → Allow WebRequest: https://api.github.com"
 
@@ -31,14 +34,16 @@ input group "Арилжаа"
 input string InpSymbol    = "";     // Брокерын алтны symbol (хоосон = энэ chart-ын symbol)
 input bool   InpOT        = true;   // OT Setup: 1-ийн цэг + Entry Zone
 input bool   InpSE        = true;   // A+ Setup: шилжүүлэгчийн эхэнд entry (1м)
+input bool   InpPB        = true;   // Pullback Setup: шилжүүлэгч дуусахад эсрэг чиглэлд (1м, 5м)
 input double InpLotMult   = 1.0;    // Ботын lot-ыг үржүүлэх (0.5 = хагас эрсдэл)
 input double InpMaxLot    = 0.5;    // Нэг захиалгын lot-ын дээд хязгаар (хамгаалалт)
 input int    InpMaxSetups = 3;      // Нэг дор нээлттэй OT Setup
 input int    InpMaxSE     = 3;      // Нэг дор нээлттэй A+ Setup
+input int    InpMaxPB     = 3;      // Нэг дор нээлттэй Pullback Setup
 input double InpOffset    = 0;      // Брокерын үнэ − ботын үнэ ($), бүх түвшинд нэмэгдэнэ
 input double InpMaxSlip   = 0.5;    // Limit амжаагүй үед entry-ээс зөвшөөрөх зай ($)
-input int    InpSeMaxAge  = 180;    // A+ Setup: лаа хаагдсанаас хойш хамгийн ихдээ (сек)
-input double InpSeSlipPct = 20;     // A+ Setup: үнэ SL хүртэлх зайн ийм %-иас холдсон бол орохгүй
+input int    InpSeMaxAge  = 180;    // A+ / Pullback Setup: лаа хаагдсанаас хойш хамгийн ихдээ (сек)
+input double InpSeSlipPct = 20;     // A+ / Pullback Setup: үнэ SL хүртэлх зайн ийм %-иас холдсон бол орохгүй
 input double InpMaxSpread = 1.0;    // Spread үүнээс их ($) бол market-аар орохгүй
 
 input group "Хамгаалалт"
@@ -52,7 +57,8 @@ input group "Бусад"
 input long   InpMagic     = 20261219; // Magic number
 input bool   InpPush      = true;     // MT5 утасны апп руу push мэдэгдэл (Options → Notifications)
 
-// Захиалгын тайлбар "OT <id>.<хэсэг>": 1 = 1-ийн цэг→TP2, 2 = 1-ийн цэг→TP3, 3 = Zone→TP2, 4 = Zone→TP3, 5 = шилжүүлэгчийн эхэнд entry
+// Захиалгын тайлбар "OT <id>.<хэсэг>": 1 = 1-ийн цэг→TP2, 2 = 1-ийн цэг→TP3, 3 = Zone→TP2, 4 = Zone→TP3, 5 = шилжүүлэгчийн эхэнд entry,
+// 6 = Pullback → 1-ийн цэг, 7 = Pullback → Zone, 8 = Pullback дуустал
 struct Sig
   {
    string            id;
@@ -82,8 +88,22 @@ struct Ent
    long              t, exp;
   };
 
+struct Pul
+  {
+   string            id;
+   int               dir;
+   long              sec;
+   double            e, lot[3], sl, tp[3];
+   double            be, cost;
+   long              maxSec;
+   double            loss;
+   long              t, exp;
+  };
+
 Sig      S[];
 int      SN = 0;
+Pul      U[];
+int      UN = 0;
 Ent      Q[];
 int      QN = 0;
 long     gT = 0;              // файлын үүсгэсэн цаг (ms, UTC)
@@ -153,7 +173,7 @@ bool ParseCmt(const string c, string &id, int &leg)
       return false;
    id = StringSubstr(c, 3, L - 5);
    leg = (int)StringToInteger(StringSubstr(c, L - 1, 1));
-   return leg >= 1 && leg <= 5;
+   return leg >= 1 && leg <= 8;
   }
 
 // Манай позиц / захиалга мөн эсэх (сонгосны дараа дуудна)
@@ -226,6 +246,8 @@ int ActiveIds(string &ids[])
   }
 // Шилжүүлэгчийн entry-г "r" төлөвөөр нь танина
 bool IsSE(const string id) { return GH("r", id); }
+// Pullback Setup-ыг "u" (хүрээний урт, сек) төлөвөөр нь танина
+bool IsPB(const string id) { return GH("u", id); }
 
 //+------------------------------------------------------------------+
 //| Татах + задлах                                                   |
@@ -278,7 +300,8 @@ bool Parse(const string txt)
    const int n = StringSplit(txt, '\n', L);
    Sig a[];
    Ent b[];
-   int na = 0, nb = 0;
+   Pul c[];
+   int na = 0, nb = 0, nc = 0;
    bool v = false, end = false, kill = false;
    long T = 0;
    double px = 0;
@@ -361,6 +384,31 @@ bool Parse(const string txt)
             b[nb++] = e;
            }
         }
+      if(f[0] == "P" && m >= 20)
+        {
+         Pul u;
+         u.id  = f[1];
+         u.dir = f[2] == "B" ? 1 : -1;
+         u.sec = StringToInteger(f[4]);
+         u.e   = PxOf(f[5]);
+         for(int j = 0; j < 3; j++)
+           {
+            u.lot[j] = StringToDouble(f[6 + j]);
+            u.tp[j]  = PxOf(f[10 + j]);
+           }
+         u.sl   = PxOf(f[9]);
+         u.be   = StringToDouble(f[13]);
+         u.cost = StringToDouble(f[14]);
+         u.maxSec = StringToInteger(f[15]);
+         u.loss = StringToDouble(f[16]);
+         u.t    = StringToInteger(f[17]);
+         u.exp  = StringToInteger(f[18]);
+         if(u.id != "" && u.e > 0 && u.sl > 0 && u.tp[0] > 0 && u.tp[2] > 0 && u.sec > 0 && u.loss > 0)
+           {
+            ArrayResize(c, nc + 1);
+            c[nc++] = u;
+           }
+        }
      }
    if(!v || !end || T <= 0)
      {
@@ -377,6 +425,10 @@ bool Parse(const string txt)
    for(int i = 0; i < nb; i++)
       Q[i] = b[i];
    QN = nb;
+   ArrayResize(U, nc);
+   for(int i = 0; i < nc; i++)
+      U[i] = c[i];
+   UN = nc;
    gT = T;
    gRemoteKill = kill;
    gPx = px;
@@ -828,6 +880,105 @@ void ManageEntry(const string id, const MqlTick &tk, const bool newBar)
   }
 
 //+------------------------------------------------------------------+
+//| Pullback Setup                                                   |
+//+------------------------------------------------------------------+
+void PlacePull(const Pul &u, const MqlTick &tk)
+  {
+   // SELL-ийн SL ask үнээр цохигддог. Ойрхон SL spread-ээс болж paper-аас эрт цохигдохгүйн тулд spread-ийг нэмнэ
+   const double px = u.dir > 0 ? tk.ask : tk.bid, slp = u.sl + (u.dir < 0 ? tk.ask - tk.bid : 0);
+   const double sl = NP(slp), dist = u.dir * (px - slp), plan = u.dir * (u.e - u.sl), sd = StopsDist();
+   if(dist <= sd || plan <= 0 || tk.ask - tk.bid > InpMaxSpread || u.dir * (u.tp[0] - px) <= sd)
+      return;
+   if(MathAbs(px - u.e) > plan * InpSeSlipPct / 100.0)
+      return;                                           // үнэ хол явсан, араас нь гүйхгүй
+   const double all = u.lot[0] + u.lot[1] + u.lot[2];
+   if(all <= 0)
+      return;
+   const double k = MathMin(1.0, u.loss / (all * dist * 100.0)) * InpLotMult * 100.0 / Contract();
+   int mask = 0, n = 0;
+   double tot = 0;
+   for(int j = 0; j < 3; j++)
+     {
+      const double lot = NV(u.lot[j] * k), tp = NP(u.tp[j]);
+      if(lot <= 0 || u.dir * (tp - px) <= sd)
+         continue;
+      if(u.dir > 0)
+         trade.Buy(lot, SYM, 0, sl, tp, Cmt(u.id, 6 + j));
+      else
+         trade.Sell(lot, SYM, 0, sl, tp, Cmt(u.id, 6 + j));
+      if(TradeOk())
+        {
+         mask |= 1 << j;
+         n++;
+         tot += lot;
+        }
+      else
+         Print("Захиалга амжилтгүй ", Cmt(u.id, 6 + j), ": ", trade.ResultRetcode(), " ", trade.ResultRetcodeDescription());
+     }
+   if(n == 0)
+     {
+      gRetryAt = TimeLocal() + 20;
+      return;
+     }
+   GS("d", u.id, (double)TimeCurrent());
+   GS("u", u.id, (double)u.sec);
+   GS("p", u.id, mask);
+   GS("t", u.id, u.tp[0]);
+   GS("b", u.id, u.be);
+   GS("c", u.id, u.cost);
+   GS("l", u.id, (double)u.maxSec);
+   Note(StringFormat("↩ Pullback Setup %s %.2f lot @ %.2f · SL %.2f · TP1 %.2f", u.dir > 0 ? "BUY" : "SELL", tot, px, u.sl, u.tp[0]));
+  }
+
+// TP1 (1-ийн цэг) хүрэхэд үлдсэний SL → BE. Дараа нь өөрийн хүрээний лаа эсрэг өнгөөр өмнөх лааны үзүүрийн цаана хаагдвал pullback дууссан
+void ManagePull(const string id, const MqlTick &tk, const bool newBar)
+  {
+   ulong t;
+   string p;
+   int leg, have = 0, dir = 0;
+   long age = 0;
+   for(int i = PositionsTotal() - 1; i >= 0; i--)
+      if(MyPos(i, t, p, leg) && p == id)
+        {
+         have |= 1 << (leg - 6);
+         dir = PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY ? 1 : -1;
+         age = MathMax(age, PosAge());
+        }
+   if(have == 0)
+      return;
+   if(GG("l", id) > 0 && age > (long)GG("l", id))
+     {
+      ClosePositions(id, "хугацаа дууссан");
+      return;
+     }
+   const bool gone = ((int)GG("p", id) & 1) != 0 && (have & 1) == 0;   // TP1-ийн хэсэг брокер дээр хаагдсан
+   if(!GH("h", id) && (gone || (dir > 0 ? tk.bid >= GG("t", id) : tk.ask <= GG("t", id))))
+     {
+      GS("h", id, 1);
+      Note("✅ 1-ийн цэг хүрлээ (" + id + ") — үлдсэний SL-ийг entry рүү зөөнө");
+     }
+   if(!GH("h", id))
+      return;
+   if(newBar)
+     {
+      const long sec = (long)GG("u", id);
+      const ENUM_TIMEFRAMES pf = sec == 60 ? PERIOD_M1 : sec == 300 ? PERIOD_M5 : sec == 900 ? PERIOD_M15 : sec == 1800 ? PERIOD_M30 : PERIOD_H1;
+      MqlRates r[];
+      // Хуучнаас шинэ рүү: r[0] өмнөх, r[1] дөнгөж хаагдсан, r[2] нээлттэй лаа
+      if(CopyRates(SYM, pf, 0, 3, r) == 3 && r[2].time == gBarM1 && dir * (r[1].close - r[1].open) < 0
+         && (dir > 0 ? r[1].close < r[0].low : r[1].close > r[0].high))
+        {
+         ClosePositions(id, "pullback дууссан");
+         Note("🏁 Pullback дууссан тул үлдсэнийг хаалаа (" + id + ")");
+         return;
+        }
+     }
+   for(int i = PositionsTotal() - 1; i >= 0; i--)
+      if(MyPos(i, t, p, leg) && p == id && leg > 6)
+         MoveBE(t, id, leg, tk);
+  }
+
+//+------------------------------------------------------------------+
 //| Гол давталт                                                      |
 //+------------------------------------------------------------------+
 void Manage(const MqlTick &tk, const bool fresh)
@@ -845,6 +996,8 @@ void Manage(const MqlTick &tk, const bool fresh)
      {
       if(IsSE(ids[i]))
          ManageEntry(ids[i], tk, newBar);
+      else if(IsPB(ids[i]))
+         ManagePull(ids[i], tk, newBar);
       else
          ManageSetup(ids[i], tk, fresh);
      }
@@ -856,11 +1009,13 @@ void NewEntries(const MqlTick &tk)
       return;
    string ids[];
    const int n = ActiveIds(ids);
-   int ot = 0, se = 0;
+   int ot = 0, se = 0, pb = 0;
    for(int i = 0; i < n; i++)
      {
       if(IsSE(ids[i]))
          se++;
+      else if(IsPB(ids[i]))
+         pb++;
       else
          ot++;
      }
@@ -872,6 +1027,15 @@ void NewEntries(const MqlTick &tk)
          PlaceEntry(Q[k], tk);
          if(CountPos(Q[k].id) > 0)
             se++;
+        }
+   if(InpPB)
+      for(int k = 0; k < UN && pb < InpMaxPB; k++)
+        {
+         if(GH("d", U[k].id) || NowMs() - U[k].t > (long)InpSeMaxAge * 1000 || NowMs() > U[k].exp)
+            continue;
+         PlacePull(U[k], tk);
+         if(CountPos(U[k].id) > 0)
+            pb++;
         }
    if(InpOT)
       for(int k = 0; k < SN && ot < InpMaxSetups; k++)
@@ -890,9 +1054,9 @@ void Status(const string mode, const double pl, const double start)
    if(!SymbolInfoTick(SYM, tk))
       return;
    string ids[];
-   string s = "S Trader · OT Bridge v2.01 · " + SYM + (AccountInfoInteger(ACCOUNT_TRADE_MODE) == ACCOUNT_TRADE_MODE_DEMO ? " · DEMO" : " · REAL") + "\n";
+   string s = "S Trader · OT Bridge v2.10 · " + SYM + (AccountInfoInteger(ACCOUNT_TRADE_MODE) == ACCOUNT_TRADE_MODE_DEMO ? " · DEMO" : " · REAL") + "\n";
    s += "Төлөв: " + mode + "\n";
-   s += "Дохио: бот " + (gT > 0 ? IntegerToString((NowMs() - gT) / 1000) + " сек өмнө" : "—") + " · " + IntegerToString(SN) + " OT Setup, " + IntegerToString(QN) + " A+ Setup · " + gSrc + "\n";
+   s += "Дохио: бот " + (gT > 0 ? IntegerToString((NowMs() - gT) / 1000) + " сек өмнө" : "—") + " · " + IntegerToString(SN) + " OT Setup, " + IntegerToString(QN) + " A+ Setup, " + IntegerToString(UN) + " Pullback · " + gSrc + "\n";
    if(gPx > 0)
       s += StringFormat("Ботын үнэ %.2f · брокер %.2f · зөрүү %+.2f (offset %.2f)\n", gPx, tk.bid, tk.bid - gPx - InpOffset, InpOffset);
    s += StringFormat("Өнөөдөр: %+.2f$ · нээлттэй %d\n", pl, ActiveIds(ids));
