@@ -554,7 +554,7 @@ function openScale(C, P, cfg, d, tf, now, opt, AT, manage) {
     if (lz.half) { T.riskPct = cfg.risk / 2; T.profit = cfg.profit / 2; if (T.ru) { T.ru.loss /= 2; T.ru.profit /= 2 } }
     if (lz.text) msgs.push(`🧠 <b>Өмнөх SL-ийн сургамж</b> · OT Setup ${s > 0 ? 'BUY' : 'SELL'} ${TFL[tf] || tf}${lz.half ? ' — эрсдэлийг хагаслав' : ''}:\n${lz.text}`);
     T.cx = cx; T.t = tF; T.en = r2(s * r.legs[0].p); T.e = r.legs[0].p;
-    if (T.ru) { const h = HT.info(C, d, tf, s, d[R.C.i].t, d[R.D.i].t, tF); T.htf = h && { H: h.H, cross: h.cross, ok: h.ok, L: h.L }; T.dl = r.dl }
+    if (T.ru) { const h = F.col || HT.info(C, d, tf, s, d[R.C.i].t, d[R.D.i].t, tF); T.htf = h && { H: h.H, cross: h.cross, ok: h.ok, L: h.L }; T.dl = r.dl }
     if (F.c) T.flt = { ok: F.c.ok, tot: F.c.tot, len: r2(F.len) };
     P.open.push(T);
     const m = manage(); if (m.length && F.c) m[0] += '\n' + FL.text(F);

@@ -167,7 +167,7 @@ function analyse(d, tf) {
     const S = C.shCore0(dd, atr, 1.0) || C.shCore0(dd, atr, 0.65);
     if (S) {
       const id = `${tf}|${s}|${tOf(S.C.i)}`, q = { tf, s, T: end, tC: tOf(S.C.i), tD: tOf(S.hi.i), tr: S.tr, main: S.main };
-      if (S.s1i != null) ev.push({ type: 'start', key: id + '|start', q, t: tOf(S.s1i), text:
+      if (S.s1i != null) ev.push({ type: 'start', key: id + '|start', q: { ...q, pre: 1 }, t: tOf(S.s1i), text:
         `⚡ <b>OT эхэлж байна — ${side} шилжүүлэгч</b> · ${TFL[tf]}\nҮндсэн хөдөлгөөний дараах pullback-аас ${s > 0 ? 'өсөх' : 'буурах'} шилжүүлэгч эхэлсэн (${S.run} лаа дараалан).\nҮ0 ${f2(F(S.A.p))} · Ш0 ${f2(F(S.C.p))} · одоо ${f2(d[n - 1].c)}` });
       if (S.s2i != null) {
         const T1 = F(S.T1), sl = F(S.sl), tp = F(S.tS), rr = Math.abs(tp - T1) / Math.abs(T1 - sl);

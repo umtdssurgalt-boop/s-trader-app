@@ -2,12 +2,16 @@
 //   1) шилжүүлэгч богино биш, эхлэлийн entry-д FILTER_SE_SHIFT=off бол шалгахгүй (шилжүүлэгч ÷ үндсэн хөдөлгөөн ≥ FILTER_SHIFT)
 //   2) "⭐ OT нөхцөл" самбарын 5 нөхцөлийн ≥ FILTER_COND % (75% → 5-аас 4). Шилжүүлэгчийн эхэнд entry-д шалгахгүй (FILTER_SE_COND, хэрэглэгч 2026-12-22)
 //   3) өдрийн, олон цагийн, scalp чиглэл entry-ийн талд
+// Зөвхөн OT Setup-д, FILTER_OT_COLOR-ийн хүрээнүүдэд (анхдагч 1m) нэмж (хэрэглэгч 2026-12-23):
+//   шилжүүлэгч том цагийн лааг зөв өнгөөр дамнасан байх (BUY ногоон-ногоон, SELL улаан-улаан, lib/htf.js). OT эхэлж буй мэдээлэлд (q.pre) шалгахгүй
 // Зөвхөн шилжүүлэгчийн эхэнд entry-д нэмж (хэрэглэгч 2026-12-22):
 //   4) 1ц, 4ц-ийн чиглэл (EMA50-ийн сүүлийн 5 хаагдсан лааны налуу) хоёулаа entry-ийн талд (FILTER_SE_HTF)
 //   Өмнөх өдрийн high/low-ийн liquidity авсны дараах эргэлт бол 3), 4)-ийг шалгахгүй (FILTER_SE_SWEEP)
 //   5) сонголтоор: зөвшөөрөх цаг, Нью-Йоркийн цагаар (FILTER_SE_KZ, ж: 2-5,7-11 = Лондон, Нью-Йорк). Анхдагч = бүх цаг (хэрэглэгч 2026-12-22)
 'use strict';
 const { loadView } = require('./view');
+const { loadCore } = require('./core');
+const HT = require('./htf');
 const VTFS = ['1m', '5m', '15m', '30m', '1h', '4h', '1d'];
 const off = v => /^(0|off|false|no)$/i.test(String(v == null ? '' : v).trim());
 const num = (v, d) => v != null && String(v).trim() !== '' && !isNaN(+v) ? +v : d;
@@ -44,8 +48,18 @@ function slope(a, ms, T) {
   return Math.sign(e - p);
 }
 
+// Шилжүүлэгчийн дамнасан том цагийн лаануудын өнгө, T-ээс өмнө хаагдсан лаагаар (оролтын лаа өөрөө орохгүй). null = өгөгдөл дутуу
+function colour(C, B, q) {
+  const d = B[q.tf], ms = C.TFMS[q.tf], H = HT.htfMs(C, q.tf); if (!d || !H) return null;
+  const from = Math.floor(q.tC / H) * H;
+  let n = d.length; while (n && d[n - 1].t + ms > q.T) n--;
+  let i = n; while (i && d[i - 1].t >= from) i--;
+  return n > i && d[i].t <= q.tC ? HT.info(C, d.slice(i, n), q.tf, q.s, q.tC, q.tD, null) : null;
+}
+const colOf = v => { const x = String(v == null ? '' : v).trim(); return !x ? ['1m'] : off(x) ? [] : x.split(',').map(k => k.trim()).filter(Boolean) };
+
 function cfgFrom(env) {
-  return { on: !off(env.FILTER), shift: num(env.FILTER_SHIFT, 1.2), se: !off(env.FILTER_SE_SHIFT), kz: kzOf(env.FILTER_SE_KZ), htf: !(off(env.FILTER_SE_HTF) && env.FILTER_SE_HTF), sweep: !(off(env.FILTER_SE_SWEEP) && env.FILTER_SE_SWEEP), cond: num(env.FILTER_COND, 75), seCond: num(env.FILTER_SE_COND, 0),
+  return { col: colOf(env.FILTER_OT_COLOR), on: !off(env.FILTER), shift: num(env.FILTER_SHIFT, 1.2), se: !off(env.FILTER_SE_SHIFT), kz: kzOf(env.FILTER_SE_KZ), htf: !(off(env.FILTER_SE_HTF) && env.FILTER_SE_HTF), sweep: !(off(env.FILTER_SE_SWEEP) && env.FILTER_SE_SWEEP), cond: num(env.FILTER_COND, 75), seCond: num(env.FILTER_SE_COND, 0),
     dir: ['strict', 'soft', 'off'].includes(String(env.FILTER_DIR || '').trim().toLowerCase()) ? String(env.FILTER_DIR).trim().toLowerCase() : off(env.FILTER_DIR) && env.FILTER_DIR ? 'off' : 'strict' };
 }
 const DN = { day: 'Өдөр', mtf: 'Олон цаг', scalp: 'Scalp' };
@@ -53,8 +67,8 @@ const ar = s => s > 0 ? '▲' : s < 0 ? '▼' : '◆';
 
 // bars() → { '1m': [...], …, '1d': [...] } хаагдсан лаа (бүх 7 хүрээ)
 function make(cfg, bars) {
-  let V = null;
-  // q: { tf, s, T, tC, tD, tr, main, start } — T = шийдвэр гаргах агшин (түүнээс хойших лаа ашиглахгүй), start = шилжүүлэгчийн эхэнд entry
+  let V = null, C = null;
+  // q: { tf, s, T, tC, tD, tr, main, start } — T = шийдвэр гаргах агшин (түүнээс хойших лаа ашиглахгүй), start = шилжүүлэгчийн эхэнд entry, pre = зөвхөн мэдээлэл (өнгө шалгахгүй)
   return function check(q) {
     V = V || loadView();
     const M = V.at(bars(), q.T), c = V.cond(q.tf, q.s, q.tC, q.tD), len = q.tr / q.main, why = [], need = q.start ? cfg.seCond : cfg.cond;
@@ -64,7 +78,12 @@ function make(cfg, bars) {
     // Өмнөх өдрийн liquidity авсны дараах эргэлт (хэрэглэгч 2026-12-22): чиглэлийн шүүлтүүр хамаарахгүй, шилжүүлэгчийн урт хэвээр
     const sw = q.start && cfg.sweep ? swept(bars(), q) : null;
     if (cfg.dir !== 'off' && !sw) for (const x of D) if (x.s == null || (cfg.dir === 'soft' ? x.s === -q.s : x.s !== q.s)) why.push(`${DN[x.k]} чиглэл ${x.s == null ? 'өгөгдөлгүй' : x.s ? 'эсрэг' : 'тодорхойгүй'}`);
-    let hw = false; const H = [];
+    let hw = false, col; const H = [];
+    if (!q.start && !q.pre && cfg.col.includes(q.tf)) {
+      col = colour(C = C || loadCore(), bars(), q);
+      if (!col) { hw = true; why.push('том цагийн лааны өгөгдөл дутуу') }
+      else if (!col.ok) why.push(col.cross ? `том цагийн лааны өнгө ${q.s > 0 ? 'ногоон-ногоон' : 'улаан-улаан'} биш` : 'шилжүүлэгч том цагийн лаа дамнаагүй');
+    }
     if (q.start) {
       if (cfg.kz.length) { const h = hourNY(q.T - 1); if (!cfg.kz.some(([a, b]) => h >= a && h < b)) why.push(`зөвшөөрсөн цаг биш (УБ ${kzUB(cfg.kz, q.T)})`) }
       if (cfg.htf) for (const [k, ms, n] of [['1h', 36e5, '1ц'], ['4h', 144e5, '4ц']]) {
@@ -72,7 +91,7 @@ function make(cfg, bars) {
         if (s !== q.s) why.push(`${n} чиглэл ${s == null ? 'өгөгдөлгүй' : s ? 'эсрэг' : 'тодорхойгүй'}`);
       }
     }
-    return { ok: !why.length, why, len, c, D, info: !(need > 0), H, sw, wait: hw || (need > 0 && (!c || c.tot < 4)) || (cfg.dir !== 'off' && !sw && D.some(x => x.s == null)) };
+    return { ok: !why.length, why, len, c, D, col, info: !(need > 0), H, sw, wait: hw || (need > 0 && (!c || c.tot < 4)) || (cfg.dir !== 'off' && !sw && D.some(x => x.s == null)) };
   };
 }
 function text(F) {
@@ -83,4 +102,4 @@ function text(F) {
     (F.c ? `⭐ OT нөхцөл <b>${F.c.ok}/${F.c.tot}</b>${F.info ? ' (мэдээлэл, шүүлтэд ороогүй)' : ''}: ${F.c.I.map(i => `${i.ok ? '✓' : i.ok === false ? '✗' : '·'} ${i.n}`).join(' · ')}\n` : '') +
     `📏 Шилжүүлэгч = үндсэн хөдөлгөөний ${F.len.toFixed(2)}×`;
 }
-module.exports = { swept, kzUB, cfgFrom, make, text, VTFS };
+module.exports = { colour, swept, kzUB, cfgFrom, make, text, VTFS };
