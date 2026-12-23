@@ -97,6 +97,11 @@ Settings → Secrets and variables → Actions → **Variables**. Хоосон �
 | `PAPER_SE` | `on` | ⚡ A+ Setup (шилжүүлэгчийн эхэнд entry)-г тусдаа paper дансаар арилжаалах (`off` = зөвхөн дохио) |
 | `PAPER_SE_BALANCE` | `500` | ⚡ A+ Setup дансны эхлэх дүн |
 | `PAPER_SE_MAX_OPEN` | `3` | ⚡ арилжааны нэг дор нээлттэй тоо |
+| `PAPER_PB` | `on` | ↩ Pullback Setup-ыг OT Setup-ийн дансанд арилжаалах. `off` = шинээр нээхгүй |
+| `PAPER_PB_TFS` | `1m,5m` | Pullback Setup-ын хүрээ (`BOT_TFS`-д байх ёстой) |
+| `PAPER_PB_RR` | `2` | 1-ийн цэг хүртэлх зай ÷ SL-ийн зай үүнээс бага бол орохгүй |
+| `PAPER_PB_MIN_SL` | `1.5` | SL-ийн хамгийн бага зай ($ үнэ). Үүнээс ойр SL-ийг spread иддэг |
+| `PAPER_PB_MAX_OPEN` | `3` | Pullback Setup-ын нэг дор нээлттэй тоо (`PAPER_MAX_OPEN`-оос тусдаа) |
 | `PAPER_MODE` | `part` | (single горим) ⅓·⅓·⅓; TP1 → SL entry, TP2 → SL TP1 |
 | `PAPER_LEG_TP` | `f1:tp2,f2:tp3,f3:tp2` | (scale) оролт бүрийн TP: Эргэлт → TP2, Zone → TP3, 1 → TP2 |
 | `PAPER_BE` | `3` | (scale) лаа оролтоос TP чиглэлд $3 (эсвэл `50%` = замын хагас) явж хаагдвал SL → entry-ийн дэргэд · `off` |
@@ -115,6 +120,7 @@ Settings → Secrets and variables → Actions → **Variables**. Хоосон �
 | `MT5_ENABLED` | асаалттай | `0` = MT5-д дохио (`price-data/signals.csv`) илгээхгүй |
 | `MT5_TFS` | paper-ийн хүрээ | Жишээ `5m,15m` |
 | `MT5_SE` | асаалттай | `0` = A+ Setup-ыг MT5-д илгээхгүй |
+| `MT5_PB` | асаалттай | `0` = Pullback Setup-ыг MT5-д илгээхгүй (EA v2.10+) |
 | `MT5_KILL` | `0` | `1` = EA бүх limit-ийг цуцалж, позицийг хаана |
 | `MT5_EXP_MIN` | `10` | Дохионы хүчинтэй хугацаа (мин) |
 

@@ -9,6 +9,8 @@
 //   E;id;dir;tf;sec;e;lot;sl;tp;hold;beT;beOff;rew;cost;maxSec;loss;t;exp;mdl                                    — ⚡ шилжүүлэгчийн эхэнд entry (market)
 //       t = entry лаа хаагдсан ms · beT = SL-ийг entry ± beOff руу зөөх ашгийн зай · hold = 1 бол тогтсон TP-гүй: ашиг rew + cost-оос давсны
 //       дараа 5м лаа эсрэг хаагдахад гарна
+//   P;id;dir;tf;sec;e;lot1;lot2;lot3;sl;tp1;tp2;tp3;beOff;cost;maxSec;loss;t;exp;mdl                               — ↩ Pullback Setup (market)
+//       lot1 → tp1 (1-ийн цэг), lot2 → tp2 (Entry Zone, 0 = байхгүй), lot3 → pullback дуустал (tf-ийн лаа эргэж хаагдах) эсвэл tp3 (Ш0). tp1 хүрэхэд SL → entry ± beOff · loss = алдагдлын дээд хязгаар $
 //   END — файл бүтэн татагдсаныг баталгаажуулна
 'use strict';
 const fs = require('fs');
@@ -26,6 +28,7 @@ function cfgFrom(env) {
     on: !no(env.MT5_ENABLED),
     tfs: (env.MT5_TFS || '').split(',').map(s => s.trim()).filter(Boolean),   // хоосон = paper-ийн арилжаалдаг хүрээнүүд
     se: !no(env.MT5_SE),                                                      // ⚡ entry-г MT5-д бас илгээх (хэрэглэгч 2026-12-22)
+    pb: !no(env.MT5_PB),                                                      // ↩ Pullback Setup-ыг MT5-д илгээх
     kill: /^(1|on|true|yes)$/i.test(String(env.MT5_KILL || '').trim()),
     expMin: +env.MT5_EXP_MIN || 10,
   };
@@ -53,7 +56,7 @@ function setups(C, P, cfg, M, d, tf, now, opt = {}) {
     const g = PA.series(C, T, d, f, opt.m1); if (!g) continue;
     const r = SC.simTwo(g, T, P.cfg);
     if (!r || r.off || r.done || r.hit || r.dead) continue;
-    if (r.legs.length ? !have : P.open.filter(x => !x.se).length >= cfg.maxOpen) continue;   // бөглөгдсөн ч paper нээгээгүй = шүүлтүүрт хасагдсан
+    if (r.legs.length ? !have : P.open.filter(PA.isOT).length >= cfg.maxOpen) continue;   // бөглөгдсөн ч paper нээгээгүй = шүүлтүүрт хасагдсан
     if (!have && opt.flt && !opt.flt(PA.otQ(d, R, tf, s, end)).ok) continue;
     const lg = {}; let fill = 0;
     for (const [k, p, bit] of [['f3', T.t1, 1], ['f2', T.z, 2]]) {
@@ -89,6 +92,16 @@ function starts(C, P, M, now) {
   });
 }
 
+// ↩ OT Setup данс дөнгөж нээсэн Pullback Setup-ууд
+function pulls(C, P, M, now) {
+  if (!M.pb || !P) return [];
+  return P.open.filter(T => T.pb && !T.h1 && !T.h2 && now - (T.t + C.TFMS[T.tf]) < SE_FRESH).map(T => {
+    const ms = C.TFMS[T.tf];
+    return ['P', `${T.tf}${T.dir > 0 ? 'P' : 'Q'}${sh(T.t)}`, T.dir > 0 ? 'B' : 'S', T.tf, ms / 1000, r2(T.e), ...T.q, T.sl0, T.tp1, T.tp2 == null ? 0 : T.tp2, T.tp,
+      T.beOff, P.cfg.cost, P.cfg.maxBars * ms / 1000, Math.max(r2(T.risk$), P.cfg.loss), T.t + ms, now + M.expMin * 6e4, clean(T.mdl)];
+  });
+}
+
 function render(M, rows, meta = {}) {
   const L = ['V;2', `T;${meta.now || Date.now()}`, `KILL;${M.kill ? 1 : 0}`];
   if (meta.src) L.push(`SRC;${clean(meta.src)}`);
@@ -97,4 +110,4 @@ function render(M, rows, meta = {}) {
 }
 const write = (M, rows, meta) => fs.writeFileSync(M.file, render(M, rows, meta));
 
-module.exports = { cfgFrom, setups, rowText, starts, render, write };
+module.exports = { cfgFrom, setups, rowText, starts, pulls, render, write };

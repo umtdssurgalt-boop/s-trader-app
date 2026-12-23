@@ -284,6 +284,8 @@ async function once(S, first) {
     if (hold) log(`⚠️ ${pk} татаж чадсангүй — paper энэ удаа алгасав`);
     if ((main || seP) && P && !hold && !P._sw) { P._sw = 1; for (const A of [P, PS]) if (A) pmsg.push(...PAPER.switchSource(A, SOURCES[SRC_OK].nm, Date.now())) }
     if (main && P && !hold) try { pmsg.push(...PAPER.step(C, P, PCFG, d, tf, Date.now(), { news: NEWS, flt, m1: m1Of(tf) })); lastPx = d[d.length - 1].c } catch (e) { log('paper алдаа:', tf, e.message) }
+    // ↩ Pullback Setup: OT Setup-ийн дансанд. Нээсэн, TP, SL мессеж нь paper-ээс шууд гарна (тусдаа дохио байхгүй)
+    if (main && P && !hold) try { pmsg.push(...PAPER.stepPb(C, P, PCFG, d, tf, Date.now(), { news: NEWS, m1: m1Of(tf) })) } catch (e) { log('paper ↩ алдаа:', tf, e.message) }
     // MT5-ийн дохио: paper энэ хүрээг шинэчилсний дараа (хаагдсан, алгассан setup орохгүй)
     // own = paper, MT5 энэ хүрээг арилжаална → Telegram-ийн OT Setup мессеж яг тэдний түвшин, lot-оор гарна
     const own = !!(P && !hold && main && P.cfg.entry === 'two' && PCFG.tfs.includes(tf)); let plan = null;
@@ -343,7 +345,7 @@ async function once(S, first) {
   saveBars();
   // Нэг ч хүрээ амжилтгүй бол бичихгүй — хуучин файл хугацаагаараа хүчингүй болж EA limit-ээ цуцална. Унтраасан үед ч KILL дамжина
   if (MCFG.file && (mOk || !MCFG.on || MCFG.kill)) try {
-    const rows = MCFG.on ? [...mRows, ...(mOk ? MT5.starts(C, PS, MCFG, Date.now()) : [])] : [];
+    const rows = MCFG.on ? [...mRows, ...(mOk ? [...MT5.starts(C, PS, MCFG, Date.now()), ...MT5.pulls(C, P, MCFG, Date.now())] : [])] : [];
     MT5.write(MCFG, rows, { now: Date.now(), src: SOURCES[SRC_OK] ? SOURCES[SRC_OK].nm : '', px: mPx }); log(`MT5 дохио: ${rows.length}${MCFG.kill ? ' · KILL' : ''}`);
   } catch (e) { log('signals.csv:', e.message) }
   if (P) {
