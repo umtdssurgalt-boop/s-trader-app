@@ -7,6 +7,7 @@
 //|     • TP2 дээр ашгийн 70%, TP3 дээр үлдсэн, SL = Ш0              |
 //|     • TP1 хүрвэл бүх SL → entry + $1, бөглөгдөөгүй limit цуцлана |
 //|     • Том цагийн лаа хаагдахаас өмнө бүгдийг хаана               |
+//|       (1м: 30м, 1ц лаа арилжааны талд бол үргэлжлүүлэн барина)   |
 //|  2) Шилжүүлэгчийн эхэнд entry (1м): market, SL = Ш0              |
 //|     • 1м лаа BE зайнаас цааш хаагдвал SL → entry-ийн дэргэд      |
 //|     • $90-ээс давсны дараа 5м лаа эсрэг хаагдахад гарна          |
@@ -18,7 +19,7 @@
 //| Зөвхөн hedging данс. Анхдагчаар зөвхөн DEMO данс дээр ажиллана.  |
 //+------------------------------------------------------------------+
 #property copyright "S Trader"
-#property version   "2.10"
+#property version   "2.20"
 #property description "S Trader ботын OT дохиог MT5 DEMO данс дээр автоматаар арилжаална."
 #property description "Tools → Options → Expert Advisors → Allow WebRequest: https://api.github.com"
 
@@ -73,7 +74,7 @@ struct Sig
    long              maxSec;
    double            loss;
    long              exp;
-   int               fill;
+   int               fill, hold;
   };
 struct Ent
   {
@@ -353,6 +354,7 @@ bool Parse(const string txt)
          s.exp  = StringToInteger(f[21]);
          s.fill = (int)StringToInteger(f[22]);
          s.mdl  = f[23];
+         s.hold = m >= 25 ? (int)StringToInteger(f[24]) : 0;
          if(s.id != "" && s.sl > 0 && s.tp1 > 0 && s.tp2 > 0 && s.tp3 > 0 && s.sec > 0 && s.loss > 0)
            {
             ArrayResize(a, na + 1);
@@ -597,6 +599,7 @@ void PlaceSetup(const Sig &s, const MqlTick &tk)
    GS("p", s.id, mask);
    GS("t", s.id, s.tp1);
    GS("m", s.id, (double)s.hms);
+   GS("k", s.id, s.hold);
    GS("b", s.id, s.be);
    GS("c", s.id, s.cost);
    GS("l", s.id, (double)s.maxSec);
@@ -727,6 +730,31 @@ void SyncTp(const string id, const MqlTick &tk)
 
 long PosAge() { return (long)(TimeTradeServer() - (datetime)PositionGetInteger(POSITION_TIME)); }
 
+// Одоо хаагдаж буй том цагийн лаа (x = хаагдах UTC сек) дээр 30м, 1ц лаа хоёулаа арилжааны талд эсэх.
+// 1 = тийм, 0 = үгүй, -1 = лааны түүх ачаалагдаж амжаагүй
+int HoldDir(const int dir, const long x, const MqlTick &tk)
+  {
+   const long off = (long)MathRound((double)((long)TimeTradeServer() - (long)TimeGMT()) / 1800.0) * 1800;
+   const ENUM_TIMEFRAMES pf[2] = {PERIOD_M30, PERIOD_H1};
+   const long len[2] = {1800, 3600};
+   for(int i = 0; i < 2; i++)
+     {
+      const datetime open = (datetime)((x - 1) / len[i] * len[i] + off);
+      MqlRates r[];
+      if(CopyRates(SYM, pf[i], 0, 3, r) != 3)
+         return -1;
+      int k = 2;
+      while(k >= 0 && r[k].time != open)
+         k--;
+      if(k < 0)
+         return r[2].time < open ? -1 : 0;
+      // Лаа хаагдсан бол өөрийнх нь хаалтаар, үгүй бол одоогийн bid үнээр (paper bid лаагаар тооцдог)
+      if(dir * ((k == 2 ? tk.bid : r[k].close) - r[k].open) <= 0)
+         return 0;
+     }
+   return 1;
+  }
+
 void ManageSetup(const string id, const MqlTick &tk, const bool fresh)
   {
    const int np = CountPos(id);
@@ -757,6 +785,27 @@ void ManageSetup(const string id, const MqlTick &tk, const bool fresh)
    const long now = (long)TimeGMT();
    if(GH("x", id) && now >= (long)GG("x", id) - 5)
      {
+      const int hold = (int)GG("k", id);
+      if(hold > 0)
+        {
+         const long x = (long)GG("x", id), h = (long)GG("m", id);
+         int dir = 0;
+         for(int i = PositionsTotal() - 1; i >= 0; i--)
+            if(MyPos(i, t, p, leg) && p == id)
+               dir = PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY ? 1 : -1;
+         const int q = HoldDir(dir, x, tk);
+         if(q < 0 && now < x)
+            return;                                     // түүх ачаалагдахыг хаагдах хүртэл хүлээнэ
+         if(q > 0)
+           {
+            if(hold == 2)
+               GD("x", id);                             // шилжүүлэгч бүтэн цаг дамнасан: TP / SL хүртэл
+            else
+               GS("x", id, (double)(x + h));
+            Note("⏳ " + id + ": 30м, 1ц лаа арилжааны талд тул үргэлжлүүлэн барина");
+            return;
+           }
+        }
       DeleteOrders(id, "том цагийн лаа хаагдаж байна");
       ClosePositions(id, "том цагийн лаа хаагдаж байна");
       return;
@@ -1054,7 +1103,7 @@ void Status(const string mode, const double pl, const double start)
    if(!SymbolInfoTick(SYM, tk))
       return;
    string ids[];
-   string s = "S Trader · OT Bridge v2.10 · " + SYM + (AccountInfoInteger(ACCOUNT_TRADE_MODE) == ACCOUNT_TRADE_MODE_DEMO ? " · DEMO" : " · REAL") + "\n";
+   string s = "S Trader · OT Bridge v2.20 · " + SYM + (AccountInfoInteger(ACCOUNT_TRADE_MODE) == ACCOUNT_TRADE_MODE_DEMO ? " · DEMO" : " · REAL") + "\n";
    s += "Төлөв: " + mode + "\n";
    s += "Дохио: бот " + (gT > 0 ? IntegerToString((NowMs() - gT) / 1000) + " сек өмнө" : "—") + " · " + IntegerToString(SN) + " OT Setup, " + IntegerToString(QN) + " A+ Setup, " + IntegerToString(UN) + " Pullback · " + gSrc + "\n";
    if(gPx > 0)

@@ -57,6 +57,7 @@ function cfgFrom(env) {
     part2: Math.min(100, Math.max(1, +env.PAPER_TP2_PCT || 70)),
     twoBe: env.PAPER_BE_OFF != null && env.PAPER_BE_OFF !== '' ? +env.PAPER_BE_OFF : 1,
     htfExit: htfExitOf(env.PAPER_HTF_EXIT),       // аль хүрээнд том цагийн лаанд дуусгах
+    htfHold: !/^(0|off|false|no)$/i.test(env.PAPER_HTF_HOLD || ''),   // 1м: 15м лаа хаагдахад 30м, 1ц лаа арилжааны талд бол барих (хэрэглэгч 2026-12-23)
     // scale горимын аль оролтыг ашиглах: f1 = эргэлт (pullback эргэхэд), f2 = Entry Zone, f3 = 1-ийн цэг. Хоосон = бүгд
     legs: legsOf(env.PAPER_LEGS),
     // scale: оролт бүрийн TP (анхдагч Zone → TP3, Эргэлт → TP2, 1-ийн цэг → TP2), жишээ PAPER_LEG_TP=f1:tp2,f2:tp3,f3:tp2
@@ -108,7 +109,7 @@ function load(file, cfg) {
   if (!P.open) Object.assign(P, { start: cfg.start, bal: cfg.start, open: [], closed: [], days: {}, eq: [], created: Date.now() });
   if (reset) P._reset = `🧪🔄 <b>Paper данс шинээр эхэллээ</b>${` · ${cfg.nm || '⭐ OT Setup данс'}`} — эхлэх данс $${f2(reset.start)} → <b>$${f2(cfg.start)}</b>, бүх TP = $${f2(cfg.profit)}\n` +
     `Хуучин данс: $${f2(reset.bal)} (${usd(reset.bal - reset.start)}) · ${reset.n} арилжаа · win ${Math.round(reset.wr * 100)}%${reset.open ? ` · ${reset.open} нээлттэй арилжаа хаагдсан` : ''}`;
-  P.cfg = { loss: cfg.loss, part2: cfg.part2, twoBe: cfg.twoBe, htfExit: cfg.htfExit, legs: cfg.legs.join(','), legTp: cfg.legTp, be: cfg.be, beTp1: cfg.beTp1, beOff: cfg.beOff, re: cfg.re ? (cfg.reTfs.length ? cfg.reTfs.join(',') : 'on') : cfg.reShadow ? 'shadow' : 'off', reMinRR: cfg.reMinRR, reBars: cfg.reBars, learn: cfg.learn, entry: cfg.entry, risk: cfg.risk, profit: cfg.profit, newsMin: cfg.newsMin, daily: cfg.daily, maxOpen: cfg.maxOpen, se: cfg.se, seMax: cfg.seMax, mode: cfg.mode, cost: cfg.cost, maxBars: cfg.maxBars };
+  P.cfg = { loss: cfg.loss, part2: cfg.part2, twoBe: cfg.twoBe, htfExit: cfg.htfExit, htfHold: cfg.htfHold, legs: cfg.legs.join(','), legTp: cfg.legTp, be: cfg.be, beTp1: cfg.beTp1, beOff: cfg.beOff, re: cfg.re ? (cfg.reTfs.length ? cfg.reTfs.join(',') : 'on') : cfg.reShadow ? 'shadow' : 'off', reMinRR: cfg.reMinRR, reBars: cfg.reBars, learn: cfg.learn, entry: cfg.entry, risk: cfg.risk, profit: cfg.profit, newsMin: cfg.newsMin, daily: cfg.daily, maxOpen: cfg.maxOpen, se: cfg.se, seMax: cfg.seMax, mode: cfg.mode, cost: cfg.cost, maxBars: cfg.maxBars };
   if (!cfg.acc && cfg.pb) P.cfg.pb = { ...cfg.pb };
   if (cfg.acc) Object.assign(P.cfg, { acc: cfg.acc, seO: cfg.seO });
   return P;
@@ -430,7 +431,7 @@ function scaleEv(P, cfg, T, r, tf) {
           `⛔ SL (Ш0): <b>${f2(T.sl0)}</b> · 🛡 BE (TP1-д): ${f2(px(s * L.p + T.ru.beOff))}\n` +
           `✅ TP1 ${f2(T.tp1)} · TP2 ${f2(T.tp2)} · TP3 <b>${f2(T.tp)}</b>\n` +
           (T.htf ? HT.text(T.htf, s) + '\n' : '') +
-          (r.dl ? `⏰ ${HT.hm(r.dl)} УБ хүртэл дуусгана (том цагийн лаа хаагдана)\n` : '') +
+          (r.dl ? `⏰ ${HT.hm(r.dl)} УБ хүртэл дуусгана (том цагийн лаа хаагдана)${T.ru.hold ? ', 30м, 1ц лаа арилжааны талд бол барина' : ''}\n` : '') +
           `📋 ${twoTxt(T)}\n` +
           `💰 Нийт ${T.legs.length}/${on.length} оролт · бүх TP <b>+$${f2(gain)}</b> · SL <b>−$${f2(loss)}</b> (хязгаар $${f2(T.ru.loss)})\n` +
           (left.length ? `⏳ Хүлээж буй: ${left.map(k => `Entry ${legNo(T, k)} · ${SC.LEGS[k]} ${f2(px(k === 'f2' ? T.z : T.t1))}`).join(' · ')}\n` : '') +
@@ -482,6 +483,12 @@ function scaleEv(P, cfg, T, r, tf) {
         `\n💼 Данс: <b>$${f2(P.bal)}</b>`);
       continue;
     }
+    if (e.k.startsWith('h:')) {                                     // 15м лаа хаагдсан ч 30м, 1ц талд тул барина (мессежийг эхнийх дээр л)
+      const first = !T.ev.some(x => x.k.startsWith('h:'));
+      T.ev.push({ k: e.k, t: e.t, p: px(e.p) }); T.dl = e.dl;
+      if (first) msgs.push(`🧪⏳ <b>Paper: арилжааг үргэлжлүүлэн барина</b> · ${head}\n15м лаа хаагдсан ч 30м, 1ц лаа ${s > 0 ? 'ногоон 🟢' : 'улаан 🔴'}. ${e.dl ? '15м лаа бүр хаагдахад дахин шалгана.' : 'Шилжүүлэгч бүтэн цаг дамнасан тул TP / SL хүртэл барина.'}\nSL ${f2(px(e.stop))} хэвээр.`);
+      continue;
+    }
     if (e.k === 'tp1' || e.k === 'tp2') { T.ev.push({ k: e.k, t: e.t, p: px(e.p) }); continue }   // түвшинд хүрсэн тэмдэглэл (мөнгө оролтын гаралтаар)
     if (['sl', 'be', 'tp', 'to', 'mx', 'pt', 'ht'].includes(e.k)) {             // арилжаа бүхэлдээ дууслаа
       const D = day(P, e.t);
@@ -530,6 +537,7 @@ function setupOf(C, P, cfg, d, tf, s, f, R, AT, vT) {
     sl0: r2(s * plan.s0), sl: r2(s * plan.s0), legs: [], lot: 0, risk$: 0, rem: 1, pnl: 0, ev: [] };
   if (P.cfg.entry === 'two') Object.assign(T, { lg: plan.z != null ? ['f3', 'f2'] : ['f3'], ms: C.TFMS[tf], hms: cfg.htfExit.includes(tf) ? HT.htfMs(C, tf) : 0,
     ru: { profit: cfg.profit, loss: Math.min(cfg.loss, P.bal * cfg.risk / 100), part: cfg.part2 / 100, beOff: cfg.twoBe, cost: cfg.cost, plan: 1 } });
+  if (cfg.htfHold && tf === '1m' && T.ru && T.hms) T.ru.hold = Math.floor(d[R.C.i].t / 36e5) !== Math.floor(d[R.D.i].t / 36e5) ? 2 : 1;   // 2 = шилжүүлэгч бүтэн цаг дамнасан
   return T;
 }
 function openScale(C, P, cfg, d, tf, now, opt, AT, manage) {

@@ -94,6 +94,7 @@ jobs:
           PAPER_MAX_LOSS_USD: ${{ vars.PAPER_MAX_LOSS_USD }}
           PAPER_TP2_PCT: ${{ vars.PAPER_TP2_PCT }}
           PAPER_HTF_EXIT: ${{ vars.PAPER_HTF_EXIT }}
+          PAPER_HTF_HOLD: ${{ vars.PAPER_HTF_HOLD }}
           PAPER_LEGS: ${{ vars.PAPER_LEGS }}
           PAPER_LEG_TP: ${{ vars.PAPER_LEG_TP }}
           PAPER_BE: ${{ vars.PAPER_BE }}

@@ -141,8 +141,8 @@ function simScale(f, T, o) {
 //   • TP1/TP2/TP3 эхний оролт бөглөгдөх үед тогтоно — 2 оролт нэг ижил түвшинтэй
 //   • Lot: оролт бүр TP2 дээр ашгийн part (70%), TP3 дээр үлдсэнийг олохоор; SL-д алдагдал (шимтгэлтэй) нийт ≤ maxLoss
 //   • TP1 → бөглөгдөөгүй оролт цуцлагдаж, нээлттэй бүх оролтын SL → entry + beOff ($1). TP2 → хэсэгчлэн хаана. TP3 → үлдсэн
-//   • Том цагийн лаа (dl) хаагдахад нээлттэй бүгдийг хаана, хүлээж буй оролтыг цуцална
-// T.ru: {profit, loss, part, beOff, cost}, T.ms = хүрээний ms, T.hms = том цагийн ms (0 = хязгааргүй)
+//   • Том цагийн лаа (dl) хаагдахад нээлттэй бүгдийг хаана, хүлээж буй оролтыг цуцална. ru.hold бол holdAt-ийн дүрмээр барьж болно
+// T.ru: {profit, loss, part, beOff, cost, hold}, T.ms = хүрээний ms, T.hms = том цагийн ms (0 = хязгааргүй)
 const lotFloor = x => Math.floor(x * 100 + 1e-9) / 100;
 function twoLot(p, s0, tp2, tp3, n, ru) {
   const per = ru.profit / n, cap = ru.loss / n, a = ru.part, c = ru.cost || 0;
@@ -171,6 +171,18 @@ function fine(f, m1, ms, from) {
   }
   for (; i < m1.length; i++) if (m1[i].t >= end) out.push({ ...m1[i], ms: M1 });
   return out;
+}
+// Том цагийн лаа (dl) хаагдахад арилжааг үргэлжлүүлэн барих эсэх (хэрэглэгч 2026-12-23, T.ru.hold, 1м):
+// яг тэр агшинд 30м, 1ц лаа хоёулаа арилжааны талд байвал барина. 1 = дараагийн 15м лаа хаагдахад дахин шалгана,
+// 2 = шилжүүлэгч бүтэн цаг дамнасан тул TP / SL хүртэл барина. Шийдвэрийг T.hq-д хадгалж, дахин тооцоход өөрчлөхгүй.
+const HOLD_MS = [18e5, 36e5];
+function holdAt(f, j, dl, T) {
+  const q = T.hq || (T.hq = {});
+  if (q[dl] == null) q[dl] = HOLD_MS.every(ms => {
+    const a = Math.floor((dl - 1) / ms) * ms; let i = j; while (i >= 0 && f[i].t >= a) i--;
+    return i >= 0 && i < j && f[j].c > f[i + 1].o;                 // f = чиглэлд нормчилсон тул "талд" = өссөн
+  }) ? T.ru.hold : 0;
+  return q[dl];
 }
 function simTwo(f, T, o) {
   const n = f.length, di = f.findIndex(b => b.t === T.dT);
@@ -203,9 +215,16 @@ function simTwo(f, T, o) {
   let plan = {};
   const plans = () => { for (const [k, p] of [['f3', t1], ['f2', z]]) plan[k] = p != null && p < tp1 && p > s0 ? twoLot(p, s0, tp2, tp, on.length, ru) : null };
   const flat = (why, p, t) => { open().forEach(L => close(L, why, p, t)); end(t, p) };
+  // dl хаагдахад барих бол dl-ийг дараагийн лаа руу шилжүүлнэ (null = хязгааргүй). j = dl-ээс өмнөх сүүлийн лаа
+  const roll = (j, t) => {
+    const h = ru.hold ? holdAt(f, j, dl, T) : 0; if (!h) return false;
+    const k = 'h:' + dl; dl = h === 2 ? null : dl + hms;
+    out.push({ k, t, p: f[j].c, ...lv() }); return true;
+  };
   th();
   for (let j = di + 1; j < n; j++) {
     const b = f[j];
+    while (dl != null && b.t >= dl && roll(j - 1, b.t));
     if (dl != null && b.t >= dl) { flat('ht', b.o, b.t); break }    // том цагийн сүүлийн лаа дутуу (завсар) → дараагийн нээлтээр
     if (f0 != null && (b.ms ? b.t > barT(f[f0]) + o.maxBars * ms + ms - 1 : j > f0 + o.maxBars)) { flat('to', b.o, b.t); break }
     if (!legs.length && (b.h > Dp || b.c < Cp || b.l < s0)) { off = true; break }   // missed / setup хүчингүй
@@ -242,7 +261,7 @@ function simTwo(f, T, o) {
       if (hit && !h0) out.push({ k: 'tp1', t: b.t, p: tp1, be: 1, ...lv() });
     }
     if (!open().length && (hit || dead)) { end(b.t, out.filter(e => e.k.startsWith('x:')).pop().p); break }
-    if (dl != null && b.t + len(b) >= dl) { flat('ht', b.c, b.t); break }
+    if (dl != null && b.t + len(b) >= dl && !roll(j, b.t)) { flat('ht', b.c, b.t); break }
   }
   return { ev: out, legs, done, off, hit, dead, ...lv() };
 }
