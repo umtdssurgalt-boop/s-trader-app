@@ -3,9 +3,10 @@
 // paper-ийн дүрэм өөрчлөгдвөл MT5 дагаж өөрчлөгдөнө.
 // Мөрийн формат (";"-ээр тусгаарлагдсан, үнэ = жинхэнэ үнэ, lot = 100 oz-ийн lot, зай / $ нь үргэлж эерэг):
 //   V;2 · T;<ms UTC> · KILL;0|1 · SRC;<нэр> · PX;<сүүлийн close>;<ms>
-//   S;id;dir;tf;sec;e1;lot1;cut1;e2;lot2;cut2;sl;tp1;tp2;tp3;d2;hms;beOff;cost;maxSec;loss;exp;fill;mdl      — үндсэн 2 оролт (limit)
+//   S;id;dir;tf;sec;e1;lot1;cut1;e2;lot2;cut2;sl;tp1;tp2;tp3;d2;hms;beOff;cost;maxSec;loss;exp;fill;mdl;hold — үндсэн 2 оролт (limit)
 //       e1 = 1-ийн цэг, e2 = Entry Zone (lot 0 = байхгүй) · cut = TP2 дээр хаах lot, үлдсэн нь TP3 хүртэл
 //       hms = том цагийн лааны урт (сек, 0 = хязгааргүй) · fill = ботын тооцоогоор бөглөгдсөн оролт (1 = e1, 2 = e2, 3 = хоёул)
+//       hold = том цагийн лаа хаагдахад 30м, 1ц лаа арилжааны талд бол барих (0 = үгүй, 1 = дараагийн лаанд дахин шалгана, 2 = TP / SL хүртэл)
 //   E;id;dir;tf;sec;e;lot;sl;tp;hold;beT;beOff;rew;cost;maxSec;loss;t;exp;mdl                                    — ⚡ шилжүүлэгчийн эхэнд entry (market)
 //       t = entry лаа хаагдсан ms · beT = SL-ийг entry ± beOff руу зөөх ашгийн зай · hold = 1 бол тогтсон TP-гүй: ашиг rew + cost-оос давсны
 //       дараа 5м лаа эсрэг хаагдахад гарна
@@ -68,7 +69,7 @@ function setups(C, P, cfg, M, d, tf, now, opt = {}) {
     if (!lg.f3.lot && !lg.f2.lot) continue;
     const px = p => r2(s * p);
     const row = ['S', idOf(d, R, tf, s), s > 0 ? 'B' : 'S', tf, ms / 1000, lg.f3.p, lg.f3.lot, lg.f3.cut, lg.f2.p, lg.f2.lot, lg.f2.cut, px(T.s0), px(r.tp1), px(r.tp2), px(r.tp), px(T.dp),
-      (T.hms || 0) / 1000, T.ru.beOff, T.ru.cost, P.cfg.maxBars * ms / 1000, r2(T.ru.loss), now + M.expMin * 6e4, fill, clean(T.mdl)];
+      (T.hms || 0) / 1000, T.ru.beOff, T.ru.cost, P.cfg.maxBars * ms / 1000, r2(T.ru.loss), now + M.expMin * 6e4, fill, clean(T.mdl), T.ru.hold || 0];
     row.pid = pid; row.fill = fill; out.push(row);
   }
   return out;
