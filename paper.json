@@ -1129,6 +1129,7 @@
    "1h",
    "4h"
   ],
+  "htfHold": true,
   "legs": "f1,f2,f3",
   "legTp": {
    "f1": "tp2",
