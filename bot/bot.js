@@ -75,7 +75,11 @@ const RUN_TFS = SE.on && !TFS.includes(SE.tf) ? [...TFS, SE.tf] : TFS;
 const FCFG = FT.cfgFrom(ENV);
 if (FCFG.on) Object.assign(SECFG.seO, { shift: FCFG.se ? FCFG.shift : 0, kz: FCFG.kz, htf: FCFG.htf, sweep: FCFG.sweep });   // апп, dashboard дүрмээ эндээс уншина
 let VB = {};
-const flt = FCFG.on ? FT.make(FCFG, () => VB) : null;
+// Нэг бүтэц дээр 3 оролт: A+ нээгдсэн шилжүүлэгч дээр Pullback, OT Setup-ын шалгуурыг сулруулна (SEQ_ENTRY=off → унтраана)
+const SEQ = !/^(0|off|false|no)$/i.test(String(ENV.SEQ_ENTRY || '').trim());
+let seq = null;
+const flt0 = FCFG.on ? FT.make(FCFG, () => VB) : null;
+const flt = flt0 && (q => flt0(!q.start && seq && seq(q.tf, q.s, q.tC) ? { ...q, seq: 1 } : q));
 const TFL = { '1m': '1м', '5m': '5м', '15m': '15м', '30m': '30м', '1h': '1ц', '4h': '4ц' };
 
 const SOURCES = Object.fromEntries(Object.entries(DATA.NAMES).map(([k, nm]) => [k, { nm }]));
@@ -260,6 +264,7 @@ async function once(S, first) {
   let sent = 0; BARS = {};
   const P = PCFG.on ? PAPER.load(PAPER_FILE, PCFG) : null, pmsg = [];
   const PS = PCFG.on && (SECFG.se || fs.existsSync(PAPER_SE_FILE)) ? PAPER.load(PAPER_SE_FILE, SECFG) : null;
+  seq = SEQ ? PAPER.seqOf([P, PS]) : null;
   let lastPx = null;
   const mRows = []; let mOk = 0, mPx = null;
   NEWS = await loadNews(S).catch(() => []);
@@ -285,7 +290,7 @@ async function once(S, first) {
     if ((main || seP) && P && !hold && !P._sw) { P._sw = 1; for (const A of [P, PS]) if (A) pmsg.push(...PAPER.switchSource(A, SOURCES[SRC_OK].nm, Date.now())) }
     if (main && P && !hold) try { pmsg.push(...PAPER.step(C, P, PCFG, d, tf, Date.now(), { news: NEWS, flt, m1: m1Of(tf) })); lastPx = d[d.length - 1].c } catch (e) { log('paper алдаа:', tf, e.message) }
     // ↩ Pullback Setup: OT Setup-ийн дансанд. Нээсэн, TP, SL мессеж нь paper-ээс шууд гарна (тусдаа дохио байхгүй)
-    if (main && P && !hold) try { pmsg.push(...PAPER.stepPb(C, P, PCFG, d, tf, Date.now(), { news: NEWS, m1: m1Of(tf) })) } catch (e) { log('paper ↩ алдаа:', tf, e.message) }
+    if (main && P && !hold) try { pmsg.push(...PAPER.stepPb(C, P, PCFG, d, tf, Date.now(), { news: NEWS, m1: m1Of(tf), seq })) } catch (e) { log('paper ↩ алдаа:', tf, e.message) }
     // MT5-ийн дохио: paper энэ хүрээг шинэчилсний дараа (хаагдсан, алгассан setup орохгүй)
     // own = paper, MT5 энэ хүрээг арилжаална → Telegram-ийн OT Setup мессеж яг тэдний түвшин, lot-оор гарна
     const own = !!(P && !hold && main && P.cfg.entry === 'two' && PCFG.tfs.includes(tf)); let plan = null;

@@ -20,7 +20,8 @@ function lots(d1, dz, risk, o) {
   return { lot, q: [q1, q2, r2(lot - q1 - q2)], capped: lot < r2(want) };
 }
 
-// since-ээс хойш хаагдсан лаа бүрийг тухайн үед харагдаж байсан лаагаар л шинжилнэ. o: { shift, rr, minSl, profit, loss, cost }
+// since-ээс хойш хаагдсан лаа бүрийг тухайн үед харагдаж байсан лаагаар л шинжилнэ. o: { shift, rr, minSl, profit, loss, cost, seq(tf, чиглэл, Ш0-ийн цаг) }
+// seq = энэ шилжүүлэгч дээр A+ Setup нээгдсэн (нэг бүтцийн 3 оролт): RR-ийг 1-ийн цэг эсвэл Entry Zone-ийн аль холоор шалгана
 function scan(C, d, tf, o, since) {
   const out = [], neg = C.negD(d);
   for (let j = Math.max(W - 1, d.findIndex(b => b.t >= since)); j < d.length; j++) {
@@ -33,13 +34,15 @@ function scan(C, d, tf, o, since) {
       let first = true; for (let i = Math.max(S.hi.i, S.s2i); i < n; i++) if (brk(f, i)) { first = false; break }
       if (!first) continue;                                        // энэ үзүүрээс pullback аль хэдийн эхэлсэн
       const e = f[n].c, sl = S.hi.p + Math.max(0.1 * atr, 0.3), risk = sl - e, d1 = e - S.T1;
-      if (!(d1 > 0) || risk < o.minSl || d1 < o.rr * risk) continue;
+      if (!(d1 > 0) || risk < o.minSl) continue;
+      const seq = !!(o.seq && o.seq(tf, s, f[S.C.i].t)); if (d1 < o.rr * risk && !seq) continue;
       let z = null;
       try { const q = C.otQual(f, { A: S.A, B: S.B, C: S.C, D: S.hi, T1: S.T1, tr: S.tr, sl: S.sl, ret: 0 }, atr, W); if (q.zone) z = (q.zone.lo + q.zone.hi) / 2 } catch (x) { }
       if (z != null && (z > e - 1 || z <= S.C.p)) z = null;        // entry-тэй давхцсан эсвэл Ш0-ийн цаана
+      if (Math.max(d1, z == null ? 0 : e - z) < o.rr * risk) continue;
       const L = lots(d1, z == null ? 0 : e - z, risk, o); if (!L) continue;
       const tA = f[S.A.i].t, tC = f[S.C.i].t, tD = f[S.hi.i].t, px = p => p == null ? null : r2(s * p);
-      out.push({ id: `pb|${tf}|${-s}|${tC}|${tD}`, t: d[j].t, dir: -s, e: d[j].c, sl: px(sl), tp1: px(S.T1), tp2: px(z), tp: px(S.C.p), ...L, rr: d1 / risk, len: S.tr / S.main, tA, tC, tD });
+      out.push({ id: `pb|${tf}|${-s}|${tC}|${tD}`, t: d[j].t, dir: -s, e: d[j].c, sl: px(sl), tp1: px(S.T1), tp2: px(z), tp: px(S.C.p), ...L, rr: d1 / risk, ...(seq ? { seq: 1 } : {}), len: S.tr / S.main, tA, tC, tD });
     }
   }
   return out;

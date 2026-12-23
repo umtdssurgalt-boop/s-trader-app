@@ -67,6 +67,7 @@ jobs:
           FILTER_SE_SHIFT: ${{ vars.FILTER_SE_SHIFT }}
           FILTER_COND: ${{ vars.FILTER_COND }}
           FILTER_OT_COLOR: ${{ vars.FILTER_OT_COLOR }}
+          SEQ_ENTRY: ${{ vars.SEQ_ENTRY }}
           FILTER_SE_COND: ${{ vars.FILTER_SE_COND }}
           FILTER_SE_KZ: ${{ vars.FILTER_SE_KZ }}
           FILTER_SE_HTF: ${{ vars.FILTER_SE_HTF }}

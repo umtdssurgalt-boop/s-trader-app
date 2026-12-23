@@ -2483,7 +2483,8 @@ function otTP(R){const t3=R.tp,e=R.entry;R.tp1=e+(t3-e)/3;R.tp2=e+2*(t3-e)/3}
 function otMdl(R,atr){R.pb2=R.D.p-R.E;const tl=Math.max(0.15*atr,0.06*R.tr);R.mdl=R.E>R.T1+tl?'A':R.E>=R.T1-tl?'B':'C'}
 function otCore(d,atr){const R1=otCore0(d,atr,1.0);if(R1&&!R1.inv&&!R1.missed&&!R1.res)return R1;const R2=otCore0(d,atr,0.65);if(R2&&!R2.inv&&!R2.missed&&!R2.res)return R2;return R1||R2}
 function otCore0(d,atr,zm){const n=d.length,Z=zzIdx(d,atr,zm);let first=null;
-  for(let k=Z.length-1;k>=3&&k>=Z.length-7;k--){const D=Z[k],C=Z[k-1],B=Z[k-2],A=Z[k-3];if(D.t!=='H'||C.t!=='L'||B.t!=='H'||A.t!=='L')continue;
+  for(let k=Z.length-1;k>=3&&k>=Z.length-7;k--){const D=Z[k],C=Z[k-1];let B=Z[k-2],A=Z[k-3],q=k-3;if(D.t!=='H'||C.t!=='L'||B.t!=='H'||A.t!=='L')continue; // pullback доторх жижиг савлалтыг үндсэн хөдөлгөөн гэж андуурахгүй: Ш0 нь Ү0-оос доош бол өмнөх савлалттай нэгтгэнэ
+    while(C.p<=A.p&&q>=2&&k-q<8&&Z[q-2].t==='L'){if(Z[q-1].p>B.p)B=Z[q-1];A=Z[q-2];q-=2}
     const main=B.p-A.p,pbl=B.p-C.p,tr=D.p-C.p,S=D.p-A.p;if(main<1*atr||pbl<0.2*main||C.p<=A.p||tr<=main||tr<=pbl||D.p<=B.p)continue;
     let run=0,best=0;for(let j=C.i+1;j<=D.i;j++){if(d[j].c>d[j].o){run++;best=Math.max(best,run)}else run=0}
     const R={A,B,C,D,main,pbl,tr,S,run:best,j:D.i,stage:1};let ei=-1;
@@ -2561,7 +2562,8 @@ function shGet(){const D={on:true,all:true,lvl:1,snd:true,sig:true,se:false,seUs
   // seV 3: BE-г хожуу — ашиг ≈ $30 (TP-ийн ⅓) хүрэхэд
   if(o.seV<3){if(o.seBe===3)o.seBe=D.seBe;o.seV=3}return o}catch(e){return D}}
 function shCore0(d,atr,zm){const n=d.length,Z=zzIdx(d,atr,zm);
-  for(let k=Z.length-1;k>=2&&k>=Z.length-2;k--){const C=Z[k];if(C.t!=='L')continue;const B=Z[k-1],A=Z[k-2];if(!B||!A||B.t!=='H'||A.t!=='L')return null;
+  for(let k=Z.length-1;k>=2&&k>=Z.length-2;k--){const C=Z[k];if(C.t!=='L')continue;let B=Z[k-1],A=Z[k-2],q=k-2;if(!B||!A||B.t!=='H'||A.t!=='L')return null; // pullback доторх жижиг савлалтыг үндсэн хөдөлгөөн гэж андуурахгүй: Ш0 нь Ү0-оос доош бол өмнөх савлалттай нэгтгэнэ
+    while(C.p<=A.p&&q>=2&&k-q<7&&Z[q-2].t==='L'){if(Z[q-1].p>B.p)B=Z[q-1];A=Z[q-2];q-=2}
     const main=B.p-A.p,pbl=B.p-C.p;if(main<1*atr||pbl<0.2*main||C.p<=A.p)return null;
     let hi=-1e18,hiI=-1,best=0,cur=0;const lh=Math.max(...d.slice(Math.max(B.i+1,C.i-3),C.i+1).map(b=>b.h));
     const S={A,B,C,main,pbl,lh,dir:1,s1i:null,s2i:null,s3i:null,s4i:null};
