@@ -69,6 +69,7 @@ jobs:
           FILTER_SE_COND: ${{ vars.FILTER_SE_COND }}
           FILTER_SE_KZ: ${{ vars.FILTER_SE_KZ }}
           FILTER_SE_HTF: ${{ vars.FILTER_SE_HTF }}
+          FILTER_SE_DIR: ${{ vars.FILTER_SE_DIR }}
           FILTER_SE_SWEEP: ${{ vars.FILTER_SE_SWEEP }}
           FILTER_DIR: ${{ vars.FILTER_DIR }}
           OANDA_TOKEN: ${{ secrets.OANDA_TOKEN }}   # байвал үнэ TradingView-ийн OANDA:XAUUSD-тэй яг ижил

@@ -1,9 +1,9 @@
 // S Trader — entry шүүлтүүр (хэрэглэгч 2026-12-22). Telegram signal болон paper арилжаа ижил шийдвэр гаргана. Гурвуулаа хангагдвал л орно:
 //   1) шилжүүлэгч богино биш, эхлэлийн entry-д FILTER_SE_SHIFT=off бол шалгахгүй (шилжүүлэгч ÷ үндсэн хөдөлгөөн ≥ FILTER_SHIFT)
 //   2) "⭐ OT нөхцөл" самбарын 5 нөхцөлийн ≥ FILTER_COND % (75% → 5-аас 4). Шилжүүлэгчийн эхэнд entry-д шалгахгүй (FILTER_SE_COND, хэрэглэгч 2026-12-22)
-//   3) өдрийн, олон цагийн, scalp чиглэл entry-ийн талд
-// Зөвхөн шилжүүлэгчийн эхэнд entry-д нэмж (хэрэглэгч 2026-12-22):
-//   4) 1ц, 4ц-ийн чиглэл (EMA50-ийн сүүлийн 5 хаагдсан лааны налуу) хоёулаа entry-ийн талд (FILTER_SE_HTF)
+//   3) OT entry: өдрийн, олон цагийн, scalp чиглэл entry-ийн талд. Шилжүүлэгчийн эхэнд entry: зөвхөн scalp (FILTER_SE_DIR, хэрэглэгч 2026-12-23)
+// Зөвхөн шилжүүлэгчийн эхэнд entry-д нэмж:
+//   4) сонголтоор: 1ц, 4ц-ийн чиглэл (EMA50-ийн сүүлийн 5 хаагдсан лааны налуу) хоёулаа entry-ийн талд (FILTER_SE_HTF=on). Анхдагч = шалгахгүй (хэрэглэгч 2026-12-23)
 //   Өмнөх өдрийн high/low-ийн liquidity авсны дараах эргэлт бол 3), 4)-ийг шалгахгүй (FILTER_SE_SWEEP)
 //   5) сонголтоор: зөвшөөрөх цаг, Нью-Йоркийн цагаар (FILTER_SE_KZ, ж: 2-5,7-11 = Лондон, Нью-Йорк). Анхдагч = бүх цаг (хэрэглэгч 2026-12-22)
 'use strict';
@@ -45,10 +45,13 @@ function slope(a, ms, T) {
 }
 
 function cfgFrom(env) {
-  return { on: !off(env.FILTER), shift: num(env.FILTER_SHIFT, 1.2), se: !off(env.FILTER_SE_SHIFT), kz: kzOf(env.FILTER_SE_KZ), htf: !(off(env.FILTER_SE_HTF) && env.FILTER_SE_HTF), sweep: !(off(env.FILTER_SE_SWEEP) && env.FILTER_SE_SWEEP), cond: num(env.FILTER_COND, 75), seCond: num(env.FILTER_SE_COND, 0),
+  return { on: !off(env.FILTER), shift: num(env.FILTER_SHIFT, 1.2), se: !off(env.FILTER_SE_SHIFT), kz: kzOf(env.FILTER_SE_KZ), htf: /^(1|on|true|yes)$/i.test(String(env.FILTER_SE_HTF || '').trim()), seDir: seDirOf(env.FILTER_SE_DIR), sweep: !(off(env.FILTER_SE_SWEEP) && env.FILTER_SE_SWEEP), cond: num(env.FILTER_COND, 75), seCond: num(env.FILTER_SE_COND, 0),
     dir: ['strict', 'soft', 'off'].includes(String(env.FILTER_DIR || '').trim().toLowerCase()) ? String(env.FILTER_DIR).trim().toLowerCase() : off(env.FILTER_DIR) && env.FILTER_DIR ? 'off' : 'strict' };
 }
 const DN = { day: 'Өдөр', mtf: 'Олон цаг', scalp: 'Scalp' };
+const DK = Object.keys(DN);
+// "scalp" эсвэл "day,mtf,scalp" — танигдахгүй бол анхдагч (scalp)
+function seDirOf(v) { const a = String(v || '').toLowerCase().split(',').map(x => x.trim()); const k = DK.filter(x => a.includes(x)); return k.length ? k : ['scalp'] }
 const ar = s => s > 0 ? '▲' : s < 0 ? '▼' : '◆';
 
 // bars() → { '1m': [...], …, '1d': [...] } хаагдсан лаа (бүх 7 хүрээ)
@@ -58,7 +61,7 @@ function make(cfg, bars) {
   return function check(q) {
     V = V || loadView();
     const M = V.at(bars(), q.T), c = V.cond(q.tf, q.s, q.tC, q.tD), len = q.tr / q.main, why = [], need = q.start ? cfg.seCond : cfg.cond;
-    const D = Object.keys(DN).map(k => ({ k, s: M[k] ? M[k].s : null, p: M[k] ? M[k].p : null }));
+    const use = q.start ? cfg.seDir : DK, D = use.map(k => ({ k, s: M[k] ? M[k].s : null, p: M[k] ? M[k].p : null }));   // зөвхөн шалгадаг чиглэлүүд
     if (cfg.shift > 0 && (cfg.se || !q.start) && len < cfg.shift) why.push(`шилжүүлэгч богино (${len.toFixed(2)}× < ${cfg.shift}×)`);
     if (need > 0 && (!c || c.tot < 4 || c.pct < need)) why.push(`нөхцөл ${c ? `${c.ok}/${c.tot}` : '—'} < ${need}%`);
     // Өмнөх өдрийн liquidity авсны дараах эргэлт (хэрэглэгч 2026-12-22): чиглэлийн шүүлтүүр хамаарахгүй, шилжүүлэгчийн урт хэвээр

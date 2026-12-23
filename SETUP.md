@@ -71,12 +71,13 @@ Settings → Secrets and variables → Actions → **Variables**. Хоосон �
 | `BOT_TFS` | `1m,5m,15m,30m,1h` | Шалгах хүрээ (2026-12-19 сонгосон) |
 | `FILTER` | `on` | Entry шүүлтүүр — Telegram signal, paper арилжаа хоёуланд. `off` = унтраах |
 | `FILTER_SE_KZ` | бүх цаг | ⚡ entry-ийн зөвшөөрөх цаг, Нью-Йоркийн цагаар. `2-5,7-11` = зөвхөн Лондон, Нью-Йорк (УБ-аар өвөл 15–18, 20–24, зун 14–17, 19–23) |
-| `FILTER_SE_HTF` | `on` | ⚡ entry-д 1ц, 4ц-ийн EMA50 хоёулаа entry-ийн талд налсан байх. `off` = шалгахгүй |
+| `FILTER_SE_DIR` | `scalp` | ⚡ entry-д ямар чиглэл entry-ийн талд байх: `scalp`, эсвэл `day,mtf,scalp` = өдөр, олон цаг, scalp гурвуулаа |
+| `FILTER_SE_HTF` | `off` | ⚡ entry-д 1ц, 4ц-ийн EMA50 хоёулаа entry-ийн талд налсан байх. `on` = шалгана |
 | `FILTER_SE_COND` | `0` | Мөн хувь, ⚡ A+ Setup (шилжүүлэгчийн эхэнд entry)-д (`0` = шалгахгүй) |
 | `FILTER_COND` | `75` | "⭐ OT нөхцөл" самбарын 5 нөхцөлийн доод хувь (75 → 5-аас 4). `0` = шалгахгүй |
 | `FILTER_SHIFT` | `1.2` | Шилжүүлэгч үндсэн хөдөлгөөнөөс хамгийн багадаа хэд дахин урт байх (OT, ⚡ entry, урьдчилсан дохио). `0` = шалгахгүй |
 | `FILTER_SE_SHIFT` | `on` | Богино шилжүүлэгчийн дүрмийг ⚡ A+ Setup (шилжүүлэгчийн эхэнд entry)-д ч хэрэглэх. `off` = зөвхөн OT |
-| `FILTER_DIR` | `strict` | Өдөр, олон цаг, scalp чиглэл: `strict` = гурвуулаа entry-ийн талд, `soft` = аль нь ч эсрэг биш, `off` = шалгахгүй |
+| `FILTER_DIR` | `strict` | OT entry-ийн өдөр, олон цаг, scalp чиглэл (⚡ entry-д зөвхөн `FILTER_SE_DIR`-ийнх): `strict` = гурвуулаа entry-ийн талд, `soft` = аль нь ч эсрэг биш, `off` = шалгахгүй |
 | `BOT_EVENTS` | `start,signal,setup,entry,result` | Илгээх дохионы төрөл |
 | `BOT_PROFIT_USD` | `100` | TP3 хүрэхэд олох ашиг → lot |
 | `BOT_MAX_LOSS_USD` | `50` | Дохионы lot: SL хүрэхэд алдах дээд хязгаар ($) |
