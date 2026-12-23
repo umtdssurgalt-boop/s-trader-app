@@ -158,6 +158,8 @@ function passes(P, opt, q) {
 }
 // Үндсэн 2 оролтыг 1м лаагаар дагах боломжтой эсэх. Том цагийн лаанд дуусдаг (≤ 4ц) хүрээнд л: 1м-ийн түүх арилжааны туршид хүрэлцэнэ.
 const canFine = (T, d, m1) => !!(T.ru && T.ms > 6e4 && T.hms > 0 && T.hms <= 144e5 && m1 && m1.length && m1[m1.length - 1].t + 6e4 >= d[d.length - 1].t + T.ms);
+// Нэг бүтэц дээр 3 оролт (хэрэглэгч 2026-12-23): A+ Setup → Pullback Setup → OT Setup. Энэ шилжүүлэгч дээр (Ш0-ийн лаагаар танина) A+ нээгдсэн эсэх
+const seqOf = Ps => (tf, s, tC) => { const id = `se|${tf}|${s}|${tC}`; return Ps.some(P => P && [...P.open, ...P.closed].some(x => x.se && x.id === id)) };
 // Setup-ыг симуляц хийх лаанууд (f = чиглэлд нормчилсон d). Нээлттэй арилжаа нээгдсэн горимоороо (T.fine) үргэлжилнэ.
 // null = 1м түр дутуу, энэ удаа алгасна (том лаагаар дахин тооцвол бүртгэгдсэн үйл явдалтай зөрнө); хугацаа нь өнгөрсөн бол том лаагаар дуусгана
 function series(C, T, d, f, m1) {
@@ -363,7 +365,7 @@ function stepPb(C, P, cfg, d, tf, now, opt = {}) {
   };
   manage();
   if (!c || !c.on || !c.tfs.includes(tf)) return msgs;
-  const o = { shift: c.shift, rr: c.rr, minSl: c.minSl, profit: cfg.profit, loss: Math.min(cfg.loss, P.bal * cfg.risk / 100), cost: cfg.cost };
+  const o = { shift: c.shift, rr: c.rr, minSl: c.minSl, profit: cfg.profit, loss: Math.min(cfg.loss, P.bal * cfg.risk / 100), cost: cfg.cost, seq: opt.seq };
   for (const E of PB.scan(C, d, tf, o, now - win - ms)) {
     if (P.open.some(x => x.id === E.id) || P.closed.some(x => x.id === E.id) || (P.skip || {})[E.id] || now - (E.t + ms) >= win) continue;
     const skip = why => { (P.skip = P.skip || {})[E.id] = now; if (why) msgs.push(`⏸ Paper: ${TFL[tf]} ↩ Pullback Setup ${E.dir > 0 ? 'BUY' : 'SELL'} алгаслаа — ${why}`) };
@@ -375,10 +377,10 @@ function stepPb(C, P, cfg, d, tf, now, opt = {}) {
     if (P.open.filter(x => x.pb).length >= c.max) { skip(`нэг дор ${c.max} Pullback Setup нээлттэй байна.`); continue }
     const dist = Math.abs(E.e - E.sl), cost = r2(E.lot * cfg.cost * 100), gain = [E.tp1, E.tp2, null].reduce((a, p, i) => a + (p == null ? 0 : E.q[i] * Math.abs(E.e - p) * 100), 0);
     P.open.push({ id: E.id, pb: 1, tf, dir: E.dir, mdl: 'Pullback Setup', t: E.t, e: E.e, stop: E.sl, beOff: cfg.twoBe, last: E.t + ms, left: E.lot, q: E.q, be: 0,
-      en: r2(E.e), sl0: E.sl, sl: E.sl, tp1: E.tp1, tp2: E.tp2, tp: E.tp, lot: E.lot, risk$: r2(E.lot * dist * 100), rem: 1, pnl: -cost, len: r2(E.len), ev: [{ k: 'open', t: E.t, p: r2(E.e), usd: -cost }] });
+      en: r2(E.e), sl0: E.sl, sl: E.sl, tp1: E.tp1, tp2: E.tp2, tp: E.tp, lot: E.lot, risk$: r2(E.lot * dist * 100), rem: 1, pnl: -cost, ...(E.seq ? { seq: 1 } : {}), len: r2(E.len), ev: [{ k: 'open', t: E.t, p: r2(E.e), usd: -cost }] });
     P.bal = r2(P.bal - cost); D.n++; D.pnl = r2(D.pnl - cost);
     const part = i => `${E.q[i].toFixed(2)} lot`;
-    msgs.push(`🧪📥 <b>Paper арилжаа нээлээ — ↩ Pullback Setup ${E.dir > 0 ? 'BUY 🟢▲' : 'SELL 🔴▼'}</b> · ${TFL[tf] || tf}\nШилжүүлэгч (${E.len.toFixed(2)}×) дуусаж, pullback эхэллээ.\n` +
+    msgs.push(`🧪📥 <b>Paper арилжаа нээлээ — ↩ Pullback Setup ${E.dir > 0 ? 'BUY 🟢▲' : 'SELL 🔴▼'}</b> · ${TFL[tf] || tf}\nШилжүүлэгч (${E.len.toFixed(2)}×) дуусаж, pullback эхэллээ.\n${E.seq ? '🔗 Нэг бүтцийн 2 дахь оролт (A+ Setup-ын дараа)\n' : ''}` +
       `🎯 Entry: <b>${f2(E.e)}</b> · lot <b>${E.lot.toFixed(2)}</b>${E.capped ? ' <i>(SL хязгаараар багассан)</i>' : ''}\n⛔ SL (шилжүүлэгчийн төгсгөл): <b>${f2(E.sl)}</b> <i>(−$${f2(E.lot * (dist + cfg.cost) * 100)})</i>\n` +
       `✅ TP1 · 1-ийн цэг ${f2(E.tp1)} (${part(0)}, SL → BE ${f2(E.e + E.dir * cfg.twoBe)})\n${E.tp2 != null ? `✅ TP2 · Entry Zone ${f2(E.tp2)} (${part(1)})\n` : ''}` +
       (E.q[2] > 0 ? `✅ TP3 · pullback дуустал (${part(2)}), хамгийн ихдээ Ш0 ${f2(E.tp)}\n` : '') + `📐 TP1 хүртэл RR 1:${E.rr.toFixed(1)}${gain ? ` · TP1${E.tp2 != null ? ' + TP2' : ''} = +$${f2(gain)}` : ''}\n${bal()}`);
@@ -723,4 +725,4 @@ function switchSource(P, name, now) {
   return msgs;
 }
 
-module.exports = { series, firstSeen, setupOf, otId, otQ, day, switchSource, srcKey, byTf, tfLines, cfgFrom, seCfg, load, save, step, stepSe, stepPb, isOT, simulate, dailySummary, stats, maxDD, prune, dayOf, nyClosed };
+module.exports = { seqOf, series, firstSeen, setupOf, otId, otQ, day, switchSource, srcKey, byTf, tfLines, cfgFrom, seCfg, load, save, step, stepSe, stepPb, isOT, simulate, dailySummary, stats, maxDD, prune, dayOf, nyClosed };
