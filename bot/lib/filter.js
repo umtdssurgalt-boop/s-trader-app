@@ -1,7 +1,7 @@
 // S Trader — entry шүүлтүүр (хэрэглэгч 2026-12-22). Telegram signal болон paper арилжаа ижил шийдвэр гаргана. Гурвуулаа хангагдвал л орно:
-//   1) шилжүүлэгч богино биш, эхлэлийн entry-д FILTER_SE_SHIFT=off бол шалгахгүй (шилжүүлэгч ÷ үндсэн хөдөлгөөн ≥ FILTER_SHIFT)
+//   1) шилжүүлэгч богино биш (шилжүүлэгч ÷ үндсэн хөдөлгөөн ≥ FILTER_SHIFT). A+ Setup-д шалгахгүй (хэрэглэгч 2026-12-24; FILTER_SE_SHIFT=on бол шалгана)
 //   2) "⭐ OT нөхцөл" самбарын 5 нөхцөлийн ≥ FILTER_COND % (75% → 5-аас 4). Шилжүүлэгчийн эхэнд entry-д шалгахгүй (FILTER_SE_COND, хэрэглэгч 2026-12-22)
-//   3) өдрийн, олон цагийн, scalp чиглэл entry-ийн талд
+//   3) олон цагийн, scalp чиглэл entry-ийн талд. Өдрийн чиглэлийг мэдээлэлд харуулах боловч шалгахгүй (хэрэглэгч 2026-12-24; FILTER_DAY=on бол шалгана)
 // Зөвхөн OT Setup-д, FILTER_OT_COLOR-ийн хүрээнүүдэд (анхдагч 1m) нэмж (хэрэглэгч 2026-12-23):
 //   шилжүүлэгч том цагийн лааг зөв өнгөөр дамнасан байх (BUY ногоон-ногоон, SELL улаан-улаан, lib/htf.js). OT эхэлж буй мэдээлэлд (q.pre) шалгахгүй.
 //   Нэг бүтцийн 3 оролт (q.seq: энэ шилжүүлэгч дээр A+ Setup аль хэдийн нээгдсэн, хэрэглэгч 2026-12-23) бол мөн шалгахгүй
@@ -14,6 +14,7 @@ const { loadView } = require('./view');
 const { loadCore } = require('./core');
 const HT = require('./htf');
 const VTFS = ['1m', '5m', '15m', '30m', '1h', '4h', '1d'];
+const on = v => /^(1|on|true|yes)$/i.test(String(v == null ? '' : v).trim());
 const off = v => /^(0|off|false|no)$/i.test(String(v == null ? '' : v).trim());
 const num = (v, d) => v != null && String(v).trim() !== '' && !isNaN(+v) ? +v : d;
 
@@ -60,7 +61,7 @@ function colour(C, B, q) {
 const colOf = v => { const x = String(v == null ? '' : v).trim(); return !x ? ['1m'] : off(x) ? [] : x.split(',').map(k => k.trim()).filter(Boolean) };
 
 function cfgFrom(env) {
-  return { col: colOf(env.FILTER_OT_COLOR), on: !off(env.FILTER), shift: num(env.FILTER_SHIFT, 1.2), se: !off(env.FILTER_SE_SHIFT), kz: kzOf(env.FILTER_SE_KZ), htf: !(off(env.FILTER_SE_HTF) && env.FILTER_SE_HTF), sweep: !(off(env.FILTER_SE_SWEEP) && env.FILTER_SE_SWEEP), cond: num(env.FILTER_COND, 75), seCond: num(env.FILTER_SE_COND, 0),
+  return { col: colOf(env.FILTER_OT_COLOR), on: !off(env.FILTER), shift: num(env.FILTER_SHIFT, 1.2), se: on(env.FILTER_SE_SHIFT), day: on(env.FILTER_DAY), kz: kzOf(env.FILTER_SE_KZ), htf: !(off(env.FILTER_SE_HTF) && env.FILTER_SE_HTF), sweep: !(off(env.FILTER_SE_SWEEP) && env.FILTER_SE_SWEEP), cond: num(env.FILTER_COND, 75), seCond: num(env.FILTER_SE_COND, 0),
     dir: ['strict', 'soft', 'off'].includes(String(env.FILTER_DIR || '').trim().toLowerCase()) ? String(env.FILTER_DIR).trim().toLowerCase() : off(env.FILTER_DIR) && env.FILTER_DIR ? 'off' : 'strict' };
 }
 const DN = { day: 'Өдөр', mtf: 'Олон цаг', scalp: 'Scalp' };
@@ -72,13 +73,13 @@ function make(cfg, bars) {
   // q: { tf, s, T, tC, tD, tr, main, start } — T = шийдвэр гаргах агшин (түүнээс хойших лаа ашиглахгүй), start = шилжүүлэгчийн эхэнд entry, pre = зөвхөн мэдээлэл (өнгө шалгахгүй)
   return function check(q) {
     V = V || loadView();
-    const M = V.at(bars(), q.T), c = V.cond(q.tf, q.s, q.tC, q.tD), len = q.tr / q.main, why = [], need = q.start ? cfg.seCond : cfg.cond;
+    const M = V.at(bars(), q.T), c = V.cond(q.tf, q.s, q.tC, q.tD), len = q.tr / q.main, why = [], need = q.start ? cfg.seCond : cfg.cond, use = x => cfg.day || x.k !== 'day';
     const D = Object.keys(DN).map(k => ({ k, s: M[k] ? M[k].s : null, p: M[k] ? M[k].p : null }));
     if (cfg.shift > 0 && (cfg.se || !q.start) && len < cfg.shift) why.push(`шилжүүлэгч богино (${len.toFixed(2)}× < ${cfg.shift}×)`);
     if (need > 0 && (!c || c.tot < 4 || c.pct < need)) why.push(`нөхцөл ${c ? `${c.ok}/${c.tot}` : '—'} < ${need}%`);
     // Өмнөх өдрийн liquidity авсны дараах эргэлт (хэрэглэгч 2026-12-22): чиглэлийн шүүлтүүр хамаарахгүй, шилжүүлэгчийн урт хэвээр
     const sw = q.start && cfg.sweep ? swept(bars(), q) : null;
-    if (cfg.dir !== 'off' && !sw) for (const x of D) if (x.s == null || (cfg.dir === 'soft' ? x.s === -q.s : x.s !== q.s)) why.push(`${DN[x.k]} чиглэл ${x.s == null ? 'өгөгдөлгүй' : x.s ? 'эсрэг' : 'тодорхойгүй'}`);
+    if (cfg.dir !== 'off' && !sw) for (const x of D.filter(use)) if (x.s == null || (cfg.dir === 'soft' ? x.s === -q.s : x.s !== q.s)) why.push(`${DN[x.k]} чиглэл ${x.s == null ? 'өгөгдөлгүй' : x.s ? 'эсрэг' : 'тодорхойгүй'}`);
     let hw = false, col; const H = [];
     if (!q.start && !q.pre && !q.seq && cfg.col.includes(q.tf)) {
       col = colour(C = C || loadCore(), bars(), q);
@@ -92,7 +93,7 @@ function make(cfg, bars) {
         if (s !== q.s) why.push(`${n} чиглэл ${s == null ? 'өгөгдөлгүй' : s ? 'эсрэг' : 'тодорхойгүй'}`);
       }
     }
-    return { ok: !why.length, why, len, c, D, col, info: !(need > 0), H, sw, wait: hw || (need > 0 && (!c || c.tot < 4)) || (cfg.dir !== 'off' && !sw && D.some(x => x.s == null)) };
+    return { ok: !why.length, why, len, c, D, col, info: !(need > 0), H, sw, wait: hw || (need > 0 && (!c || c.tot < 4)) || (cfg.dir !== 'off' && !sw && D.some(x => use(x) && x.s == null)) };
   };
 }
 function text(F) {

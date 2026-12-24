@@ -71,9 +71,9 @@ const SECFG = PAPER.seCfg(PCFG, ENV, SE.o);
 const MCFG = MT5.cfgFrom(ENV);                                   // MT5 EA-д зориулсан signals.csv (MT5_FILE заасан үед)
 PCFG.se = false;   // OT данс ⚡ entry нээхгүй (хуучин нээлттэйг нь дуустал удирдана)
 const RUN_TFS = SE.on && !TFS.includes(SE.tf) ? [...TFS, SE.tf] : TFS;
-// Entry шүүлтүүр: богино шилжүүлэгч, 5 нөхцөл ≥ 75%, өдөр / олон цаг / scalp чиглэл — signal, paper хоёуланд (lib/filter.js)
+// Entry шүүлтүүр: богино шилжүүлэгч, 5 нөхцөл ≥ 75%, олон цаг / scalp чиглэл — signal, paper хоёуланд (lib/filter.js)
 const FCFG = FT.cfgFrom(ENV);
-if (FCFG.on) Object.assign(SECFG.seO, { shift: FCFG.se ? FCFG.shift : 0, kz: FCFG.kz, htf: FCFG.htf, sweep: FCFG.sweep });   // апп, dashboard дүрмээ эндээс уншина
+if (FCFG.on) Object.assign(SECFG.seO, { shift: FCFG.se ? FCFG.shift : 0, day: FCFG.day, kz: FCFG.kz, htf: FCFG.htf, sweep: FCFG.sweep });   // апп, dashboard дүрмээ эндээс уншина
 let VB = {};
 // Нэг бүтэц дээр 3 оролт: A+ нээгдсэн шилжүүлэгч дээр Pullback, OT Setup-ын шалгуурыг сулруулна (SEQ_ENTRY=off → унтраана)
 const SEQ = !/^(0|off|false|no)$/i.test(String(ENV.SEQ_ENTRY || '').trim());
