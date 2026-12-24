@@ -180,7 +180,8 @@
    "m": 0,
    "be": -33.33,
    "hold": true,
-   "shift": 1.2,
+   "shift": 0,
+   "day": false,
    "kz": [],
    "htf": true,
    "sweep": true
