@@ -1,5 +1,5 @@
 // S Trader — entry шүүлтүүр (хэрэглэгч 2026-12-22). Telegram signal болон paper арилжаа ижил шийдвэр гаргана. Гурвуулаа хангагдвал л орно:
-//   1) шилжүүлэгч богино биш (шилжүүлэгч ÷ үндсэн хөдөлгөөн ≥ FILTER_SHIFT). A+ Setup-д шалгахгүй (хэрэглэгч 2026-12-24; FILTER_SE_SHIFT=on бол шалгана)
+//   1) шилжүүлэгч богино биш (шилжүүлэгч ÷ үндсэн хөдөлгөөн ≥ FILTER_SHIFT). A+ Setup-д ч шалгана (хэрэглэгч 2026-12-30; FILTER_SE_SHIFT=off бол шалгахгүй)
 //   2) "⭐ OT нөхцөл" самбарын 5 нөхцөлийн ≥ FILTER_COND % (75% → 5-аас 4). Шилжүүлэгчийн эхэнд entry-д шалгахгүй (FILTER_SE_COND, хэрэглэгч 2026-12-22)
 //   3) олон цагийн, scalp чиглэл entry-ийн талд. Өдрийн чиглэлийг мэдээлэлд харуулах боловч шалгахгүй (хэрэглэгч 2026-12-24; FILTER_DAY=on бол шалгана)
 // Зөвхөн OT Setup-д, FILTER_OT_COLOR-ийн хүрээнүүдэд (анхдагч 1m) нэмж (хэрэглэгч 2026-12-23):
@@ -61,7 +61,7 @@ function colour(C, B, q) {
 const colOf = v => { const x = String(v == null ? '' : v).trim(); return !x ? ['1m'] : off(x) ? [] : x.split(',').map(k => k.trim()).filter(Boolean) };
 
 function cfgFrom(env) {
-  return { col: colOf(env.FILTER_OT_COLOR), on: !off(env.FILTER), shift: num(env.FILTER_SHIFT, 1.2), se: on(env.FILTER_SE_SHIFT), day: on(env.FILTER_DAY), kz: kzOf(env.FILTER_SE_KZ), htf: !(off(env.FILTER_SE_HTF) && env.FILTER_SE_HTF), sweep: !(off(env.FILTER_SE_SWEEP) && env.FILTER_SE_SWEEP), cond: num(env.FILTER_COND, 75), seCond: num(env.FILTER_SE_COND, 0),
+  return { col: colOf(env.FILTER_OT_COLOR), on: !off(env.FILTER), shift: num(env.FILTER_SHIFT, 1.2), se: !off(env.FILTER_SE_SHIFT), day: on(env.FILTER_DAY), kz: kzOf(env.FILTER_SE_KZ), htf: !(off(env.FILTER_SE_HTF) && env.FILTER_SE_HTF), sweep: !(off(env.FILTER_SE_SWEEP) && env.FILTER_SE_SWEEP), cond: num(env.FILTER_COND, 75), seCond: num(env.FILTER_SE_COND, 0),
     dir: ['strict', 'soft', 'off'].includes(String(env.FILTER_DIR || '').trim().toLowerCase()) ? String(env.FILTER_DIR).trim().toLowerCase() : off(env.FILTER_DIR) && env.FILTER_DIR ? 'off' : 'strict' };
 }
 const DN = { day: 'Өдөр', mtf: 'Олон цаг', scalp: 'Scalp' };
