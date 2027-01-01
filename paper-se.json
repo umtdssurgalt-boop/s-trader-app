@@ -2207,7 +2207,7 @@
    "sweep": true
   }
  },
- "src": "Twelve Data XAU/USD",
+ "src": "MT5 OANDA XAUUSD (bid)",
  "skip": {
   "se|1m|1|1798581060000": 1798585481914,
   "se|1m|1|1798580940000": 1798585584692,
